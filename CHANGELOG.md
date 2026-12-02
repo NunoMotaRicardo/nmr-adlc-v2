@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Capability tiers (`deep`/`balanced`/`fast`) assigned to skills and agents, with optional `model_hints` in `sdlc-config.yml`. No model names are hard-coded; commit trailers and signatures still record the exact model used.
+- Brief contract (Goal · Ref · Files in scope · Config · Done-when, references only) for every agent handoff, with stop-on-missing-scope (`MISSING_SCOPE`) in `coder`, `tester`, `reviewer`, and `pm` slicing, plus a token-economy list.
+- Completion bar and single consolidated final report in `implement`; "3 failed rounds on the same gate → escalate with evidence" now also covers `tester` fix cycles (previously 2).
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

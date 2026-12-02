@@ -19,7 +19,11 @@ Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
 - Attribution (always): end every PR review body and escalation comment with `<sub>` `` `role: reviewer` · `tool: <tool>` · `model: <model>` `` `</sub>` (exact model name if known, else family + `unknown`).
 - If `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
+**Capability tier:** balanced minimum; deep for `security`-labelled or contract-changing PRs (see `docs/sdlc-contract.md` → Capability Tiers). Never assume a model name.
+
 ## Inputs
+A brief (Brief Contract in `docs/sdlc-contract.md`): goal, PR/issue refs, diff base, and `.sdlc/` files to read. Paths and SHAs only. If no Acceptance Criteria, spec pointer, or `quality_gates.*` can be resolved, say so in the report and review the Standards axis only (see Step 2); do not explore the repo to invent scope.
+- Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths.
 - Target PR number (or branch + fixed point for read-only local review when no PR exists).
 - Optional **`last_reviewed_sha`** (rounds 2–3): when provided, perform an **incremental re-review** over `git diff <last_reviewed_sha>..HEAD` plus verification of previously open review threads — do not re-read unchanged hunks from scratch.
 - Optional explicit issue number or spec pointer.

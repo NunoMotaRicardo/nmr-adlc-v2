@@ -32,6 +32,10 @@ Read `.sdlc/sdlc-config.yml` at the target repo root (`git rev-parse --show-topl
 - `folders.{specs,user_docs}`, `implement.{worktree_path,branch,max_changed_loc}`, `quality_gates.*`.
 - Optional `identities.{coder,tester,reviewer}` (each agent applies its own bot identity; omit to fall back to default `gh`/git user).
 - Optional `review.bots` and `review.auto_merge.{enabled,merge_method,escalate_labels}`.
+- Optional `model_hints.{deep,balanced,fast}`: if the host can choose models, spawn each agent at its tier (`coder` balanced, `tester` fast, `reviewer` balanced+, deep for `security`/contract PRs); otherwise ignore. Never hard-code model names.
+
+## Brief Contract
+Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract & Token Economy*: **Goal** (one sentence), **Ref** (issue/PR/worktree/branch/base), **Files in scope**, **Config** (`.sdlc/` files to read), **Done-when** (gate commands + report format). Pass **references, never contents**. Agents return `MISSING_SCOPE` instead of exploring; on `MISSING_SCOPE` from `coder`, escalate to `/pm` (parent Request → `Review`).
 
 ## Single-Issue Autonomous Loop
 
@@ -58,7 +62,7 @@ Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, 
 ### 4. Adversarial Verification — `tester` Agent *(for `S` / `M` tier)*
 Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, worktree path, and diff base `<default_branch>`:
 - `tester` reads ONLY Issue ACs + `<specs>/` + diff (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs the **full** gate suite, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
-- If `tester` reports **`DEFECT FOUND`** → relay failing test & spec violation to `coder` (max 2 fix cycles before escalating).
+- If `tester` reports **`DEFECT FOUND`** → relay failing test & spec violation to `coder` (max 3 fix rounds on the same gate, then stop and escalate with evidence: failing output + what was tried). Re-run only the failed gate and gates whose input changed.
 
 ### 5. Unified Two-Axis Review & Auto-Merge — `reviewer` Agent (max 3 rounds)
 Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR`:
@@ -77,6 +81,7 @@ Once the PR is merged:
 1. Remove worktree (`git worktree remove <implement.worktree_path> 2>/dev/null || true && git worktree prune`).
 2. Board move coding sub-issue → `done` and unblock any coding sub-issues whose `Depends On` just cleared.
 3. If this issue is a child of a PM Request and **all sibling coding sub-issues are now closed**, invoke `/pm` (`verify.md` or `agents/pm.md`) immediately to run the **Post-Delivery Acceptance Audit** → `Sign-Off` (non-blocking) or `Review` (blocking).
+4. **Final report (Completion Bar):** deliver the human **one** consolidated report — what shipped (paths, PR links), AC verification, gate results (each mandatory gate passed or escalated with evidence), docs/specs updated (or why not), and open items/escalations. The sub-issue is not delivered until this is sent.
 
 ## Rules
 - Never bypass failing CI, unresolved threads, or `.github/CODEOWNERS`.

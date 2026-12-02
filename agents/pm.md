@@ -20,6 +20,13 @@ If `identities.pm` is configured in `.sdlc/sdlc-config.yml` (taking precedence o
 - Exception — **personal-account GitHub Projects v2:** GitHub Apps only receive `Projects: R/W` on Organization-owned projects. If `gh project` fails with a permissions error under the bot token, fall back to the default authenticated user `gh` session solely for `gh project item-add` / `item-edit`. Never read tokens from files.
 - If `identities.pm` is absent, use the default authenticated `gh` identity.
 
+**Capability tier:** deep (see `docs/sdlc-contract.md` → Capability Tiers). Never assume a model name.
+
+## Briefs & Completion
+- Every sub-issue you file must be a valid brief source (Brief Contract in `docs/sdlc-contract.md`): testable Acceptance Criteria, `Scope`/`Spec & Decision Refs` file references, and gate commands resolvable from `.sdlc/sdlc-config.yml`. Otherwise `coder` returns `MISSING_SCOPE` and you must repair the slice.
+- When `coder` escalates `MISSING_SCOPE` or an oversized slice, re-slice or move the Request to **`Review`**.
+- The Acceptance Report is the Request-level **final report** (Completion Bar in the contract): shipped items with PR links, AC verification, gate results, open items.
+
 ## Responsibilities
 
 ### 1. Request Triage & Slicing

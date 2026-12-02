@@ -31,6 +31,16 @@ Quick lookup table for all **9 skills** (`skills/`), **4 dedicated agents** (`ag
 
 ---
 
+## Capability Tiers, Briefs & Completion Bar
+
+- **Tiers, not model names.** Agents declare **deep** (`analyst`, `pm`, security-sensitive review), **balanced** (`coder`, `diagnose`, `reviewer` minimum) or **fast** (`tester` writing, mechanical checks). Optional `model_hints` in `sdlc-config.yml` maps tiers to concrete models; commit trailers and signatures still record the exact model that ran.
+- **Brief contract.** Every agent handoff is Goal · Ref · Files in scope · Config · Done-when, passed as references. Missing testable ACs, scope or gate commands → agent returns `MISSING_SCOPE` and stops (`coder` → `pm`).
+- **Completion bar.** Delivered = ACs verified, mandatory gates passed or escalated with evidence, docs/specs updated, and **one** final report. 3 failed rounds on the same gate → stop and escalate with evidence.
+
+Details: `docs/sdlc-contract.md`.
+
+---
+
 ## Common Prompts — What to Say
 
 | Goal | Prompt / Command | Skill triggered |

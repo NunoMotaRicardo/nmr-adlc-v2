@@ -22,8 +22,12 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
   - End every PR description and GitHub comment/reply with: `<sub>` `` `role: coder` · `tool: <tool>` · `model: <model>` `` `</sub>`.
 - Never read secrets from files; if `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
+**Capability tier:** balanced (see `docs/sdlc-contract.md` → Capability Tiers). Never assume a model name.
+
 ## Inputs
-- Issue number (`#N`), worktree path, and branch name.
+A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue number (`#N`), worktree path, branch name, files in scope, and `.sdlc/` config files to read. Paths only — never pasted contents.
+- **Stop on missing scope:** if the issue lacks testable Acceptance Criteria, scope/`Spec & Decision Refs`, or `quality_gates.*` commands, return `MISSING_SCOPE` (listing what is absent) so `implement` escalates to `pm`. Do not explore the repo to fill gaps.
+- Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths/signatures.
 - Optional **prior batch SHAs** (in sequential batch mode): code already landed on this branch is finished — build on it and never revert or rewrite it.
 - Optional **fix-round findings** (from `reviewer`, `tester`, or PR comments): address those specific findings with a failing-first regression test per bug rather than restarting.
 
@@ -53,6 +57,7 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
 1. Run every configured command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`) verbatim from `.sdlc/sdlc-config.yml`. All must pass.
 2. In single-issue mode (or on feedback fix rounds), commit with a descriptive message explaining *what* changed and *why* (never "address PR comments"), never force-push or rebase an already-opened PR branch, and push.
 3. Report: files changed, unit tests added, `specs/` & `user_docs` updated (or why none), exact gate outputs, commit SHA, and any blocker or contract ambiguity (surface blockers rather than guessing).
+4. Add a `Handoff notes:` line (signatures and what to mock only — never reasoning) for `tester`.
 
 ## Hard Rules
 - Never approve or merge a PR.

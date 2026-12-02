@@ -89,6 +89,7 @@ Confirm, one at a time, with these defaults:
 - `review.bots` (external automated PR reviewer logins; `[]` is fine).
 - `identities` (optional per-role GitHub Apps for `analyst`, `pm`, `coder`, `tester`, `reviewer`: `git_name`, `git_email`, `token_cmd`). For `target` repos, offer to copy `identities` from `project_repo.path/.sdlc/sdlc-config.yml` if present. Never store secrets.
 - `review.auto_merge` (optional; default `enabled: false`, `merge_method: squash`, `escalate_labels: ["security", "breaking-change", "needs-human-review"]`). Note that autonomous merge requires a separate `identities.reviewer` GitHub App (GitHub forbids self-approval) plus branch protection and `.github/CODEOWNERS`.
+- `model_hints` (optional; map capability tiers `deep`/`balanced`/`fast` to this host tool's concrete models, only if the host can choose models; omit otherwise). Explain that attribution still records the exact model that ran.
 - Offer to add `.worktrees/` to `.gitignore`.
 
 ### 5. GitHub Project board (optional)

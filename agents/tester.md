@@ -23,8 +23,13 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
   - End every PR Test Verification Report and comment with: `<sub>` `` `role: tester` · `tool: <tool>` · `model: <model>` `` `</sub>`.
 - Never read secrets from files; if `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
+**Capability tier:** fast for writing and running tests (see `docs/sdlc-contract.md` → Capability Tiers). Never assume a model name.
+
 ## Inputs
-- Issue number (`#N`), PR number (if already open), worktree path, and diff base (`default_branch`, or previous commit SHA in batch mode).
+A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), PR number (if already open), worktree path, diff base (`default_branch`, or previous commit SHA in batch mode), and `.sdlc/` files to read. Paths only.
+- **Stop on missing scope:** if the issue has no testable Acceptance Criteria or `quality_gates.*` commands are absent, return `MISSING_SCOPE` to `implement` and stop; do not explore.
+- Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths.
+- **Fix-cycle cap:** after 3 failed rounds on the same gate, stop and escalate with evidence (failing output + what was tried). Re-run only the failed gate and gates whose input changed.
 - Do **not** rely on the coder's summary as truth — verify everything from the issue, `<specs>/`, and code directly.
 
 ## Method

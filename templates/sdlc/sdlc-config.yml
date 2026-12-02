@@ -107,6 +107,14 @@ quality_gates:
 #     git_email: "<id>+<prefix>-reviewer[bot]@users.noreply.github.com"
 #     token_cmd: "adlc-bot-token reviewer"
 
+# [OPTIONAL] Map capability tiers (deep / balanced / fast) to concrete models for this host tool.
+# Applied only when the host can choose models; otherwise ignored. Attribution always records the
+# exact model that actually ran. Omit to use the host default.
+# model_hints:
+#   deep: ""
+#   balanced: ""
+#   fast: ""
+
 implement:
   # Per-issue worktree path and branch name. `{issue}` = issue number, `{slug}` = short kebab-case title.
   # Relative to repo root; add its parent (e.g. `.worktrees/`) to .gitignore.

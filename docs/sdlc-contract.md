@@ -147,6 +147,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `implement.max_changed_loc` | When using `implement` | Max changed lines (tests included) for one vertical slice |
 | `prototype.worktree_path` | When using `prototype` | Throwaway worktree path template (`{slug}`) |
 | `prototype.branch` | When using `prototype` | Throwaway branch template (`{slug}`) |
+| `model_hints.{deep,balanced,fast}` | Optional | Maps capability tiers to concrete model names for the host tool (see [Capability Tiers](#capability-tiers)). Ignored when the host cannot choose models. |
 | `review.bots` | Optional | External automated PR reviewer logins whose comments are triaged |
 | `review.auto_merge.enabled` | Optional | Allow `reviewer` agent to squash-merge PRs once `APPROVE`d, CI is green, and all threads are resolved (default `false`) |
 | `review.auto_merge.merge_method` | Optional | `squash` (default) \| `merge` \| `rebase` |
@@ -168,6 +169,53 @@ Because the 5 role bots are shared across AI tools (Claude Code, Antigravity, Co
   ```markdown
   <sub>`role: <role>` · `tool: <tool>` · `model: <model>`</sub>
   ```
+
+---
+
+## Capability Tiers
+
+Skills and agents never name a model. Each declares a **capability tier**; the host tool decides which concrete model serves it.
+
+| Tier | Use for | Assigned to |
+|---|---|---|
+| **deep** | Planning, architecture, security-sensitive judgement | `analyst`, `pm`, `research`; `reviewer` on `security`-labelled or contract-changing PRs |
+| **balanced** | Implementation, debugging, routine review | `coder`, `diagnose`, `reviewer` (never below balanced) |
+| **fast** | Mechanical work: test writing, formatting, bulk reads | `tester` (writing), mechanical checks |
+
+Optional mapping in `sdlc-config.yml` (applied only when the host permits model choice; otherwise ignored):
+```yaml
+model_hints:
+  deep: "<model for deep reasoning on this host>"
+  balanced: "<model>"
+  fast: "<model>"
+```
+Tiers choose which model runs; they never change attribution. Commit trailers and `<sub>` signatures always record the **exact model that actually ran** (see [Operation Attribution](#operation-attribution-role-tool--model)). Missing `model_hints` → host default.
+
+---
+
+## Brief Contract & Token Economy
+
+Every handoff from an orchestrator (`implement`, `pm`) to a fresh-context agent is a **brief** of references, never contents:
+
+| Field | Content |
+|---|---|
+| **Goal** | One sentence |
+| **Ref** | Issue `#N` (and PR/worktree/branch/diff base as applicable) |
+| **Files in scope** | Paths the agent may read/touch (from the issue's `Scope`, `Spec & Decision Refs`, area entry points) |
+| **Config** | Which `.sdlc/` files to read (`sdlc-config.yml`, `repo-structure.md`, `tooling.md`, `quality-gates.md`) |
+| **Done-when** | Gate commands from `quality_gates.*` and the report format |
+
+**Stop on missing scope.** If the issue lacks testable Acceptance Criteria, scope/spec references, or gate commands, the agent returns `MISSING_SCOPE` listing what is absent and stops — it does not explore the repo to fill gaps. `coder` escalates to `pm` (parent Request → `Review`); `tester` and `reviewer` report back to `implement`.
+
+**Token economy:** read on demand; never re-read files already in context; pass paths and SHAs, not pasted content; keep reports to bullets, paths and signatures.
+
+---
+
+## Completion Bar & Final Report
+
+A coding sub-issue is **delivered** only when: Acceptance Criteria are verified; every mandatory gate passed or was escalated with evidence; `<specs>/`/`<user_docs>/` are updated (or the report says why not); and the human received **one consolidated final report** — what shipped (paths, PR links), gate results, open items, and any escalations. A PM Request is complete only after the same bar at Request level (the Acceptance Report).
+
+**Gate loops:** repeat only the failed gate and gates whose input changed. After **3 failed rounds on the same gate**, stop and escalate with evidence (failing output + what was tried). This applies to `tester` fix cycles, `reviewer` rounds and quality gates alike.
 
 ---
 
