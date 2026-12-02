@@ -57,3 +57,11 @@ Once all child coding sub-issues close (PRs merged):
 3. **100% satisfied:** posts a concise **Acceptance Report** on the Request, removes `status:review`, adds **`status:sign-off`**, and moves the board to **`sign_off`**.
    - **Only you close PM Requests.** `pm` leaves the Request open in `Sign-Off` for your acknowledgement.
    - **`Sign-Off` is non-blocking:** `pm` immediately scans `Depends On` across open Requests/issues and unblocks every dependent whose dependencies are all `status:sign-off` or closed to **`Ready`**.
+
+---
+
+## Areas, Complexity & Bugs
+- **Areas:** with `areas.sequence` configured, `pm` tags each sub-issue with one area (`.sdlc/areas/<area>.md`) and orders sub-issues by wave, adding `Depends On` between waves; same-wave areas run in parallel.
+- **Complexity:** `pm` rates sub-issues Low / Medium / High. With `implement.require_plan_approval: medium|high`, slices at or above that level wait in `Review` until a human adds the `plan-approved` label.
+- **Bugs:** `pm` slices a bug only on a `mechanism proven` diagnosis; `hypothesis only` stays in `Review`.
+- **Self-improvement:** after each Acceptance Audit, `pm` runs `improve` to turn `Suggested .sdlc/ updates` / `Suggested plugin improvements` into issues.

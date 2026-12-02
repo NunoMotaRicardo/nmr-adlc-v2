@@ -29,7 +29,7 @@ You orchestrate, gate, and escalate — you never write code, tests, or reviews 
 ## Configuration
 Read `.sdlc/sdlc-config.yml` at the target repo root (`git rev-parse --show-toplevel`) — if missing, **stop** and tell the user to run `setup`:
 - `default_branch`, `github.{owner,repository,slug}`, optional `github.project.*`, optional `project_repo.*`.
-- `folders.{specs,user_docs}`, `implement.{worktree_path,branch,max_changed_loc}`, `quality_gates.*`.
+- `folders.{specs,user_docs}`, `implement.{worktree_path,branch,max_changed_loc,require_plan_approval}`, `quality_gates.*`.
 - Optional `identities.{coder,tester,reviewer}` (each agent applies its own bot identity; omit to fall back to default `gh`/git user).
 - Optional `review.bots` and `review.auto_merge.{enabled,merge_method,escalate_labels}`.
 - Optional `model_hints.{deep,balanced,fast}`: if the host can choose models, spawn each agent at its tier (`coder` balanced, `tester` fast, `reviewer` balanced+, deep for `security`/contract PRs); otherwise ignore. Never hard-code model names.
@@ -42,6 +42,7 @@ Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract 
 ### 1. Feasibility & Dependency Gate
 Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 - Confirm all `Depends On` issues are closed (and any referenced PM Request is `status:sign-off` or closed). If blocked → stop and report.
+- **Plan approval gate:** if `implement.require_plan_approval` is `medium`/`high` and the issue's `Complexity` is at or above it, require the `plan-approved` label on the issue (`gh issue view <N> --json labels`). Missing → stop, tell `/pm` (parent Request → `Review`) and do not start. Treat unset `Complexity` on a schema/shared-contract/security change as Medium.
 - Confirm vertical slice fits within `implement.max_changed_loc` (tests included) and Acceptance Criteria are testable. If oversized or underspecified → escalate to `/pm` (parent Request → `Review`) and stop.
 - Determine pipeline tier from `Size` / scope:
   - **`XS` (≤100 LOC, chores/docs/trivial fix):** `coder` → `reviewer` (skip separate `tester` spin-up; `coder` runs full gates).
@@ -80,8 +81,8 @@ Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR`:
 Once the PR is merged:
 1. Remove worktree (`git worktree remove <implement.worktree_path> 2>/dev/null || true && git worktree prune`).
 2. Board move coding sub-issue → `done` and unblock any coding sub-issues whose `Depends On` just cleared.
-3. If this issue is a child of a PM Request and **all sibling coding sub-issues are now closed**, invoke `/pm` (`verify.md` or `agents/pm.md`) immediately to run the **Post-Delivery Acceptance Audit** → `Sign-Off` (non-blocking) or `Review` (blocking).
-4. **Final report (Completion Bar):** deliver the human **one** consolidated report — what shipped (paths, PR links), AC verification, gate results (each mandatory gate passed or escalated with evidence), docs/specs updated (or why not), and open items/escalations. The sub-issue is not delivered until this is sent.
+3. If this issue is a child of a PM Request and **all sibling coding sub-issues are now closed**, invoke `/pm` (`verify.md` or `agents/pm.md`) immediately to run the **Post-Delivery Acceptance Audit** → `Sign-Off` (non-blocking) or `Review` (blocking). `pm` then invokes `improve` to turn the `Suggested .sdlc/ updates` / `Suggested plugin improvements` lines from all reports into issues.
+4. **Final report (Completion Bar):** deliver the human **one** consolidated report — what shipped (paths, PR links), AC verification, gate results (each mandatory gate passed or escalated with evidence), docs/specs updated (or why not), open items/escalations, any **security-scan suggestion** (if the change touched authentication, authorization, data access, tenancy, secrets or external input: suggest `/security branch`), and any `Suggested .sdlc/ updates`. The sub-issue is not delivered until this is sent.
 
 ## Rules
 - Never bypass failing CI, unresolved threads, or `.github/CODEOWNERS`.

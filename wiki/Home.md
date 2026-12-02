@@ -42,7 +42,7 @@ flowchart LR
 2. **Optional upstream planning.** Big, diffuse initiatives use **`analyst`** (`plans/` + `brainstorm`/`research`/`prototype`/`diagnose` + `decisions/`). Clear features, bugs, improvements, security fixes, and platform tasks skip `analyst` and go straight to **`pm`**.
 3. **Separate GitHub App identities & native guardrails.** Giving `analyst`, `pm`, `coder`, `tester`, and `reviewer` separate GitHub Apps provides least-privilege permissions, clear audit trails, and real GitHub `APPROVE` reviews (GitHub forbids self-approval). Sensitive paths are protected cryptographically by **`.github/CODEOWNERS`**.
 4. **Hot vs. cold context separation.** Code repos stay lean (typed code + `# why` docstrings + modular ≤150-line `specs/`). Project repos preserve complete history and non-Markdown prototype `artifacts/` in cold storage while keeping active indexes tiny (~1.5k tokens).
-5. **Tool-neutral Skills & Agents.** Ships 9 Agent Skills (`skills/`) and 4 dedicated fresh-context Agent definitions (`agents/`) for Claude Code, Antigravity, Gemini CLI, Codex, Copilot CLI, and Cursor.
+5. **Tool-neutral Skills & Agents.** Ships 11 Agent Skills (`skills/`) and 5 dedicated fresh-context Agent definitions (`agents/`) for Claude Code, Antigravity, Gemini CLI, Codex, Copilot CLI, and Cursor.
 
 ---
 
@@ -72,4 +72,4 @@ flowchart LR
 ### Reference
 | Page | What you'll learn |
 |---|---|
-| **[Skills Reference](Skills-Reference)** | Quick lookup table for all 9 skills, 4 agents, 5 bot identities, and common prompts. |
+| **[Skills Reference](Skills-Reference)** | Quick lookup table for all 11 skills, 5 agents, 6 bot identities, and common prompts. |

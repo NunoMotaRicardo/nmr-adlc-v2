@@ -106,6 +106,10 @@ quality_gates:
 #     git_name: "<prefix>-reviewer[bot]"
 #     git_email: "<id>+<prefix>-reviewer[bot]@users.noreply.github.com"
 #     token_cmd: "adlc-bot-token reviewer"
+#   improver:                     # optional; falls back to `pm` identity
+#     git_name: "<prefix>-improver[bot]"
+#     git_email: "<id>+<prefix>-improver[bot]@users.noreply.github.com"
+#     token_cmd: "adlc-bot-token improver"
 
 # [OPTIONAL] Map capability tiers (deep / balanced / fast) to concrete models for this host tool.
 # Applied only when the host can choose models; otherwise ignored. Attribution always records the
@@ -122,6 +126,36 @@ implement:
   branch: "issue-{issue}-{slug}"
   # Feasibility gate ceiling: one vertical slice must fit within this many changed lines (tests included).
   max_changed_loc: 500
+  # [OPTIONAL] medium | high | never (default never). Slices at or above this Complexity need the
+  # `plan-approved` label before `implement` starts.
+  require_plan_approval: never
+
+# [OPTIONAL] On-demand SAST skill (`security`). Never a gate; reports are read-only findings.
+# security:
+#   report_dir: "docs/security"     # where severity-ranked reports are saved
+
+# [OPTIONAL] Areas: independently-owned slices of this repo (e.g. database, backend, frontend).
+# Each area has `.sdlc/areas/<area>.md` (template: templates/sdlc/area.md). Omit for single-area repos;
+# `.sdlc/repo-structure.md` is then the only structure reference.
+# areas:
+#   # Delivery order. Each inner list is a wave; areas in one wave are independent and run in parallel.
+#   sequence:
+#     - [database]
+#     - [backend]
+#     - [frontend, docs]
+#   # Keyword → area hints for `pm` routing (optional).
+#   routing_hints:
+#     schema: database
+#     endpoint: backend
+#     screen: frontend
+
+# [OPTIONAL] Self-improvement loop (`improve` skill). Suggestions from agent reports become issues:
+# local ones in this repo, plugin ones in the plugin repo.
+# self_improvement:
+#   mode: ask                       # ask (show plugin issue drafts first) | auto | off
+#   plugin_repo: "NunoMotaRicardo/nmr-adlc-v2"
+#   local_label: "self-improvement"
+#   plugin_label: "plugin-feedback"
 
 prototype:
   # Throwaway code worktree that never merges. Visual/HTML snapshots may be saved to <plans>/active/<plan>/artifacts/.
@@ -129,6 +163,8 @@ prototype:
   branch: "prototype-{slug}"
 
 review:
+  # [OPTIONAL] `lean` (default): types say what, comments say why. No mandatory doc comments on every symbol.
+  documentation_standard: lean
   # [OPTIONAL] External automated PR reviewer logins whose comments are triaged.
   bots: []                      # e.g. ["Copilot", "coderabbitai[bot]"]
   # [OPTIONAL] Autonomous merge settings for the `reviewer` agent.

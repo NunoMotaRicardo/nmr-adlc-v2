@@ -141,13 +141,21 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 
 | Key | Req. | Meaning |
 |---|---|---|
-| `identities.<role>.{git_name,git_email,token_cmd}` | Optional | Per-role GitHub App identity (`analyst`, `pm`, `coder`, `tester`, `reviewer`), **shared across all AI tools** (Claude Code, Antigravity, Codex, Cursor, Gemini CLI — never separate apps per tool). Overrides generic tool-level bot defaults inside ADLC repos. `token_cmd` prints a raw token to stdout (see reference helper `scripts/adlc-bot-token`); never commit secrets. Omit to use default `gh` / git user. |
+| `identities.<role>.{git_name,git_email,token_cmd}` | Optional | Per-role GitHub App identity (`analyst`, `pm`, `coder`, `tester`, `reviewer`, optional `improver` falling back to `pm`), **shared across all AI tools** (Claude Code, Antigravity, Codex, Cursor, Gemini CLI — never separate apps per tool). Overrides generic tool-level bot defaults inside ADLC repos. `token_cmd` prints a raw token to stdout (see reference helper `scripts/adlc-bot-token`); never commit secrets. Omit to use default `gh` / git user. |
 | `implement.worktree_path` | When using `implement` | Per-issue worktree path template (`{issue}`, `{slug}`) |
 | `implement.branch` | When using `implement` | Per-issue branch template (`{issue}`, `{slug}`) |
 | `implement.max_changed_loc` | When using `implement` | Max changed lines (tests included) for one vertical slice |
 | `prototype.worktree_path` | When using `prototype` | Throwaway worktree path template (`{slug}`) |
 | `prototype.branch` | When using `prototype` | Throwaway branch template (`{slug}`) |
 | `model_hints.{deep,balanced,fast}` | Optional | Maps capability tiers to concrete model names for the host tool (see [Capability Tiers](#capability-tiers)). Ignored when the host cannot choose models. |
+| `areas.sequence` | Optional | List of waves (each a list of area names); areas in one wave are independent and run in parallel. Each area has `.sdlc/areas/<area>.md` (template `templates/sdlc/area.md`) |
+| `areas.routing_hints` | Optional | Keyword → area map used by `pm` slicing |
+| `self_improvement.mode` | Optional | `ask` (default; show plugin-issue drafts before filing) \| `auto` \| `off` |
+| `self_improvement.plugin_repo` | Optional | Repo receiving anonymised plugin feedback (default `NunoMotaRicardo/nmr-adlc-v2`) |
+| `self_improvement.{local_label,plugin_label}` | Optional | Labels (default `self-improvement`, `plugin-feedback`) |
+| `implement.require_plan_approval` | Optional | `medium` \| `high` \| `never` (default `never`): slices at or above this complexity need the `plan-approved` label before `implement` starts |
+| `review.documentation_standard` | Optional | `lean` (default: types say what, comments say why) |
+| `security.report_dir` | Optional | Folder where the `security` skill saves reports (default `docs/security`) |
 | `review.bots` | Optional | External automated PR reviewer logins whose comments are triaged |
 | `review.auto_merge.enabled` | Optional | Allow `reviewer` agent to squash-merge PRs once `APPROVE`d, CI is green, and all threads are resolved (default `false`) |
 | `review.auto_merge.merge_method` | Optional | `squash` (default) \| `merge` \| `rebase` |
@@ -178,8 +186,8 @@ Skills and agents never name a model. Each declares a **capability tier**; the h
 
 | Tier | Use for | Assigned to |
 |---|---|---|
-| **deep** | Planning, architecture, security-sensitive judgement | `analyst`, `pm`, `research`; `reviewer` on `security`-labelled or contract-changing PRs |
-| **balanced** | Implementation, debugging, routine review | `coder`, `diagnose`, `reviewer` (never below balanced) |
+| **deep** | Planning, architecture, security-sensitive judgement | `analyst`, `pm`, `research`, `security`; `reviewer` on `security`-labelled or contract-changing PRs |
+| **balanced** | Implementation, debugging, routine review | `coder`, `diagnose`, `improve`/`improver`, `reviewer` (never below balanced) |
 | **fast** | Mechanical work: test writing, formatting, bulk reads | `tester` (writing), mechanical checks |
 
 Optional mapping in `sdlc-config.yml` (applied only when the host permits model choice; otherwise ignored):
@@ -216,6 +224,27 @@ Every handoff from an orchestrator (`implement`, `pm`) to a fresh-context agent 
 A coding sub-issue is **delivered** only when: Acceptance Criteria are verified; every mandatory gate passed or was escalated with evidence; `<specs>/`/`<user_docs>/` are updated (or the report says why not); and the human received **one consolidated final report** — what shipped (paths, PR links), gate results, open items, and any escalations. A PM Request is complete only after the same bar at Request level (the Acceptance Report).
 
 **Gate loops:** repeat only the failed gate and gates whose input changed. After **3 failed rounds on the same gate**, stop and escalate with evidence (failing output + what was tried). This applies to `tester` fix cycles, `reviewer` rounds and quality gates alike.
+
+---
+
+## Areas
+
+Optional `.sdlc/areas/<area>.md` files (template `templates/sdlc/area.md`) refine `repo-structure.md` for repos with independently-owned slices. Each holds: **Scope**, **Entry points** (few files), **Build and validate**, **Standards**, **Patterns** (one short example), **Forbidden zones** (owned by other areas), **Handoff notes**. `pm` orders sub-issues by `areas.sequence` and sets `Depends On` across waves; `coder` reads only its area file and entry points and reports (never edits) forbidden zones. In `project` + `target` setups, area files live in the `target` repo. Repos without `areas` use `repo-structure.md`. A filled example is in `examples/multi-area/`.
+
+---
+
+## Complexity & Plan Approval
+
+`pm` rates each coding sub-issue **Low** (one area, no contract/schema change), **Medium** (several files/areas, or an existing contract changes) or **High** (new capability, schema/contract change across areas, or security-relevant); schema, shared-contract or security-relevant changes are at least Medium. With `implement.require_plan_approval: medium|high`, slices at or above that level need the **`plan-approved`** label (added by the human) before `implement` starts; until then the Request sits in `Review`. Complexity is independent of `Size` (XS/S/M, which drives the tester tier).
+
+---
+
+## Self-Improvement Loop
+
+Every agent report ends with `Suggested .sdlc/ updates:` and `Suggested plugin improvements:` (`none` or one-line items). After a Request's Acceptance Audit, `pm` invokes the `improve` skill, which delegates to the `improver` agent:
+- **Local** (repo facts → `.sdlc/*.md`, `.sdlc/areas/*.md`, `<specs>/`): filed as `self-improvement` issues in the repo and delivered through `pm` → `implement`; applied via `setup` update mode. Edit in place, never delete facts without human confirmation, mark `<!-- Updated: YYYY-MM-DD — reason -->`, keep hot files small.
+- **Plugin** (gaps in skills/agents/templates/contract): filed in `self_improvement.plugin_repo` as de-duplicated, anonymised `plugin-feedback` issues (no repo names, paths, IDs or secrets). `mode: ask` shows drafts before filing.
+- Only **structural** changes qualify (new module/layer/area, pattern, convention, shared contract, integration, build/CI change, lesson for future work). Nothing is auto-committed, and plugin files are never edited from a consuming repo.
 
 ---
 

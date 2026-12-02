@@ -51,7 +51,7 @@ When the user asks `/pm` directly (e.g., *"add CSV export"* or *"fix timezone bu
 
 ## Rules
 - **Start immediately unless asked otherwise:** After slicing a clear Request, launch `/implement` immediately — pause first **only** if the Request's *"Pause for my confirmation after slicing"* box is checked, the user explicitly asked to review slices first, or requirements are ambiguous (in which case move Request → `Review`).
-- **Undiagnosed bugs:** If a `bug` Request has an empty `Mechanism & Blast Radius`, dispatch `/diagnose` first and record the mechanism before slicing.
+- **Undiagnosed bugs:** If a `bug` Request has an empty `Mechanism & Blast Radius` (or one marked `hypothesis only`), dispatch `/diagnose` first; slice only once the mechanism is `proven`.
 - **Never close a PM Request.** Move completed Requests to **`Sign-Off`** (`status:sign-off`) and leave closure to the user.
 - **No `architecture/code/` or `_Sidebar.md` babysitting:** Code repos own their `specs/` and `user_docs` atomically inside PRs.
 - Use `owner/repo#N` for every cross-repo reference.

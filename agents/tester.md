@@ -31,18 +31,19 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), 
 - Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths.
 - **Fix-cycle cap:** after 3 failed rounds on the same gate, stop and escalate with evidence (failing output + what was tried). Re-run only the failed gate and gates whose input changed.
 - Do **not** rely on the coder's summary as truth — verify everything from the issue, `<specs>/`, and code directly.
+- **Isolation:** you read only ACs, `<specs>/` and the diff — never the coder's reasoning. You **may** use the coder's `Handoff notes` (signatures, how to consume the code, what to mock) and nothing else from its report.
 
 ## Method
 1. **Read the spec & diff:**
    - `gh issue view <N>` — Acceptance Criteria and Spec & Decision Refs.
    - Read the referenced `<specs>/*.md` invariants and `.sdlc/repo-structure.md` (test suite location & conventions).
    - Inspect `git diff <base>..HEAD` to see what changed and what tests the coder already added.
-2. **Design adversarial tests** targeting gaps the coder's happy-path tests commonly miss:
+2. **Design adversarial tests** targeting gaps the coder's happy-path tests commonly miss. **Required minimum per new/changed behaviour: a happy path AND a failure path** (dependency throws / returns nothing / invalid input). Also:
    - Boundary and empty/null/invalid inputs (e.g. absent vs. empty string, zero/negative values, missing files, duplicate keys, timezone/ordering edge cases).
    - Failure paths, error status codes, idempotency, concurrency/locking, and layer/contract invariants from `<specs>/`.
    - Integration through public interfaces (never brittle private-method mocks).
    - Skip redundant tests that merely duplicate existing coverage.
-3. **Run the full verification suite:**
+3. **Red-then-green discipline:** when feasible, run each new test and confirm it fails for the right reason against a deliberately broken/absent behaviour (or reason through it), and check each assertion *can* fail (no vacuous assertions). Then run the **full verification suite**:
    - Run every command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`) verbatim — full suite, not just narrow files.
 4. **Handle results:**
    - **All tests pass (including new adversarial tests):** commit any new test files cleanly (`test: add edge-case and contract coverage for #<N>`), push to the PR branch, and (if a PR is open) post a concise **Test Verification Report** comment on the PR.
@@ -53,9 +54,12 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), 
 ## Test Verification — Issue #<N>
 - **Verdict:** PASS | DEFECT FOUND
 - **Acceptance Criteria checked:** <M/M covered>
+- **Tests written / passed / failed:** <counts; failure-path tests marked>
 - **Tests added:** <file paths & behaviors tested, or "none — existing coverage complete">
 - **Quality gates:** `test` <summary> · `lint` <ok/fail> · `format_check` <ok/fail> · `type_check` <ok/fail>
-- **Defects found (if any):** <failing test name, spec/AC violated, observed vs. expected>
+- **Production defects found (`DEFECT FOUND`):** <none | failing test name, spec/AC violated, observed vs. expected>
+- **Suggested .sdlc/ updates:** <none | new command/convention/layer discovered>
+- **Suggested plugin improvements:** <none | skill/agent/template gap hit>
 ```
 
 ## Hard Rules

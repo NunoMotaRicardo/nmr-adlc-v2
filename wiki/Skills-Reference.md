@@ -1,6 +1,6 @@
 # Skills & Agents Reference
 
-Quick lookup table for all **9 skills** (`skills/`), **4 dedicated agents** (`agents/`), and **5 optional GitHub App identities** in **adlc**.
+Quick lookup table for all **11 skills** (`skills/`), **5 dedicated agents** (`agents/`), and **6 optional GitHub App identities** in **adlc**.
 
 ---
 
@@ -16,6 +16,8 @@ Quick lookup table for all **9 skills** (`skills/`), **4 dedicated agents** (`ag
 | **`diagnose`** | Local, reproducible, read-only root-cause analysis | Local / read-only | — | Never modifies code or data; proves causality; live production ops out of scope. |
 | **`pm`** | Main delivery control plane: receives 5 Request types, slices vertical coding sub-issues, chooses parallel fan-out vs. batch, launches delivery immediately (unless gated), runs Acceptance Audits → `Review` / `Sign-Off` | Main thread (or `agents/pm.md`) | `identities.pm` | **Never closes PM Requests** (human-only); `Sign-Off` is non-blocking; never writes app code. |
 | **`implement`** | Autonomous delivery orchestrator: single issue, parallel multi-worktree fan-out (default), or sequential batch (`pm`/user choice); runs `coder` → `tester` (`S`/`M`) → `reviewer` → auto-merge | Main thread orchestrating `agents/` | Delegates per agent | Respects `CODEOWNERS`, CI checks, escalation labels, and 3-round review cap. |
+| **`improve`** | Self-improvement loop: collects `Suggested .sdlc/ updates` / `Suggested plugin improvements` from agent reports, files local items as `self-improvement` issues and anonymised plugin items as `plugin-feedback` issues in the plugin repo | Main thread → `agents/improver.md` | `identities.improver` (falls back to `pm`) | Never commits or edits plugin files; `self_improvement.mode: ask` shows plugin drafts first. |
+| **`security`** | On-demand read-only OWASP-baseline SAST (`full` / `changes` / `branch`), severity-ranked report saved under `security.report_dir` | Main thread | — | Never a gate; defers to the repo's CI SAST; fixes go through `pm` → `implement`. |
 | **`pr-review`** | Standalone entrypoint invoking `agents/reviewer.md` on any PR or branch | Main thread → `agents/reviewer.md` | `identities.reviewer` | Read-only if no PR exists; `auto_merge` defaults to off when invoked manually. |
 
 ---
@@ -27,6 +29,7 @@ Quick lookup table for all **9 skills** (`skills/`), **4 dedicated agents** (`ag
 | **PM** | `agents/pm.md` | `identities.pm` | Autonomous Request slicing, sub-issue linking, dependent unblocking, Post-Delivery Acceptance Audits (`Review` vs. `Sign-Off`) |
 | **Coder** | `agents/coder.md` | `identities.coder` | Worktree TDD implementation, lean `# why` docstrings, atomic `<specs>/` + `<user_docs>/` updates, fast gates, PR creation & feedback fixes |
 | **Tester** | `agents/tester.md` | `identities.tester` | Fresh-context adversarial/edge-case/integration tests from Issue ACs + `<specs>/` + diff, full test suite, PR Test Verification Report |
+| **Improver** | `agents/improver.md` | `identities.improver` (falls back to `pm`) | Fresh-context classification of suggestions into local vs. plugin items, de-duplication, anonymised drafts; read-only |
 | **Reviewer** | `agents/reviewer.md` | `identities.reviewer` | Fresh-context unified two-axis review (incremental rounds 2–3), inline suggestions, `APPROVE`/`REQUEST_CHANGES`, autonomous squash-merge under `CODEOWNERS` & escalation rules |
 
 ---
@@ -54,4 +57,6 @@ Details: `docs/sdlc-contract.md`.
 | Submit a feature/bug/improvement/security/platform ask | `/pm add CSV export` or *"Deliver Request #18"* | `pm` (`slice.md` → `implement`) |
 | Check what needs your attention (`Review` & `Sign-Off`) | *"What needs my attention?"* / `/pm verify #18` | `pm` (`verify.md`) |
 | Run autonomous delivery on coding sub-issues | `/implement 42` or `/implement 42, 43, 44` | `implement` (single / `parallel.md` / `batch.md`) |
+| Scan for security issues | `/security branch` | `security` |
+| Feed lessons back into `.sdlc/` or the plugin | `/improve` | `improve` |
 | Run an ad-hoc two-axis review on a PR/branch | `/pr-review 88` or `/pr-review main` | `pr-review` (`agents/reviewer.md`) |

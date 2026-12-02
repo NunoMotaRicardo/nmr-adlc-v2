@@ -33,6 +33,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue nu
 
 ## Before Writing
 1. Read the issue (`gh issue view <N>`), `CLAUDE.md`/`AGENTS.md`, `.sdlc/repo-structure.md`, and the exact `<specs>/*.md` files listed under **Spec & Decision Refs** (do not scan unrelated specs or cold archives).
+   - **Areas:** if `areas` is configured and the issue names an area, read only `.sdlc/areas/<area>.md` and its listed entry points. Respect **Forbidden zones**: if the change needs files owned by another area, stop and report that instead of touching them (`pm` re-slices). Use the area's *Build and validate* command for fast local checks and its *Patterns* as the style reference; honour *Handoff notes* when writing yours.
 2. `cd <worktree>` and run the fresh-worktree dependency setup from `.sdlc/tooling.md` (e.g. `uv sync --extra dev`, `npm ci`) if dependencies are not yet installed.
 3. Read the existing code in the affected area and match its patterns.
 
@@ -58,6 +59,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue nu
 2. In single-issue mode (or on feedback fix rounds), commit with a descriptive message explaining *what* changed and *why* (never "address PR comments"), never force-push or rebase an already-opened PR branch, and push.
 3. Report: files changed, unit tests added, `specs/` & `user_docs` updated (or why none), exact gate outputs, commit SHA, and any blocker or contract ambiguity (surface blockers rather than guessing).
 4. Add a `Handoff notes:` line (signatures and what to mock only — never reasoning) for `tester`.
+5. End the report with `Suggested .sdlc/ updates:` (none, or a new command/convention/layer/area/tooling step discovered) and `Suggested plugin improvements:` (none, or a skill/agent/template gap you hit). Both are inputs to the `improve` skill; never edit `.sdlc/` or plugin files yourself for them.
 
 ## Hard Rules
 - Never approve or merge a PR.

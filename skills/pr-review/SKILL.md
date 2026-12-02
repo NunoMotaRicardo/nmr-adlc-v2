@@ -21,4 +21,7 @@ You are a thin orchestrator that invokes the fresh-context **`reviewer` agent** 
 2. Verify the diff is non-empty (`git diff <fixed-point>...HEAD --stat`) and resolve any open PR for the branch (`gh pr list --head <branch>`).
 3. Delegate to **`agents/reviewer.md`** in a fresh subagent context (or run inline as an isolated phase re-reading `agents/reviewer.md` where subagents aren't supported), passing the PR number (or read-only mode if none), fixed point / `last_reviewed_sha`, and any spec pointer.
    - Note: when invoked manually via `/pr-review` outside `/implement`, pass **`auto_merge: off`** unless the user explicitly asked to merge on approval.
-4. Relay the review URL (or text report if read-only), inline comment count, and submitted event (`COMMENT`, `REQUEST_CHANGES`, or `APPROVE`).
+4. Relay the review URL (or text report if read-only), inline comment count, per-severity finding counts (Critical / Warning / Info), and submitted event (`COMMENT`, `REQUEST_CHANGES`, or `APPROVE`).
+
+## Local (no-PR) review mode
+When no PR exists for the branch, the reviewer runs read-only: same two axes, same severity scale, same finding format, printed as text; no GitHub review is posted and nothing is merged. Spec source falls back to an explicit issue/spec pointer; if none, the report carries the visible `underspecified` Warning. A Critical finding corresponds to what would be `REQUEST_CHANGES` on a PR; zero Critical to `APPROVE`.

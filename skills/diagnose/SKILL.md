@@ -30,7 +30,8 @@ Read `.sdlc/sdlc-config.yml` for `folders.specs` and `.sdlc/repo-structure.md` f
 5. **Report:**
    - **Symptom** — observed vs. expected with concrete values.
    - **Reproduction** — exact command, test, or query anyone can re-run.
-   - **Mechanism** — exact file, line, or data condition with causal proof.
+   - **Mechanism** — exact file, line, or data condition with causal proof. State its status explicitly: **`mechanism proven`** (changing only that condition moves the symptom) or **`hypothesis only`** (plausible, not demonstrated — list what evidence is missing).
    - **Blast radius** — every other affected record, range, dataset, or downstream consumer.
    - **Fix sketch** — minimal code change + regression test to pin it (plus whether an operational backfill is also needed for already-corrupted rows).
    - **What stayed unexplained** — any gap the evidence did not cover.
+   - **Suggested .sdlc/ updates** / **Suggested plugin improvements** — `none` or one-line items for the `improve` skill.

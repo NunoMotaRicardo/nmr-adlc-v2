@@ -54,7 +54,7 @@ gemini extensions install https://github.com/NunoMotaRicardo/nmr-adlc-v2
 
 Add the [nmr-plugins](https://github.com/NunoMotaRicardo/nmr-plugins) marketplace in your tool and install `adlc-v2`.
 
-> Ships 9 [Agent Skills](https://agentskills.io/) (`skills/<name>/SKILL.md`) and 4 dedicated agent definitions (`agents/{pm,coder,tester,reviewer}.md`). Primary development targets Claude Code; other tools are supported on a best-effort basis.
+> Ships 11 [Agent Skills](https://agentskills.io/) (`skills/<name>/SKILL.md`) and 5 dedicated agent definitions (`agents/{pm,coder,tester,reviewer,improver}.md`). Primary development targets Claude Code; other tools are supported on a best-effort basis.
 
 ---
 
@@ -90,7 +90,7 @@ Read the full user documentation on the **[nmr-adlc-v2 Wiki](https://github.com/
 - **[Repository Configuration (`.sdlc/`)](https://github.com/NunoMotaRicardo/nmr-adlc-v2/wiki/Repository-Configuration)** — File-by-file `.sdlc/` schema, `identities`, `auto_merge`, `CODEOWNERS`, and GitHub Issue/PR templates
 - **[Documentation & Specs](https://github.com/NunoMotaRicardo/nmr-adlc-v2/wiki/Documentation-and-Specs)** — Hot/Cold `plans`, unified `decisions`, modular `specs`, lean docstrings, and evergreen `user_docs`
 - **[Multi-Repo Mode](https://github.com/NunoMotaRicardo/nmr-adlc-v2/wiki/Multi-Repo-Mode)** — `project` + `target` repos (`repos.yml` ↔ `project_repo`) and cross-repo Request routing
-- **[Skills & Agents Reference](https://github.com/NunoMotaRicardo/nmr-adlc-v2/wiki/Skills-Reference)** — Cheat sheet for all 9 skills, 4 agents, and 5 bot identities
+- **[Skills & Agents Reference](https://github.com/NunoMotaRicardo/nmr-adlc-v2/wiki/Skills-Reference)** — Cheat sheet for all 11 skills, 5 agents, and 6 optional bot identities
 
 Contributor contract reference: [`docs/sdlc-contract.md`](docs/sdlc-contract.md), [`templates/sdlc/`](templates/sdlc/), and [`templates/github/`](templates/github/).
 

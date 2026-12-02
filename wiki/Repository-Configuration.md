@@ -116,3 +116,18 @@ review:
 | `config.yml` | Yes *(with `contact_links`)* | Yes | Yes | Issue chooser config |
 | `pull_request_template.md` | Optional | Yes | Yes | Summary, `Closes #`, `specs/` + `user_docs` checks, quality gates |
 | `CODEOWNERS` | Optional | Yes | Yes | Enforces human review on sensitive paths |
+
+---
+
+## Optional Keys Added for Briefs, Areas & Self-Improvement
+| Key | Purpose |
+|---|---|
+| `model_hints.{deep,balanced,fast}` | Map capability tiers to this host's models (ignored if the host can't choose) |
+| `areas.{sequence,routing_hints}` + `.sdlc/areas/<area>.md` | Area-aware slicing and per-area standards (see `examples/multi-area/`) |
+| `self_improvement.{mode,plugin_repo,local_label,plugin_label}` | Controls the `improve` loop (`ask` default) |
+| `identities.improver` | Optional bot identity for `improve` (falls back to `pm`) |
+| `implement.require_plan_approval` | `medium` \| `high` \| `never` — needs the `plan-approved` label |
+| `review.documentation_standard` | `lean` (default) |
+| `security.report_dir` | Where `/security` saves reports |
+
+Full reference: `docs/sdlc-contract.md`.

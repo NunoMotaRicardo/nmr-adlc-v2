@@ -47,3 +47,8 @@ Handles comments from `reviewer`, external bots (`review.bots`), or humans in on
 3. **Reply inline & resolve every thread** — commit SHA + regression test for fixes, concise rationale for declines, followed by GraphQL `resolveReviewThread` and merge-conflict resolution if needed.
 4. **Track out-of-scope debt** — file an `improvement` PM Request for real untracked debt.
 5. **Trigger incremental re-review** — spawns `reviewer` over `last_reviewed_sha..HEAD` to confirm fixes and submit `APPROVE` (+ auto-merge if eligible).
+
+---
+
+## Severity Scale & Local Reviews
+Every finding is tagged `[Critical|Warning|Info][Standards|Spec]` (Spec findings add `missing` / `scope-creep` / `wrong` / `underspecified`). **Critical** blocks (`REQUEST_CHANGES`); **Warning** should be fixed but does not block; **Info** never blocks. The Spec axis is mandatory whenever Acceptance Criteria exist — a PR with none gets a visible `underspecified` Warning instead of a silent skip. With no open PR, `/pr-review` prints the same report in text (read-only). After changes touching authentication, authorization, data access, tenancy, secrets or external input, the reviewer adds an Info suggestion to run `/security` (never a gate).

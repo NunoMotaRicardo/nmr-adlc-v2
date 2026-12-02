@@ -21,6 +21,11 @@ Before starting, read:
 
 (`<this skill's directory>` is the folder containing this file; `../../` is the plugin root.)
 
+## Modes
+- **Create / migrate** (default): the full flow below.
+- **Update** (`/setup update`, or invoked by `improve`/`implement` for a `self-improvement` issue): edit existing `.sdlc/` files **in place and minimally** from a stated suggestion. Never delete existing facts without human confirmation; mark each change `<!-- Updated: YYYY-MM-DD — reason -->`; keep hot files small (push detail to `<specs>/`); never edit plugin skills. Output is a normal working-tree change for the usual PR path — never auto-committed.
+- **Verify** (`/setup verify`): compare `.sdlc/` against the codebase (commands still run, areas still exist, paths valid) and list stale facts as proposed updates; change nothing.
+
 ## Rules
 - **Never read tokens from files** or ask for them. Use `gh` as already authenticated.
 - **Never commit or push.** Leave everything as uncommitted working-tree changes.
@@ -90,6 +95,9 @@ Confirm, one at a time, with these defaults:
 - `identities` (optional per-role GitHub Apps for `analyst`, `pm`, `coder`, `tester`, `reviewer`: `git_name`, `git_email`, `token_cmd`). For `target` repos, offer to copy `identities` from `project_repo.path/.sdlc/sdlc-config.yml` if present. Never store secrets.
 - `review.auto_merge` (optional; default `enabled: false`, `merge_method: squash`, `escalate_labels: ["security", "breaking-change", "needs-human-review"]`). Note that autonomous merge requires a separate `identities.reviewer` GitHub App (GitHub forbids self-approval) plus branch protection and `.github/CODEOWNERS`.
 - `model_hints` (optional; map capability tiers `deep`/`balanced`/`fast` to this host tool's concrete models, only if the host can choose models; omit otherwise). Explain that attribution still records the exact model that ran.
+- `self_improvement` (optional; default `mode: ask`, `plugin_repo: NunoMotaRicardo/nmr-adlc-v2`). Explain that agent suggestions become issues: local ones here, anonymised plugin ones in the plugin repo. Optional `identities.improver` (falls back to `pm`).
+- `implement.require_plan_approval` (`medium` | `high` | `never`; default `never`) — Medium+ slices need the `plan-approved` label before `implement` starts.
+- `review.documentation_standard` (`lean` default).
 - Offer to add `.worktrees/` to `.gitignore`.
 
 ### 5. GitHub Project board (optional)
@@ -105,6 +113,13 @@ Fill from `templates/sdlc/` using what you detected:
 - **`tooling.md`** — fresh-worktree setup command, run/query commands, required tools, env var names (never values).
 
 Mark anything you could not determine as `<TODO: ...>` rather than guessing.
+
+#### Areas (optional, monorepo-style repos)
+If step 3 revealed 2+ independently-owned slices (e.g. `backend/`, `frontend/`, `db/` or `migrations/`, separate packages with their own build), propose areas:
+- Infer each area's scope, entry points (3–6 files), build/validate command, standards, one short canonical pattern, forbidden zones (paths owned by other areas) and handoff notes from the code and CI. Fill `templates/sdlc/area.md` into `.sdlc/areas/<area>.md` (one file each, ≤~80 lines).
+- Propose `areas.sequence` (waves; e.g. schema → service → API → UI, independent areas in the same wave) and optional `areas.routing_hints`.
+- For `project` + `target` setups, area files live in the **target** repo; the `project` repo's `repos.yml` only points to them (`notes`). Single-area repos skip this; `repo-structure.md` remains the fallback.
+- Reference a filled example: `<this skill's directory>/../../examples/multi-area/`.
 
 ### 7. GitHub Issue Forms, PR template & `CODEOWNERS` (`.github/`)
 Ask whether to install the canonical GitHub templates from `<this skill's directory>/../../templates/github/`, honouring the no-overwrite rule:
