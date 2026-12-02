@@ -1,0 +1,55 @@
+role: standalone
+default_branch: main
+
+github:
+  owner: "acme"
+  repository: "tasks"
+  slug: "acme/tasks"
+
+folders:
+  plans: "plans"
+  decisions: "docs/decisions"
+  specs: "specs"
+  user_docs: "wiki"
+
+wiki_sync:
+  enabled: false
+  workflow_path: ".github/workflows/wiki-sync.yml"
+  auto_sidebar: true
+
+quality_gates:
+  test: "make test"
+  lint: "make lint"
+  format_check: "make format-check"
+  type_check: "make typecheck"
+
+areas:
+  sequence:
+    - [database]
+    - [backend]
+    - [frontend]
+  routing_hints:
+    migration: database
+    schema: database
+    endpoint: backend
+    service: backend
+    screen: frontend
+    component: frontend
+
+implement:
+  worktree_path: ".worktrees/issue-{issue}"
+  branch: "issue-{issue}-{slug}"
+  max_changed_loc: 500
+  require_plan_approval: medium
+
+review:
+  bots: []
+  documentation_standard: lean
+  auto_merge:
+    enabled: false
+    merge_method: squash
+    escalate_labels: [security, breaking-change, needs-human-review]
+
+self_improvement:
+  mode: ask
+  plugin_repo: "NunoMotaRicardo/nmr-adlc-v2"

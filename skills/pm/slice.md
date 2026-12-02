@@ -4,13 +4,14 @@ Convert a PM Request (`feature`, `bug`, `improvement`, `security`, `platform`) i
 
 ## 1. Read & Audit
 1. Fetch the Request (`gh issue view <req#>`), any linked `<decisions>/` or `<plans>/` files, and the target repo's `.sdlc/repo-structure.md`, `.sdlc/sdlc-config.yml`, and relevant `<specs>/*.md`.
-2. **Undiagnosed bug?** If `bug` and `Mechanism & Blast Radius` is blank, dispatch `/diagnose`, record the confirmed mechanism and blast radius on the Request, then continue.
+2. **Undiagnosed bug?** If `bug` and `Mechanism & Blast Radius` is blank — or records a mechanism marked `hypothesis only` — dispatch `/diagnose`; **a proven mechanism is required before slicing**. Record the `mechanism proven` result and blast radius on the Request, then continue. If diagnosis stays `hypothesis only`, move the Request to **`Review`** with the evidence gap and stop.
 3. **Ambiguous or missing Acceptance Criteria?** Do not guess. Post the concrete open questions on the Request, apply `status:review`, move board → `in_review` (**Review**, blocking), and **stop**.
 4. **Open `Depends On` on the Request?** Check every listed ref: a coding issue must be closed; a PM Request must be in **`Sign-Off`** (`status:sign-off`) or closed. If any dependency is still blocking, leave the Request in `backlog` and report what blocks it.
 
 ## 2. Cut Vertical Coding Sub-Issues
 For each affected target repo:
 - Read that repo's `.sdlc/repo-structure.md` for its real layers and `.sdlc/sdlc-config.yml` for `implement.max_changed_loc`.
+- **Areas (when `areas` is configured):** read `.sdlc/areas/*.md` for the areas touched. Tag each sub-issue with exactly one area (a slice spanning areas is split per area). Order sub-issues by `areas.sequence`: a sub-issue in a later wave gets `Depends On` the sub-issues of the earlier wave it consumes; sub-issues in the same wave are independent (parallel fan-out). Use `areas.routing_hints` to map keywords to areas. Each sub-issue's `Scope` lists the area file and its entry points so `coder` reads only those. Repos without `areas` use `repo-structure.md` layers as before.
 - Estimate changed lines including tests (`XS ≤ 100`, `S ≤ 250`, `M ≤ 500`). If a slice exceeds `max_changed_loc`, split it sequentially with `Depends On` using:
   - **Data-First Split** (models + storage + unit tests → service + API/CLI + integration tests)
   - **Capability / Scenario Split** (core happy path → edge cases / bulk / reversals)
@@ -27,6 +28,10 @@ For each affected target repo:
 Decide how `/implement` should run the sliced sub-issues:
 - **Parallel fan-out (default):** Independent sub-issues (no `Depends On` edges and disjoint files/modules) run in **separate parallel worktrees** opening small, fast-to-merge PRs.
 - **Sequential single-PR batch:** Choose `batch` when 2+ sub-issues in the **same repo** are tightly coupled sequentially on the same module/feature and review cleaner as one combined PR. (Never mix different repos in one batch.)
+
+## 3a. Rate Complexity & Plan Approval
+Set `Complexity` on every coding sub-issue: **Low** = one area, no contract/schema change; **Medium** = several files/areas or an existing contract changes; **High** = new capability, schema/contract change across areas, or security-relevant. Any schema, shared-contract or security-relevant change is **at least Medium**.
+When `implement.require_plan_approval` is `medium` (or `high`) and a sub-issue's complexity is at or above it, report the slice plan, apply `status:review`, move the parent Request → `in_review`, and **stop** until the human adds the **`plan-approved`** label to that sub-issue. `implement` refuses to start such a slice without the label. `never` (default) skips this gate.
 
 ## 4. Launch or Gate
 - **Pause only if requested:** If the Request's *"Pause for my confirmation after slicing"* box is checked — or the user explicitly asked to review slices first — report the sliced sub-issues and chosen strategy, apply `status:review`, move Request → `in_review`, and **stop**.

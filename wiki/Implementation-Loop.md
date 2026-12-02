@@ -56,5 +56,17 @@ When `pm` (or you) decides that tightly coupled sequential sub-issues in the **s
 
 ---
 
+## Briefs, Gate Loops & Final Report
+`implement` hands each agent a **brief of references** (goal, issue/PR refs, files in scope, `.sdlc/` files, done-when) — never pasted contents. Agents return `MISSING_SCOPE` rather than exploring; `coder` escalates to `pm`. Gate loops repeat only the failed gate (and gates whose input changed); **3 failed rounds on the same gate → stop and escalate with evidence**. A sub-issue is delivered only after ACs are verified, gates passed or escalated, and the human receives **one consolidated final report**.
+
+---
+
 ## Automatic Post-Merge Handoff
 Once a PR merges, `implement` removes the worktree, marks the coding sub-issue `done`, unblocks dependent coding sub-issues, and — once **all sibling sub-issues of the parent PM Request are closed** — immediately invokes `pm` (`verify.md`) to run the **Post-Delivery Acceptance Audit** → **`Sign-Off`** (non-blocking) or **`Review`** (blocking).
+
+---
+
+## Tester Rules & Self-Improvement
+- **`tester`** needs a happy path **and** a failure path for every new/changed behaviour, runs each new test red-then-green where feasible, checks assertions can fail, may use only the coder's signatures-only `Handoff notes`, and reports `DEFECT FOUND` rather than fixing production code.
+- **Complexity gate:** Medium+ slices need `plan-approved` when `implement.require_plan_approval` says so.
+- **Self-improvement:** every agent report ends with `Suggested .sdlc/ updates:` and `Suggested plugin improvements:`; `pm` hands them to `improve` after the Acceptance Audit.

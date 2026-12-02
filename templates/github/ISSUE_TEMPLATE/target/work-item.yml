@@ -84,3 +84,27 @@ body:
         - "M (<= 500 LOC)"
     validations:
       required: true
+
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Complexity
+      description: >
+        Low = one area, no contract/schema change. Medium = several files/areas or an existing
+        contract changes. High = new capability, schema/contract change across areas, or
+        security-relevant. Schema, shared-contract or security changes are at least Medium.
+      options:
+        - "Low"
+        - "Medium"
+        - "High"
+    validations:
+      required: true
+
+  - type: input
+    id: area
+    attributes:
+      label: Area
+      description: Area name from `.sdlc/areas/` (or `none` when the repo has no areas).
+      value: "none"
+    validations:
+      required: false

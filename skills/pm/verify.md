@@ -18,6 +18,7 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged), or on
      - Remove `status:review` if present, add label **`status:sign-off`**, and move board → **`sign_off`** (skipped silently if no board configured).
      - **Never close the Request issue** — leave closure to the user.
      - Run **Dependent Unblocking** below immediately.
+     - Invoke the **`improve`** skill (when `self_improvement.mode` is not `off`) with the Request and its merged PRs so suggested `.sdlc/` updates and plugin improvements become issues. Include any resulting issue links in the Acceptance Report.
 
 ## 2. Dependent Unblocking (Non-Blocking `Sign-Off` Rule)
 Search open Requests and coding issues referencing the newly `Sign-Off` Request or newly closed issue in `Depends On`:

@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Capability tiers (`deep`/`balanced`/`fast`) assigned to skills and agents, with optional `model_hints` in `sdlc-config.yml`. No model names are hard-coded; commit trailers and signatures still record the exact model used.
+- Brief contract (Goal · Ref · Files in scope · Config · Done-when, references only) for every agent handoff, with stop-on-missing-scope (`MISSING_SCOPE`) in `coder`, `tester`, `reviewer`, and `pm` slicing, plus a token-economy list.
+- Completion bar and single consolidated final report in `implement`; "3 failed rounds on the same gate → escalate with evidence" now also covers `tester` fix cycles (previously 2).
+- Area-aware structure: optional `.sdlc/areas/<area>.md` (template `templates/sdlc/area.md`), `areas.{sequence,routing_hints}`; `pm` orders sub-issues by area wave and `coder` reads only its area file and respects forbidden zones.
+- Self-improvement loop: new `improve` skill and `improver` agent; every agent report ends with `Suggested .sdlc/ updates:` / `Suggested plugin improvements:`; local items become `self-improvement` issues, plugin items become anonymised `plugin-feedback` issues (`self_improvement.*`, optional `identities.improver`). `setup` gains update and verify modes.
+- Reviewer severity scale (Critical / Warning / Info) per axis, mandatory Spec axis with a visible `underspecified` Warning when ACs are absent, and an explicit no-PR local review mode.
+- Tester: required failure-path coverage, red-then-green discipline, signatures-only handoff notes, `DEFECT FOUND` reporting with tests written/passed/failed.
+- `diagnose` reports `mechanism proven` vs `hypothesis only`; `pm` slices bugs only on a proven mechanism.
+- Complexity (Low/Medium/High) on work items and `implement.require_plan_approval` with the `plan-approved` label.
+- New `security` skill: on-demand read-only OWASP-baseline SAST (`full`/`changes`/`branch`), severity-ranked report under `security.report_dir`; suggested (never required) by `reviewer`/`implement`.
+- `review.documentation_standard` (default `lean`) and `examples/multi-area/` worked `.sdlc/` example.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

@@ -22,13 +22,18 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
   - End every PR description and GitHub comment/reply with: `<sub>` `` `role: coder` · `tool: <tool>` · `model: <model>` `` `</sub>`.
 - Never read secrets from files; if `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
+**Capability tier:** balanced (see `docs/sdlc-contract.md` → Capability Tiers). Never assume a model name.
+
 ## Inputs
-- Issue number (`#N`), worktree path, and branch name.
+A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue number (`#N`), worktree path, branch name, files in scope, and `.sdlc/` config files to read. Paths only — never pasted contents.
+- **Stop on missing scope:** if the issue lacks testable Acceptance Criteria, scope/`Spec & Decision Refs`, or `quality_gates.*` commands, return `MISSING_SCOPE` (listing what is absent) so `implement` escalates to `pm`. Do not explore the repo to fill gaps.
+- Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths/signatures.
 - Optional **prior batch SHAs** (in sequential batch mode): code already landed on this branch is finished — build on it and never revert or rewrite it.
 - Optional **fix-round findings** (from `reviewer`, `tester`, or PR comments): address those specific findings with a failing-first regression test per bug rather than restarting.
 
 ## Before Writing
 1. Read the issue (`gh issue view <N>`), `CLAUDE.md`/`AGENTS.md`, `.sdlc/repo-structure.md`, and the exact `<specs>/*.md` files listed under **Spec & Decision Refs** (do not scan unrelated specs or cold archives).
+   - **Areas:** if `areas` is configured and the issue names an area, read only `.sdlc/areas/<area>.md` and its listed entry points. Respect **Forbidden zones**: if the change needs files owned by another area, stop and report that instead of touching them (`pm` re-slices). Use the area's *Build and validate* command for fast local checks and its *Patterns* as the style reference; honour *Handoff notes* when writing yours.
 2. `cd <worktree>` and run the fresh-worktree dependency setup from `.sdlc/tooling.md` (e.g. `uv sync --extra dev`, `npm ci`) if dependencies are not yet installed.
 3. Read the existing code in the affected area and match its patterns.
 
@@ -53,6 +58,8 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
 1. Run every configured command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`) verbatim from `.sdlc/sdlc-config.yml`. All must pass.
 2. In single-issue mode (or on feedback fix rounds), commit with a descriptive message explaining *what* changed and *why* (never "address PR comments"), never force-push or rebase an already-opened PR branch, and push.
 3. Report: files changed, unit tests added, `specs/` & `user_docs` updated (or why none), exact gate outputs, commit SHA, and any blocker or contract ambiguity (surface blockers rather than guessing).
+4. Add a `Handoff notes:` line (signatures and what to mock only — never reasoning) for `tester`.
+5. End the report with `Suggested .sdlc/ updates:` (none, or a new command/convention/layer/area/tooling step discovered) and `Suggested plugin improvements:` (none, or a skill/agent/template gap you hit). Both are inputs to the `improve` skill; never edit `.sdlc/` or plugin files yourself for them.
 
 ## Hard Rules
 - Never approve or merge a PR.

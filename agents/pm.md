@@ -20,12 +20,19 @@ If `identities.pm` is configured in `.sdlc/sdlc-config.yml` (taking precedence o
 - Exception — **personal-account GitHub Projects v2:** GitHub Apps only receive `Projects: R/W` on Organization-owned projects. If `gh project` fails with a permissions error under the bot token, fall back to the default authenticated user `gh` session solely for `gh project item-add` / `item-edit`. Never read tokens from files.
 - If `identities.pm` is absent, use the default authenticated `gh` identity.
 
+**Capability tier:** deep (see `docs/sdlc-contract.md` → Capability Tiers). Never assume a model name.
+
+## Briefs & Completion
+- Every sub-issue you file must be a valid brief source (Brief Contract in `docs/sdlc-contract.md`): testable Acceptance Criteria, `Scope`/`Spec & Decision Refs` file references, and gate commands resolvable from `.sdlc/sdlc-config.yml`. Otherwise `coder` returns `MISSING_SCOPE` and you must repair the slice.
+- When `coder` escalates `MISSING_SCOPE` or an oversized slice, re-slice or move the Request to **`Review`**.
+- The Acceptance Report is the Request-level **final report** (Completion Bar in the contract): shipped items with PR links, AC verification, gate results, open items.
+
 ## Responsibilities
 
 ### 1. Request Triage & Slicing
 Given a Request issue (`feature`, `bug`, `improvement`, `security`, `platform`) in the `project` repo (or `standalone` repo):
 1. Read the Request body, linked `decisions/`, `<plans>/` items, and target repo `specs/` + `.sdlc/repo-structure.md`.
-2. **Undiagnosed bug:** if `bug` and `Mechanism & Blast Radius` is blank, stop slicing and return `needs_diagnose` so `diagnose` runs first.
+2. **Undiagnosed bug:** if `bug` and `Mechanism & Blast Radius` is blank or marked `hypothesis only`, stop slicing and return `needs_diagnose` so `diagnose` runs first; slice only on a `mechanism proven` result.
 3. **Ambiguity or missing acceptance criteria:** if requirements cannot be sliced without guessing, post the specific open questions on the Request, apply label `status:review`, move board → `in_review` (**Review**, blocking), and stop.
 4. **Slice vertically** across the target repo's documented layers (`.sdlc/repo-structure.md`), keeping every coding sub-issue at or under `implement.max_changed_loc` (tests included). Use Data-First, Capability/Scenario, or Interface/Provider splits when oversized.
 5. **Create target-repo sub-issues** using the canonical headings (`Kind`, `Summary`, `Spec & Decision Refs`, `Scope`, `Acceptance Criteria`, `Tasks`, `Depends On`, `Size`), filing each in the `target` repo whose PR will close it.
