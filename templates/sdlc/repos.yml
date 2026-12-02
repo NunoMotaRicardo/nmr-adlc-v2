@@ -1,0 +1,54 @@
+# .sdlc/repos.yml — Multi-repo manifest (REQUIRED when `role: project`; absent otherwise).
+# Lists sibling repositories managed under this project repo.
+#
+# Routing rule: an issue is ALWAYS filed in the repository whose PR closes it (`Closes #N` is repo-local).
+# Every `target` repo carries its own `.sdlc/sdlc-config.yml` (with a `project_repo` pointer back here).
+# Consumers fail loudly if a sibling checkout is missing — never falling back to this repo's config.
+#
+# Fields per entry:
+#   name       short identifier used in plans and routing
+#   owner      GitHub user or organization
+#   clone_url  repository clone URL
+#   path       sibling checkout directory name, resolved as ../<path>
+#   role       target  — receives issues and PRs (legacy alias: `application`)
+#              tooling — auxiliary/reference repo (e.g. plugin repo); never routed to for issues
+#   kind       [OPTIONAL] code | operations | infra | docs
+#   notes      [OPTIONAL] one-line description of what this repo owns
+#
+# List this project repo itself as `role: target` (`kind: docs`) only if issues are also routed here.
+
+repos:
+  - name: <app-repo>
+    owner: <owner>
+    clone_url: https://github.com/<owner>/<app-repo>.git
+    path: <app-repo>
+    role: target
+    kind: code
+    notes: >-
+      One line on what this repository builds and owns.
+
+  # - name: <ops-repo>
+  #   owner: <owner>
+  #   clone_url: https://github.com/<owner>/<ops-repo>.git
+  #   path: <ops-repo>
+  #   role: target
+  #   kind: operations
+  #   notes: >-
+  #     Production operations skill, recipes, runbooks, and reports.
+
+  # - name: <infra-repo>
+  #   owner: <owner>
+  #   clone_url: https://github.com/<owner>/<infra-repo>.git
+  #   path: <infra-repo>
+  #   role: target
+  #   kind: infra
+  #   notes: >-
+  #     Declarative infrastructure-as-code and deployment topology.
+
+  # - name: <tooling-repo>
+  #   owner: <owner>
+  #   clone_url: https://github.com/<owner>/<tooling-repo>.git
+  #   path: <tooling-repo>
+  #   role: tooling
+  #   notes: >-
+  #     Shared workflow plugin or tooling; never receives project issues.

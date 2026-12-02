@@ -1,0 +1,118 @@
+# Repository Configuration (`.sdlc/`)
+
+Every repository configured for **adlc** carries a `.sdlc/` folder at its git root (`git rev-parse --show-toplevel`). It is the declarative boundary between **repository structure** and **workflow execution** (skills, agents, CI, or GitHub Apps). Consumers read all repo-specific settings from here and **never guess or fall back across repositories**.
+
+Run **`setup`** to generate or migrate these files interactively. Normative spec and templates: [`docs/sdlc-contract.md`](https://github.com/NunoMotaRicardo/nmr-adlc-v2/blob/main/docs/sdlc-contract.md), [`templates/sdlc/`](https://github.com/NunoMotaRicardo/nmr-adlc-v2/tree/main/templates/sdlc), [`templates/github/`](https://github.com/NunoMotaRicardo/nmr-adlc-v2/tree/main/templates/github).
+
+---
+
+## Files in `.sdlc/` and `.github/`
+
+| File | Required? | Purpose |
+|---|---|---|
+| `.sdlc/sdlc-config.yml` | **Yes (always)** | Machine-readable contract: `role`, GitHub IDs, `folders`, optional `project_repo`, `identities`, `wiki_sync`, `quality_gates`, and workflow blocks |
+| `.sdlc/repos.yml` | **Yes when `role: project`** | Manifest of managed sibling repos (`role: target \| tooling`, optional `kind`) |
+| `.sdlc/repo-structure.md` | **Yes** (code/IaC/ops) | Architecture layers, dependency rule, source/test/data paths, entry points *(no Folders table)* |
+| `.sdlc/tooling.md` | Recommended | Fresh-worktree dependency setup, run/query commands, env var names (never values) |
+| `.sdlc/quality-gates.md` | Recommended | CI workflow alignment, SAST location, human merge policy |
+| `.github/CODEOWNERS` | Recommended (`target` & `standalone`) | Native GitHub gate blocking autonomous merge on sensitive paths until human approves |
+| `.github/workflows/wiki-sync.yml` | Optional | Mirrors `folders.user_docs` to the GitHub Wiki (`auto_sidebar: true` generates `_Sidebar.md`) |
+| `.github/ISSUE_TEMPLATE/*.yml` & `pull_request_template.md` | Recommended | Role-specific YAML Issue Forms and uniform PR checklist |
+
+---
+
+## `sdlc-config.yml`
+
+```yaml
+# ==============================================================================
+# STRUCTURE CORE (workflow-independent)
+# ==============================================================================
+role: standalone            # standalone | project | target
+default_branch: main
+
+github:
+  owner: "your-owner"
+  repository: "your-repo"
+  slug: "your-owner/your-repo"
+  # Optional GitHub Project v2 board (omit to skip board moves silently):
+  project:
+    number: 1
+    id: "PVT_..."
+    status_field_id: "PVTSSF_..."
+    statuses:
+      backlog: "<option-id>"
+      ready: "<option-id>"
+      in_progress: "<option-id>"
+      in_review: "<option-id>"     # Coding sub-issue: PR in review | PM Request: Review (blocking)
+      sign_off: "<option-id>"      # PM Request only: PM-approved, non-blocking, awaiting human close
+      done: "<option-id>"
+
+# Required when `role: target`; omit for `project` and `standalone`.
+# project_repo:
+#   slug: "your-owner/your-project"
+#   path: "../your-project"
+
+folders:
+  plans: "plans"                # Hot/Cold plans (outside user_docs/wiki)
+  decisions: "docs/decisions"   # Unified immutable Decision Records
+  specs: "specs"                # Modular current-state invariants & contracts
+  user_docs: "wiki"             # Evergreen human docs; optionally mirrored to GitHub Wiki
+
+wiki_sync:
+  enabled: false
+  workflow_path: ".github/workflows/wiki-sync.yml"
+  auto_sidebar: true
+
+quality_gates:
+  test: "uv run pytest -q"
+  lint: "uv run ruff check ."
+  format_check: "uv run ruff format --check ."
+  type_check: "uv run mypy ."
+
+# ==============================================================================
+# WORKFLOW & IDENTITY BLOCKS
+# ==============================================================================
+
+# Optional per-role GitHub App identities (omit to use default `gh` / git user).
+# `token_cmd` prints a short-lived installation token to stdout; never commit secrets.
+identities:
+  analyst:  { git_name: "<prefix>-analyst[bot]",  git_email: "...", token_cmd: "adlc-bot-token analyst" }
+  pm:       { git_name: "<prefix>-pm[bot]",       git_email: "...", token_cmd: "adlc-bot-token pm" }
+  coder:    { git_name: "<prefix>-coder[bot]",    git_email: "...", token_cmd: "adlc-bot-token coder" }
+  tester:   { git_name: "<prefix>-tester[bot]",   git_email: "...", token_cmd: "adlc-bot-token tester" }
+  reviewer: { git_name: "<prefix>-reviewer[bot]", git_email: "...", token_cmd: "adlc-bot-token reviewer" }
+
+implement:
+  worktree_path: ".worktrees/issue-{issue}"
+  branch: "issue-{issue}-{slug}"
+  max_changed_loc: 500
+
+prototype:
+  worktree_path: ".worktrees/prototype-{slug}"
+  branch: "prototype-{slug}"
+
+review:
+  bots: []                      # e.g. ["Copilot", "coderabbitai[bot]"]
+  auto_merge:
+    enabled: false              # Requires separate identities.reviewer + branch rules + CODEOWNERS
+    merge_method: squash        # squash | merge | rebase
+    escalate_labels: ["security", "breaking-change", "needs-human-review"]
+```
+
+---
+
+## Canonical GitHub Templates (`.github/`)
+
+| Template | `project` | `target` | `standalone` | Purpose |
+|---|:---:|:---:|:---:|---|
+| `request.yml` | Yes | — | Yes | PM Request (`Feature`, `Improvement`, `Security`, `Platform`) |
+| `bug.yml` | Yes | Yes | Yes | Defect (blank `Mechanism` signals `diagnose` first) |
+| `plan.yml` | Yes | — | Yes | `analyst` long-term initiative backed by `<plans>/active/` |
+| `idea.yml` | Yes | — | Optional | Quick inbox capture for `analyst` |
+| `research.yml` | Yes | Yes | Yes | Bounded primary-source investigation |
+| `work-item.yml` | — | Yes | Yes | Coding sub-issue sliced by `pm` |
+| `operational.yml` | — | Optional | Optional | Live ops / backfill / maintenance with safety & rollback |
+| `parent.yml` | — | Optional | Optional | Repo-local grouping container |
+| `config.yml` | Yes *(with `contact_links`)* | Yes | Yes | Issue chooser config |
+| `pull_request_template.md` | Optional | Yes | Yes | Summary, `Closes #`, `specs/` + `user_docs` checks, quality gates |
+| `CODEOWNERS` | Optional | Yes | Yes | Enforces human review on sensitive paths |

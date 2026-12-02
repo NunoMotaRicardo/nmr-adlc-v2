@@ -1,0 +1,33 @@
+# Slice — PM Request → Target-Repo Coding Sub-Issues & Delivery Launch
+
+Convert a PM Request (`feature`, `bug`, `improvement`, `security`, `platform`) into vertical, buildable coding sub-issues in the owning target repo(s), choose the execution strategy, and start autonomous delivery.
+
+## 1. Read & Audit
+1. Fetch the Request (`gh issue view <req#>`), any linked `<decisions>/` or `<plans>/` files, and the target repo's `.sdlc/repo-structure.md`, `.sdlc/sdlc-config.yml`, and relevant `<specs>/*.md`.
+2. **Undiagnosed bug?** If `bug` and `Mechanism & Blast Radius` is blank, dispatch `/diagnose`, record the confirmed mechanism and blast radius on the Request, then continue.
+3. **Ambiguous or missing Acceptance Criteria?** Do not guess. Post the concrete open questions on the Request, apply `status:review`, move board → `in_review` (**Review**, blocking), and **stop**.
+4. **Open `Depends On` on the Request?** Check every listed ref: a coding issue must be closed; a PM Request must be in **`Sign-Off`** (`status:sign-off`) or closed. If any dependency is still blocking, leave the Request in `backlog` and report what blocks it.
+
+## 2. Cut Vertical Coding Sub-Issues
+For each affected target repo:
+- Read that repo's `.sdlc/repo-structure.md` for its real layers and `.sdlc/sdlc-config.yml` for `implement.max_changed_loc`.
+- Estimate changed lines including tests (`XS ≤ 100`, `S ≤ 250`, `M ≤ 500`). If a slice exceeds `max_changed_loc`, split it sequentially with `Depends On` using:
+  - **Data-First Split** (models + storage + unit tests → service + API/CLI + integration tests)
+  - **Capability / Scenario Split** (core happy path → edge cases / bulk / reversals)
+  - **Interface & Provider Split** (contracts + abstract interface + mocks → live provider + integration tests)
+- File each coding sub-issue in the **target repo whose PR closes it** (`gh issue create --repo <target.slug>`) using the canonical `work-item.yml` headings (`Kind`, `Summary`, `Spec & Decision Refs`, `Scope`, `Acceptance Criteria`, `Tasks`, `Depends On`, `Size`). Carry any `security` or `breaking-change` escalation label onto the coding sub-issues!
+- Link every coding sub-issue to the parent Request via native GitHub sub-issues (cross-repo supported under the same owner/org):
+  ```bash
+  child_id=$(gh api repos/<target.slug>/issues/<child_num> --jq '.id')
+  gh api repos/<project.slug>/issues/<req_num>/sub_issues -X POST -F sub_issue_id=$child_id
+  ```
+- Set board status (when `github.project` is configured): unblocked sub-issues → `ready`; dependent sub-issues → `backlog`; parent Request → `in_progress`.
+
+## 3. Choose Execution Strategy (Parallel vs. Batch)
+Decide how `/implement` should run the sliced sub-issues:
+- **Parallel fan-out (default):** Independent sub-issues (no `Depends On` edges and disjoint files/modules) run in **separate parallel worktrees** opening small, fast-to-merge PRs.
+- **Sequential single-PR batch:** Choose `batch` when 2+ sub-issues in the **same repo** are tightly coupled sequentially on the same module/feature and review cleaner as one combined PR. (Never mix different repos in one batch.)
+
+## 4. Launch or Gate
+- **Pause only if requested:** If the Request's *"Pause for my confirmation after slicing"* box is checked — or the user explicitly asked to review slices first — report the sliced sub-issues and chosen strategy, apply `status:review`, move Request → `in_review`, and **stop**.
+- **Otherwise start immediately:** Hand the sliced sub-issues and execution strategy (`single`, `parallel`, or `batch`) straight to `/implement`.

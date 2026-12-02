@@ -1,0 +1,43 @@
+name: Parent Container (Epic / Feature / Task)
+description: Grouping issue tracked via native GitHub sub-issues (not directly buildable)
+body:
+  - type: dropdown
+    id: parent_type
+    attributes:
+      label: Type
+      description: Apply the matching label (`epic`, `feature`, or `task`). Parents stay in Backlog, never Ready.
+      options:
+        - Feature (time-bounded capability)
+        - Epic (ongoing capability area)
+        - Task (operational or maintenance batch)
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Goal
+      description: 2–3 sentences describing the outcome this container groups.
+    validations:
+      required: true
+
+  - type: textarea
+    id: refs
+    attributes:
+      label: Plan & Decision Refs
+      description: Links to the active plan map and relevant decision records.
+      placeholder: |
+        - `plans/active/<NN>-<slug>/0-plan_map.md`
+        - `decisions/YYYY-MM-DD-<slug>.md`
+    validations:
+      required: false
+
+  - type: textarea
+    id: sequencing
+    attributes:
+      label: Child Issues & Sequencing
+      description: Link child issues as native GitHub sub-issues and summarize order or dependencies here.
+      placeholder: |
+        - [ ] #...
+    validations:
+      required: false

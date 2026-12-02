@@ -1,0 +1,22 @@
+{
+  "name": "adlc-v2",
+  "displayName": "ADLC v2",
+  "version": "0.1.0",
+  "description": "Agentic developer lifecycle: optional analyst discovery, PM Request control plane, autonomous coder/tester/reviewer agents, and .sdlc/ repo setup.",
+  "author": {
+    "name": "NunoMotaRicardo"
+  },
+  "homepage": "https://github.com/NunoMotaRicardo/nmr-adlc-v2",
+  "repository": "https://github.com/NunoMotaRicardo/nmr-adlc-v2",
+  "license": "MIT",
+  "category": "Productivity",
+  "keywords": [
+    "sdlc",
+    "skills",
+    "pm",
+    "implementation",
+    "review"
+  ],
+  "logo": "./assets/logo.png",
+  "skills": "./skills/"
+}

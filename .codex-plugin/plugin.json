@@ -1,0 +1,42 @@
+{
+  "name": "adlc-v2",
+  "version": "0.1.0",
+  "description": "Agentic developer lifecycle: optional analyst discovery, PM Request control plane, autonomous coder/tester/reviewer agents, and .sdlc/ repo setup.",
+  "author": {
+    "name": "NunoMotaRicardo",
+    "url": "https://github.com/NunoMotaRicardo"
+  },
+  "homepage": "https://github.com/NunoMotaRicardo/nmr-adlc-v2",
+  "repository": "https://github.com/NunoMotaRicardo/nmr-adlc-v2",
+  "license": "MIT",
+  "keywords": [
+    "sdlc",
+    "skills",
+    "pm",
+    "implementation",
+    "review"
+  ],
+  "skills": "./skills/",
+  "hooks": {},
+  "interface": {
+    "displayName": "ADLC v2",
+    "shortDescription": "Agentic dev lifecycle: brainstorm, research, PM, implement, and PR review",
+    "longDescription": "Tool-neutral developer lifecycle skills for GitHub repositories: relentless brainstorming, primary-source research, throwaway prototyping, root-cause diagnosis, PM planning and issue slicing, worktree-based implementation loops, two-axis PR reviews, and .sdlc/ repo setup.",
+    "developerName": "NunoMotaRicardo",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Let's brainstorm a new feature and turn it into work items",
+      "Set up .sdlc/ configuration for this repository",
+      "Review my current branch changes against repo standards and specs"
+    ],
+    "websiteURL": "https://github.com/NunoMotaRicardo/nmr-adlc-v2",
+    "brandColor": "#6366F1",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/logo.png"
+  }
+}

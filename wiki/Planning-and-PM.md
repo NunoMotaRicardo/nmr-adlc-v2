@@ -1,0 +1,59 @@
+# Planning & PM
+
+In **adlc** v2, upstream ideation/planning (**`analyst`**) and delivery management (**`pm`**) are cleanly separated:
+- **`analyst`** is **optional** — use it for diffuse, multi-branch, long-term initiatives needing brainstorming, research, prototyping, or decisions.
+- **`pm`** is the **main delivery control plane** — it receives structured Requests from you, `analyst`, an operations skill, or automated checks, converts them into target-repo coding sub-issues, drives autonomous delivery, and verifies that merged PRs actually satisfied the Request.
+
+---
+
+## Part 1: Optional Upstream Planning (`analyst`)
+
+Skip `analyst` for clear features or straightforward bugs. Invoke `/analyst` when you want to explore a problem space over multiple sessions.
+
+### Hot/Cold Plan Structure (`plan` Issue + `<plans>/`)
+Each initiative has a GitHub **`plan` issue** (`plan.yml`) paired with `<plans>/active/<NN>-<slug>/`:
+- **`0-plan_map.md` (HOT, hard cap ≤ 80 lines / ~1.5k tokens):** Live state only (Metadata + Work Items table + Active Blockers). Overwritten in place — never append dated narratives or superseded tables.
+- **`log.md` (COLD, append-only):** Chronological session journal; appended to, rarely read in full.
+- **`<N>-<slug>.md` (ON-DEMAND):** Created when item `<N>` gets real work, carrying a **5-line `## Current Verdict` header** at the top above dated findings.
+- **`artifacts/` (COLD, agent-ignored):** Visual screenshots (`.png`), interactive HTML/JS prototypes, and data dumps preserved permanently for humans.
+
+### Next Steps & Outputs
+Each work item advances one step at a time (`brainstorm`, `research`, `prototype`, `diagnose`, `decide`, `record-decision`, `file-request`, `None`).
+- **`record-decision`** writes one unified immutable Decision Record in `<decisions>/YYYY-MM-DD-<slug>.md` (and optionally updates an evergreen present-tense functional doc in `<user_docs>/`). Skipped for trivial tweaks.
+- **`file-request`** opens structured PM Request issue(s) (`request.yml` or `bug.yml`) in the `project` (or `standalone`) repo for `/pm` to deliver.
+- **Retirement:** when every item reaches `None`, `analyst` runs `git mv <plans>/active/<NN>-<slug> <plans>/archive/<NN>-<slug>` and closes the GitHub `plan` issue.
+
+---
+
+## Part 2: Main Delivery Control Plane (`pm`)
+
+`pm` runs interactively in the main thread (and also ships as an autonomous agent at `agents/pm.md`) under `identities.pm`.
+
+### The 5 Request Types
+Requests arrive in the **`project` repo** (or `standalone` repo) from any source — you, `analyst`, an operator skill, or security audits:
+
+| Type | Label | Template |
+|---|---|---|
+| **Feature** | `feature` | `request.yml` — new user-facing or system capability |
+| **Bug** | `bug` | `bug.yml` — defect (blank `Mechanism` → `pm` dispatches `diagnose` first) |
+| **Improvement** | `improvement` | `request.yml` — performance, UX polish, refactoring, tech debt |
+| **Security** | `security` | `request.yml` — vulnerabilities, auth/hardening (auto-escalates to human review) |
+| **Platform** | `platform` | `request.yml` — CI/CD, IaC/deployment, tooling, ops recipes |
+
+You can also ask `/pm` directly in chat; `pm` files the Request issue for tracking and proceeds immediately.
+
+### Slicing & Launching Delivery (`slice.md`)
+1. **Audit & diagnose:** Reads linked `<decisions>/`, `<plans>/`, and target repo `.sdlc/repo-structure.md` + `<specs>/`. Dispatches `/diagnose` first for undiagnosed bugs. If scope is ambiguous, posts questions, applies `status:review`, moves board → **`in_review` (`Review`)**, and stops.
+2. **Vertical slices ≤ `max_changed_loc`:** Files coding sub-issues (`work-item.yml`) in the **target repo whose PR closes them**, splitting oversized work via Data-First, Capability/Scenario, or Interface/Provider strategies, and links them as native cross-repo GitHub sub-issues under the parent Request.
+3. **Parallel vs. Batch choice:**
+   - **Parallel fan-out (default):** independent sub-issues (no `Depends On`, disjoint files) run in parallel worktrees as separate small PRs.
+   - **Sequential batch:** `pm` selects single-PR `batch` when same-repo sub-issues are tightly coupled sequentially.
+4. **Immediate launch:** Starts `/implement` **immediately** unless you checked *"Pause for my confirmation after slicing"* (or explicitly asked to review slices first).
+
+### Post-Delivery Acceptance Audit & Non-Blocking `Sign-Off` (`verify.md`)
+Once all child coding sub-issues close (PRs merged):
+1. `pm` inspects every merged PR diff, test report, `<specs>/`, and `<user_docs>/` against the original **Request Acceptance Criteria** (plus cross-repo contract consistency).
+2. **Gaps remain:** opens targeted follow-up coding sub-issues (or moves the Request to **`Review`** / `status:review` if human input is needed).
+3. **100% satisfied:** posts a concise **Acceptance Report** on the Request, removes `status:review`, adds **`status:sign-off`**, and moves the board to **`sign_off`**.
+   - **Only you close PM Requests.** `pm` leaves the Request open in `Sign-Off` for your acknowledgement.
+   - **`Sign-Off` is non-blocking:** `pm` immediately scans `Depends On` across open Requests/issues and unblocks every dependent whose dependencies are all `status:sign-off` or closed to **`Ready`**.

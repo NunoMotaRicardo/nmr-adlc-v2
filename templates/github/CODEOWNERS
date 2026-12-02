@@ -1,0 +1,13 @@
+# Sensitive paths requiring explicit human owner approval on every PR.
+# Pair with GitHub Ruleset -> "Require review from Code Owners" so autonomous
+# reviewer auto-merge is blocked by GitHub itself whenever these paths change.
+# Replace `@<owner>` with your GitHub username or team.
+
+/.github/             @<owner>
+/.sdlc/               @<owner>
+/CLAUDE.md            @<owner>
+/AGENTS.md            @<owner>
+# Uncomment paths applicable to this repository:
+# /deploy/            @<owner>
+# **/auth/**          @<owner>
+# **/migrations/**    @<owner>

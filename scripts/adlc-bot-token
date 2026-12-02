@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Mint and cache short-lived GitHub App installation tokens per ADLC role.
+
+Zero external Python dependencies — uses Python 3 stdlib + `openssl` for RS256 JWT signing.
+
+Config directory: ${ADLC_BOTS_DIR:-~/.config/adlc-bots}
+  <role>.json:
+    {
+      "app_id": "123456",
+      "installation_id": "78901234",         // optional if the app has one installation
+      "private_key": "~/.config/adlc-bots/<role>.pem",  // optional; defaults to <dir>/<role>.pem
+      "api_url": "https://api.github.com"    // optional; override for GitHub Enterprise
+    }
+
+Usage:
+  adlc-bot-token <role>                      Print cached or fresh installation token to stdout
+  adlc-bot-token <role> --refresh            Bypass cache and mint a fresh token
+  adlc-bot-token <role> --list-installations List installation IDs for the app
+  adlc-bot-token --list                      List configured roles
+  adlc-bot-token --init <role>               Create a template <role>.json (mode 0600)
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import datetime as dt
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROLE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+DEFAULT_API_URL = "https://api.github.com"
+REFRESH_MARGIN_SECONDS = 300
+
+
+def _config_dir() -> Path:
+    return Path(os.environ.get("ADLC_BOTS_DIR", "~/.config/adlc-bots")).expanduser()
+
+
+def _cache_dir() -> Path:
+    base = os.environ.get("XDG_CACHE_HOME", "~/.cache")
+    return Path(base).expanduser() / "adlc-bots"
+
+
+def _validate_role(role: str) -> str:
+    if not ROLE_RE.match(role):
+        sys.exit(f"error: invalid role name '{role}' (use lowercase a-z, 0-9, '-', '_')")
+    return role
+
+
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _load_role_config(role: str) -> dict[str, str]:
+    cfg_path = _config_dir() / f"{role}.json"
+    if not cfg_path.is_file():
+        sys.exit(
+            f"error: config not found: {cfg_path}\n"
+            f"Run `adlc-bot-token --init {role}` to create a template."
+        )
+    try:
+        raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        sys.exit(f"error: failed to parse {cfg_path}: {exc}")
+    if not isinstance(raw, dict):
+        sys.exit(f"error: {cfg_path} must contain a JSON object")
+
+    app_id = str(raw.get("app_id", "")).strip()
+    if not app_id or app_id.startswith("<"):
+        sys.exit(f"error: set a valid 'app_id' in {cfg_path}")
+
+    key_val = raw.get("private_key") or str(_config_dir() / f"{role}.pem")
+    key_path = Path(str(key_val)).expanduser()
+    if not key_path.is_file():
+        sys.exit(f"error: private key not found: {key_path}")
+
+    try:
+        mode = stat.S_IMODE(key_path.stat().st_mode)
+        if mode & 0o077:
+            print(
+                f"warning: {key_path} has permissive mode {oct(mode)}; run `chmod 600 {key_path}`",
+                file=sys.stderr,
+            )
+    except OSError:
+        pass
+
+    installation_id = str(raw.get("installation_id", "")).strip()
+    if installation_id.startswith("<"):
+        installation_id = ""
+
+    api_url = str(raw.get("api_url") or DEFAULT_API_URL).rstrip("/")
+    return {
+        "app_id": app_id,
+        "installation_id": installation_id,
+        "private_key": str(key_path),
+        "api_url": api_url,
+    }
+
+
+def _make_jwt(app_id: str, private_key_path: str) -> str:
+    now = int(time.time())
+    header = _b64url(json.dumps({"alg": "RS256", "typ": "JWT"}, separators=(",", ":")).encode())
+    payload = _b64url(
+        json.dumps(
+            {"iat": now - 60, "exp": now + 540, "iss": app_id},
+            separators=(",", ":"),
+        ).encode()
+    )
+    signing_input = f"{header}.{payload}".encode("ascii")
+
+    try:
+        proc = subprocess.run(
+            ["openssl", "dgst", "-sha256", "-sign", private_key_path],
+            input=signing_input,
+            capture_output=True,
+            check=True,
+        )
+    except FileNotFoundError:
+        sys.exit("error: `openssl` binary not found in PATH")
+    except subprocess.CalledProcessError as exc:
+        err = exc.stderr.decode("utf-8", errors="replace").strip()
+        sys.exit(f"error: openssl JWT signing failed: {err}")
+
+    return f"{header}.{payload}.{_b64url(proc.stdout)}"
+
+
+def _github_request(url: str, jwt_token: str, method: str = "GET") -> object:
+    req = urllib.request.Request(
+        url,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {jwt_token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "adlc-bot-token",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace").strip()
+        sys.exit(f"error: GitHub API {method} {url} failed ({exc.code}): {body}")
+    except urllib.error.URLError as exc:
+        sys.exit(f"error: GitHub API request failed: {exc.reason}")
+
+
+def _parse_iso_utc(ts: str) -> float:
+    return dt.datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+
+
+def _read_cache(role: str) -> str | None:
+    path = _cache_dir() / f"{role}.token.json"
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        token = data.get("token")
+        exp = float(data.get("expires_at_epoch", 0))
+        if isinstance(token, str) and token and (exp - time.time()) >= REFRESH_MARGIN_SECONDS:
+            return token
+    except Exception:
+        return None
+    return None
+
+
+def _write_cache(role: str, token: str, expires_at_iso: str) -> None:
+    cdir = _cache_dir()
+    cdir.mkdir(parents=True, exist_ok=True)
+    os.chmod(cdir, 0o700)
+    target = cdir / f"{role}.token.json"
+    tmp = cdir / f".{role}.token.{os.getpid()}.tmp"
+    payload = json.dumps(
+        {
+            "token": token,
+            "expires_at": expires_at_iso,
+            "expires_at_epoch": _parse_iso_utc(expires_at_iso),
+        }
+    ).encode("utf-8")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.write(fd, payload)
+    finally:
+        os.close(fd)
+    os.replace(tmp, target)
+
+
+def _resolve_installation_id(cfg: dict[str, str], jwt_token: str) -> str:
+    if cfg["installation_id"]:
+        return cfg["installation_id"]
+    installations = _github_request(f"{cfg['api_url']}/app/installations", jwt_token)
+    if not isinstance(installations, list) or not installations:
+        sys.exit("error: app has no installations; install the GitHub App on your repositories first")
+    if len(installations) > 1:
+        ids = ", ".join(
+            f"{i.get('id')} ({(i.get('account') or {}).get('login', '?')})" for i in installations
+        )
+        sys.exit(
+            f"error: multiple installations found ({ids}); set 'installation_id' in your role config"
+        )
+    return str(installations[0]["id"])
+
+
+def _cmd_init(role: str) -> None:
+    cdir = _config_dir()
+    cdir.mkdir(parents=True, exist_ok=True)
+    os.chmod(cdir, 0o700)
+    target = cdir / f"{role}.json"
+    if target.exists():
+        sys.exit(f"error: {target} already exists (refusing to overwrite)")
+    template = {
+        "app_id": "<github-app-id>",
+        "installation_id": "<optional-installation-id>",
+        "private_key": str(cdir / f"{role}.pem"),
+    }
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        os.write(fd, (json.dumps(template, indent=2) + "\n").encode("utf-8"))
+    finally:
+        os.close(fd)
+    print(f"Created {target} (mode 0600).")
+    print(f"Next: save the app's private key to {cdir / f'{role}.pem'} (`chmod 600`) and set `app_id`.")
+
+
+def _cmd_list() -> None:
+    cdir = _config_dir()
+    if not cdir.is_dir():
+        print(f"No roles configured ({cdir} does not exist).")
+        return
+    roles = sorted(p.stem for p in cdir.glob("*.json"))
+    if not roles:
+        print(f"No roles configured in {cdir}.")
+        return
+    for r in roles:
+        print(r)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        prog="adlc-bot-token",
+        description="Mint and cache GitHub App installation tokens per ADLC role.",
+    )
+    parser.add_argument("role", nargs="?", help="Role name (e.g. analyst, pm, coder, tester, reviewer)")
+    parser.add_argument("--refresh", action="store_true", help="Bypass cache and mint a fresh token")
+    parser.add_argument(
+        "--list-installations",
+        action="store_true",
+        help="List GitHub App installations for the given role",
+    )
+    parser.add_argument("--list", action="store_true", help="List configured roles")
+    parser.add_argument("--init", metavar="ROLE", help="Create a template role config (mode 0600)")
+    args = parser.parse_args(argv)
+
+    if args.list:
+        _cmd_list()
+        return
+    if args.init:
+        _cmd_init(_validate_role(args.init))
+        return
+    if not args.role:
+        parser.print_help(sys.stderr)
+        sys.exit(2)
+
+    role = _validate_role(args.role)
+    cfg = _load_role_config(role)
+
+    if args.list_installations:
+        jwt_token = _make_jwt(cfg["app_id"], cfg["private_key"])
+        data = _github_request(f"{cfg['api_url']}/app/installations", jwt_token)
+        if not isinstance(data, list) or not data:
+            print("No installations found.")
+            return
+        for inst in data:
+            acct = (inst.get("account") or {}).get("login", "?")
+            print(f"{inst.get('id')}\t{acct}\t{inst.get('target_type', '')}")
+        return
+
+    if not args.refresh:
+        cached = _read_cache(role)
+        if cached:
+            print(cached)
+            return
+
+    jwt_token = _make_jwt(cfg["app_id"], cfg["private_key"])
+    inst_id = _resolve_installation_id(cfg, jwt_token)
+    resp = _github_request(
+        f"{cfg['api_url']}/app/installations/{inst_id}/access_tokens",
+        jwt_token,
+        method="POST",
+    )
+    if not isinstance(resp, dict) or not resp.get("token"):
+        sys.exit("error: unexpected response from GitHub access_tokens endpoint")
+
+    token = str(resp["token"])
+    expires_at = str(resp.get("expires_at", ""))
+    if expires_at:
+        _write_cache(role, token, expires_at)
+    print(token)
+
+
+if __name__ == "__main__":
+    main()

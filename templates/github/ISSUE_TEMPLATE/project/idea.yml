@@ -1,0 +1,28 @@
+name: Idea / Proposal
+description: Quick inbox capture for a new idea to later shape via brainstorm and plans/
+labels: ["idea"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Idea / Problem
+      description: What problem are you noticing or what capability do you want to explore?
+    validations:
+      required: true
+
+  - type: input
+    id: repos
+    attributes:
+      label: Likely Repo(s)
+      description: Which target repo(s) this probably touches (optional if still diffuse).
+      placeholder: "e.g. backend, frontend, operations, or unsure"
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Links
+      description: Links, observations, or screenshots that prompted this idea.
+    validations:
+      required: false

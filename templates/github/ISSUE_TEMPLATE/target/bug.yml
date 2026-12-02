@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a defect, wrong value, or failing path (leave Mechanism blank if undiagnosed)
+labels: ["bug"]
+body:
+  - type: textarea
+    id: symptom
+    attributes:
+      label: Symptom
+      description: Observed vs. expected behavior, with concrete values.
+      placeholder: "`X` returns `0` where expected value is `42`."
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Exact command, failing test, query, or steps to reproduce locally.
+      placeholder: |
+        ```bash
+        ...
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: mechanism
+    attributes:
+      label: Mechanism & Blast Radius
+      description: Leave blank if not yet diagnosed (signals diagnosis is needed before coding).
+      placeholder: File/line or data condition, causal proof, and affected scope.
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Regression test and expected fixed behavior.
+      placeholder: |
+        - [ ] Regression test fails before fix and passes after
+        - [ ] ...
+    validations:
+      required: false
+
+  - type: input
+    id: depends_on
+    attributes:
+      label: Depends On
+      description: Issue refs (`#N`, `owner/repo#N`) that must close first, or `none`.
+      value: "none"
+    validations:
+      required: true

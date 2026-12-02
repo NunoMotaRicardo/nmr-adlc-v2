@@ -1,0 +1,60 @@
+# Implementation Loop
+
+The **`implement`** skill is the **autonomous delivery orchestrator**. Given one or more coding sub-issues created by `pm`, it runs isolated git worktrees through **three dedicated fresh-context agents** — **`coder`**, **`tester`**, and **`reviewer`** — each acting under its own GitHub App identity, and auto-merges clean PRs unless an escalation guardrail or `.github/CODEOWNERS` fires.
+
+---
+
+## Single-Issue Autonomous Loop
+
+```mermaid
+flowchart TD
+    G["1. Feasibility & Dependency Gate\nTier: XS (skip tester) | S/M (full)"] --> W["2. Isolated Git Worktree\nBoard → In Progress"]
+    W --> C["3. coder agent (nmr-coder[bot])\nTDD · lean # why · specs/ · user_docs · gates · Open PR"]
+    C --> T["4. tester agent (nmr-tester[bot]) [S/M tier]\nAdversarial & edge-case tests · full suite · PR Test Report"]
+    T -->|DEFECT FOUND| C
+    T -->|PASS| R["5. reviewer agent (nmr-reviewer[bot])\nUnified Two-Axis PR Review (incremental rounds 2–3)"]
+    R -->|"REQUEST_CHANGES\n(rounds 1–2)"| F["PR Feedback Loop\ncoder fixes + tester verifies + resolve threads"]
+    F --> R
+    R -->|"Round 3 failing\nor Escalation / CODEOWNERS"| ESC["Stop & Escalate\npm moves parent Request → Review"]
+    R -->|"APPROVE + CI green\n+ auto_merge enabled"| M["Auto-Merge (squash)\nRemove worktree → Done"]
+    M --> PM["6. All sibling sub-issues closed?\npm Acceptance Audit → Sign-Off"]
+```
+
+### Tiered Pipeline (Speed & Token Optimization)
+- **`XS` tier (≤100 LOC, chores/docs/trivial fixes):** `coder` → `reviewer` (skips separate `tester` agent spin-up; `coder` runs full gates).
+- **`S` / `M` tier (features, bugs, security, behavior changes):** `coder` → `tester` → `reviewer`.
+
+### The Three Dedicated Agents (`agents/`)
+1. **`agents/coder.md` (`identities.coder`):**
+   - Installs dependencies per `.sdlc/tooling.md` in the fresh worktree.
+   - Implements via red-green TDD through public interfaces.
+   - Writes **lean docstrings** (1-line module purpose + surgical `# why` comments — no ceremonial `Args:`/`Returns:` repeating types).
+   - Updates modular **`<specs>/`** (1 file/domain, ≤150 lines) and **`<user_docs>/`** atomically in the same PR.
+   - Runs all `quality_gates.*` verbatim, commits, pushes, checks off issue tasks, and opens the PR.
+2. **`agents/tester.md` (`identities.tester`):**
+   - Fresh context: reads **only** Issue ACs + `<specs>/` + PR diff (never the coder's reasoning).
+   - Writes adversarial boundary, error-path, concurrency, and integration tests trying to break the code.
+   - Runs the **full** gate suite, pushes test commits under `identities.tester`, and posts a **Test Verification Report** comment on the PR.
+   - Never edits production code — if a spec-backed test fails, reports `DEFECT FOUND` back to `coder`.
+3. **`agents/reviewer.md` (`identities.reviewer`):**
+   - Replaces both local review and separate `pr-review` with **one unified two-axis review** (**Standards + Spec**) directly on the PR.
+   - Uses **incremental re-review** (`last_reviewed_sha..HEAD` + open threads) on rounds 2–3 to save tokens.
+   - Submits `REQUEST_CHANGES` or real GitHub **`APPROVE`** (enabled by separate bot identity) and triggers squash auto-merge when `review.auto_merge.enabled: true`, CI is green, all threads are resolved, and zero Escalation Triggers fire.
+
+---
+
+## Execution Modes: Parallel Fan-Out vs. Sequential Batch
+
+### Parallel Multi-Worktree Fan-Out (`parallel.md` — Default)
+When `pm` slices 2+ **independent** coding sub-issues (no `Depends On` edges and disjoint files/modules), `implement` runs them **concurrently in separate git worktrees** (`.worktrees/issue-A`, `.worktrees/issue-B`), opening separate small, fast-merging PRs:
+- Overlapping files serialize automatically into consecutive waves.
+- Cross-repo independent issues can run in parallel across their respective target repos.
+- Failure/escalation in one issue never blocks independent sibling issues.
+
+### Sequential Single-PR Batch (`batch.md` — Chosen by `pm` or User)
+When `pm` (or you) decides that tightly coupled sequential sub-issues in the **same repo** review better together, `batch.md` runs them in dependency order inside one shared worktree (one commit per issue, `coder` + scoped `tester` at each boundary, failure preservation on `batch-failed-<issue>`), opening one combined PR for unified `reviewer` verification.
+
+---
+
+## Automatic Post-Merge Handoff
+Once a PR merges, `implement` removes the worktree, marks the coding sub-issue `done`, unblocks dependent coding sub-issues, and — once **all sibling sub-issues of the parent PM Request are closed** — immediately invokes `pm` (`verify.md`) to run the **Post-Delivery Acceptance Audit** → **`Sign-Off`** (non-blocking) or **`Review`** (blocking).

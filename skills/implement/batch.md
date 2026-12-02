@@ -1,0 +1,34 @@
+# Batch Mode — Tightly Coupled Issues, One Worktree, One PR
+
+Used when `/pm` or the user explicitly chooses a **single combined PR** for 2+ tightly coupled sequential issues in the **same repository** (independent issues default to `parallel.md` instead).
+
+Everything in `SKILL.md` (configuration, dedicated agents, bot identities, tiered testing, escalation gates) binds. This file defines what differs for a single-PR batch.
+
+## 0. Batch Plan
+1. Verify every issue belongs to the **same repository** (a mixed-repo set splits by repo).
+2. Expand any range via `gh issue list --state all`, read every issue, build the dependency graph, detect cycles, and topologically sort.
+3. For any open external dependency: pull it into the front if small + same-repo + `Ready`, otherwise drop the dependent issue and its transitive dependents.
+4. Feasibility gate **each issue individually** (`implement.max_changed_loc` applies per issue, not to the batch total).
+
+## 1. One Shared Worktree & Branch
+Substitute `{issue}` with `<first>-<last>` (contiguous) or `<first>+<count>` (scattered) and `{slug}` with the shared goal in `implement.{worktree_path,branch}`:
+```bash
+git worktree add <batch_worktree_path> -b <batch_branch> <default_branch>
+```
+
+## 2. Per Issue, in Dependency Order
+For each issue:
+1. Board move → `in_progress`.
+2. **`coder` agent** (`agents/coder.md`): pass prior landed issue SHAs (instructing it to build on them and never revert/rewrite them). `coder` implements, updates `<specs>/` + `<user_docs>/`, runs all `quality_gates.*`, and commits (one commit per issue).
+3. **`tester` agent** (`agents/tester.md`, for `S`/`M` issues): scoped to `git diff <prev_sha>..HEAD`, verifies ACs + adds edge-case tests + runs full gate suite.
+4. Check off completed `- [x]` Tasks on that issue and push the branch (saving progress at every boundary). Record the new boundary SHA.
+5. **Failure isolation:** if an issue hits an unresolvable blocker or failing test defect after 2 coder retries, save `git branch batch-failed-<issue> HEAD`, `git reset --hard <last_good_sha>`, skip that issue and its dependents, and continue independent remaining issues.
+
+## 3. One PR, Unified Review & Merge
+1. Open a single PR against `<default_branch>` with one `Closes #<N>` per landed issue, per-issue summaries, final quality-gate results, and a **Not included** section for any skipped/failed issue.
+2. Board move landed issues → `in_review`.
+3. Run **`reviewer` agent** (`agents/reviewer.md`, max 3 rounds; incremental `last_reviewed_sha..HEAD` on rounds 2–3). In `pr-feedback.md`, map each comment to its owning issue via `git blame` against per-issue SHAs.
+4. On `APPROVE`, `reviewer` applies the same `review.auto_merge` + `CODEOWNERS` + Escalation Triggers gate (note: `max_changed_loc` escalation checks per-issue estimates, not the sum of the batch).
+
+## 4. Cleanup & Handoff to `pm`
+Once merged, remove the shared worktree once, mark landed issues `done`, and trigger `/pm` (`verify.md`) to run the Post-Delivery Acceptance Audit (flagging any skipped/failed issues so the Request moves to `Review` rather than `Sign-Off`).

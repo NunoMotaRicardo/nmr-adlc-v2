@@ -1,0 +1,47 @@
+# Skills & Agents Reference
+
+Quick lookup table for all **9 skills** (`skills/`), **4 dedicated agents** (`agents/`), and **5 optional GitHub App identities** in **adlc**.
+
+---
+
+## Skills (`skills/`)
+
+| Skill | Purpose | Runs in | Bot Identity | Guardrails |
+|---|---|---|---|---|
+| **`setup`** | Configure or migrate a repo's v2 `.sdlc/` contract, `role`, `folders`, `identities`, `auto_merge`, `.github/` templates, `CODEOWNERS`, and wiki sync | Main thread (interactive) | Default user | 1 question at a time; never overwrites without asking; **never commits or pushes**. |
+| **`analyst`** | Optional upstream ideation & long-term planning: manages `plan` issues + Hot/Cold `<plans>/active/`, dispatches discovery skills, writes unified `<decisions>/` + evergreen `<user_docs>/`, files PM Requests | Main thread | `identities.analyst` | Optional — clear small asks skip `analyst` and go straight to `pm`. Hard ≤80-line `0-plan_map.md`. |
+| **`brainstorm`** | Relentless 1-question-at-a-time interview with recommended answers | Main thread (interactive) | — | Writes no files; returns resolved work items to `analyst` or `pm`. |
+| **`research`** | Primary-source investigation for one concrete question | Background subagent | — | Every claim requires primary citation; secondary sources explicitly flagged. |
+| **`prototype`** | Throwaway logic (terminal) or UI (`?variant=` switcher) worktree + optional `artifacts/` snapshots | Isolated worktree | — | Never merges; never writes to real stores; only verdict, Decision Record, and `artifacts/` survive. |
+| **`diagnose`** | Local, reproducible, read-only root-cause analysis | Local / read-only | — | Never modifies code or data; proves causality; live production ops out of scope. |
+| **`pm`** | Main delivery control plane: receives 5 Request types, slices vertical coding sub-issues, chooses parallel fan-out vs. batch, launches delivery immediately (unless gated), runs Acceptance Audits → `Review` / `Sign-Off` | Main thread (or `agents/pm.md`) | `identities.pm` | **Never closes PM Requests** (human-only); `Sign-Off` is non-blocking; never writes app code. |
+| **`implement`** | Autonomous delivery orchestrator: single issue, parallel multi-worktree fan-out (default), or sequential batch (`pm`/user choice); runs `coder` → `tester` (`S`/`M`) → `reviewer` → auto-merge | Main thread orchestrating `agents/` | Delegates per agent | Respects `CODEOWNERS`, CI checks, escalation labels, and 3-round review cap. |
+| **`pr-review`** | Standalone entrypoint invoking `agents/reviewer.md` on any PR or branch | Main thread → `agents/reviewer.md` | `identities.reviewer` | Read-only if no PR exists; `auto_merge` defaults to off when invoked manually. |
+
+---
+
+## Dedicated Agents (`agents/`)
+
+| Agent | File | Bot Identity | Owns |
+|---|---|---|---|
+| **PM** | `agents/pm.md` | `identities.pm` | Autonomous Request slicing, sub-issue linking, dependent unblocking, Post-Delivery Acceptance Audits (`Review` vs. `Sign-Off`) |
+| **Coder** | `agents/coder.md` | `identities.coder` | Worktree TDD implementation, lean `# why` docstrings, atomic `<specs>/` + `<user_docs>/` updates, fast gates, PR creation & feedback fixes |
+| **Tester** | `agents/tester.md` | `identities.tester` | Fresh-context adversarial/edge-case/integration tests from Issue ACs + `<specs>/` + diff, full test suite, PR Test Verification Report |
+| **Reviewer** | `agents/reviewer.md` | `identities.reviewer` | Fresh-context unified two-axis review (incremental rounds 2–3), inline suggestions, `APPROVE`/`REQUEST_CHANGES`, autonomous squash-merge under `CODEOWNERS` & escalation rules |
+
+---
+
+## Common Prompts — What to Say
+
+| Goal | Prompt / Command | Skill triggered |
+|---|---|---|
+| Configure or migrate a repo to v2 `.sdlc/` | `/setup` or *"Set up `.sdlc/` for this repo"* | `setup` |
+| Explore a diffuse or long-term initiative | `/analyst` or *"Open a plan for regional sync"* | `analyst` |
+| Stress-test an idea interactively | `/brainstorm` | `brainstorm` |
+| Check how a library/API behaves at pinned version | *"Research how library X handles retries"* | `research` |
+| Try 3 UI layouts or test a state machine live | *"Prototype 3 layout variants for the symbol view"* | `prototype` |
+| Prove root cause of a local defect | *"Diagnose why archived accounts return 0"* | `diagnose` |
+| Submit a feature/bug/improvement/security/platform ask | `/pm add CSV export` or *"Deliver Request #18"* | `pm` (`slice.md` → `implement`) |
+| Check what needs your attention (`Review` & `Sign-Off`) | *"What needs my attention?"* / `/pm verify #18` | `pm` (`verify.md`) |
+| Run autonomous delivery on coding sub-issues | `/implement 42` or `/implement 42, 43, 44` | `implement` (single / `parallel.md` / `batch.md`) |
+| Run an ad-hoc two-axis review on a PR/branch | `/pr-review 88` or `/pr-review main` | `pr-review` (`agents/reviewer.md`) |

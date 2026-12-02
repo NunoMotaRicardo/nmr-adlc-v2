@@ -1,0 +1,18 @@
+{
+  "name": "adlc-v2",
+  "displayName": "ADLC v2",
+  "version": "0.1.0",
+  "description": "Agentic developer lifecycle: optional analyst discovery, PM Request control plane, autonomous coder/tester/reviewer agents, and .sdlc/ repo setup.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Let's brainstorm a new feature and turn it into work items",
+    "Set up .sdlc/ configuration for this repository",
+    "Review my current branch changes against repo standards and specs"
+  ],
+  "author": {
+    "name": "NunoMotaRicardo",
+    "url": "https://github.com/NunoMotaRicardo"
+  },
+  "homepage": "https://github.com/NunoMotaRicardo/nmr-adlc-v2",
+  "repository": "https://github.com/NunoMotaRicardo/nmr-adlc-v2"
+}

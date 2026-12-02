@@ -1,0 +1,9 @@
+# Issue chooser config for a `role: project` (umbrella) repo.
+# PM Requests (request.yml, bug.yml), Analyst Plans (plan.yml), Ideas (idea.yml),
+# and Research (research.yml) are opened here. Add one `contact_links` entry per
+# `role: target` repo from `.sdlc/repos.yml` for repo-local coding or operational issues.
+blank_issues_enabled: false
+contact_links:
+  - name: Open a repo-local issue in <target-repo>
+    url: https://github.com/<owner>/<target-repo>/issues/new/choose
+    about: Direct coding sub-issues or operational tasks scoped specifically to <target-repo>.

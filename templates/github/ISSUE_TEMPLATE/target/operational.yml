@@ -1,0 +1,62 @@
+name: Operational Task
+description: Production operation, data backfill, service change, or maintenance procedure
+labels: ["operational"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What operational action or backfill is needed and why.
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Target Scope & Environment
+      description: Exact host, service, dataset, or enumerated target set (never unbounded).
+      placeholder: |
+        - Environment / host: ...
+        - Enumerated targets / count: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: safety
+    attributes:
+      label: Pre-conditions, Safety & Rollback
+      description: Required snapshot/backup, dry-run check, authorization tier, and undo path.
+      placeholder: |
+        - [ ] Dry-run / preview numbers verified
+        - [ ] Pre-write snapshot or before-state undo record captured
+        - [ ] Rollback command / procedure documented
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Verification
+      description: Post-action read-back checks and runbook logging required to mark complete.
+      placeholder: |
+        - [ ] Post-write verification matches expected counts/values
+        - [ ] Action and undo reference logged in runbook
+    validations:
+      required: true
+
+  - type: textarea
+    id: refs
+    attributes:
+      label: Spec & Decision Refs
+      description: Related code issue/PR (e.g. if this backfills rows after a bugfix), recipe, or runbook.
+    validations:
+      required: false
+
+  - type: input
+    id: depends_on
+    attributes:
+      label: Depends On
+      description: Code fix or prerequisite issue refs (`#N`, `owner/repo#N`), or `none`.
+      value: "none"
+    validations:
+      required: true

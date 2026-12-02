@@ -1,0 +1,49 @@
+# PR Review & Feedback
+
+In **adlc** v2, internal review and external GitHub PR review are unified into a single fresh-context **`reviewer` agent** (`agents/reviewer.md`, acting under `identities.reviewer`) paired with the **PR Feedback Loop** (`skills/implement/pr-feedback.md`).
+
+You can let `implement` drive this automatically on every PR, or invoke `/pr-review` manually on any branch or PR for an ad-hoc review (auto-merge defaults to **off** on manual `/pr-review`).
+
+---
+
+## Part 1: Unified Two-Axis Review (`agents/reviewer.md`)
+
+### Round 1 (Full Diff) vs. Rounds 2–3 (Incremental Re-Review)
+- **Round 1:** Audits `<default_branch>...HEAD`, verifying post-image line anchors before posting.
+- **Rounds 2–3:** Audits **only `<last_reviewed_sha>..HEAD`** plus verification of previously open review threads — slashing context tokens on fix cycles.
+
+### Two Strictly Separate Axes
+1. **Standards:**
+   - **Hard violations:** breaches of `CLAUDE.md`/`AGENTS.md` non-negotiables, `<specs>/` invariants/layering, security/secret leaks, missing `<specs>/` or `<user_docs>/` updates, ceremonial docstring bloat duplicating types, or missing test coverage.
+   - **Judgement calls:** Fowler's 12 code smells (*Mysterious Name*, *Duplicated Code*, *Feature Envy*, *Data Clumps*, *Primitive Obsession*, *Repeated Switches*, *Shotgun Surgery*, *Divergent Change*, *Speculative Generality*, *Message Chains*, *Middle Man*, *Refused Bequest*) — repo standards always override.
+   - Lint, format, types, SAST, and tests are verified via CI checks (`gh pr checks`) so `reviewer` spends its budget on design, contracts, and intent.
+2. **Spec:**
+   - **`missing`** — Acceptance Criterion or spec requirement missing or partial.
+   - **`scope-creep`** — Unrequested behavior outside the issue's scope.
+   - **`wrong`** — Requirement implemented contrary to the issue or `<specs>/`.
+
+### Review Events & Autonomous Merge Guardrails
+`reviewer` builds one atomic GitHub PR review via `jq` with inline anchored comments and ```` ```suggestion ```` blocks (only for clean single-location edits):
+- **`REQUEST_CHANGES`:** ≥ 1 hard Standards violation, ≥ 1 `missing`/`wrong` Spec finding, or failing CI.
+- **`APPROVE`:** zero blocking findings on both axes, CI green/passing, and `identities.reviewer` is a **distinct** GitHub App from the PR author. *(If running without a separate reviewer bot, submits `COMMENT` because GitHub forbids self-approval.)*
+
+When `review.auto_merge.enabled: true` and `APPROVE` is submitted, `reviewer` squash-merges (`gh pr merge --squash --auto --delete-branch`) **only if zero Escalation Triggers fire**:
+- PR/issue carries a label in `review.auto_merge.escalate_labels` (`security`, `breaking-change`, `needs-human-review`).
+- Diff exceeds `implement.max_changed_loc`.
+- Breaking cross-repo contract change in `<specs>/`.
+- Pending **`.github/CODEOWNERS`** human approval (enforced natively by GitHub).
+- Any unresolved review thread (including external bots in `review.bots`).
+- Round 3 still failing.
+
+Any trigger stops auto-merge and notifies `pm` to move the parent Request to **`Review`** (`status:review`).
+
+---
+
+## Part 2: PR Feedback Loop (`skills/implement/pr-feedback.md`)
+
+Handles comments from `reviewer`, external bots (`review.bots`), or humans in one pass:
+1. **Verify every claim against real code & `<specs>/`** — take nothing on faith; classify as confirmed blocking, confirmed non-blocking, out-of-scope/unreachable, or not a bug.
+2. **Fix confirmed bugs via `coder` + `tester`** — failing-first regression test per fix + atomic `<specs>/`/`<user_docs>/` updates, pushed without force-pushing or rebasing.
+3. **Reply inline & resolve every thread** — commit SHA + regression test for fixes, concise rationale for declines, followed by GraphQL `resolveReviewThread` and merge-conflict resolution if needed.
+4. **Track out-of-scope debt** — file an `improvement` PM Request for real untracked debt.
+5. **Trigger incremental re-review** — spawns `reviewer` over `last_reviewed_sha..HEAD` to confirm fixes and submit `APPROVE` (+ auto-merge if eligible).

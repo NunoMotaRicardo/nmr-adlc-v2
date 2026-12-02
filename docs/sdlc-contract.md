@@ -1,0 +1,225 @@
+# The `.sdlc/` Contract
+
+## Purpose
+
+The `.sdlc/` folder at the root of a repository (`git rev-parse --show-toplevel`; in a worktree, that is the worktree) is the declarative boundary between **repository structure** and **workflow execution** (skills, agents, CI, or GitHub Apps).
+
+Everything that differs per repo — its role, GitHub identifiers, bot identities, documentation folders, architecture layers, quality gates, escalation rules, and multi-repo routing — lives here and never inside skills or agents.
+
+**Design rules:**
+- **Never guess, never fall back across repos.** If a required file or key is missing, consumers stop and report the repo is unconfigured rather than inventing values.
+- **Hot vs. cold context separation.** Files read automatically on every session (`CLAUDE.md`, `sdlc-config.yml`, active plan index, narrow `specs/`) stay small and strictly current-state. Historical logs, retired plans, decision archives, and non-Markdown artifacts remain preserved in git as cold records read only on demand.
+- **Workflow-independent structure core.** Repo role, folder layout, multi-repo links, and quality gates live independently from execution-specific blocks (`identities`, `implement`, `prototype`, `review`).
+
+---
+
+## Repository Roles
+
+Every repository declares one `role` in `.sdlc/sdlc-config.yml`:
+
+| Role | What it is | Typical contents |
+|---|---|---|
+| `project` | Umbrella / management repo (no application code) | `plans/`, `wiki/` (human functional docs + unified `decisions/`), `.sdlc/repos.yml`, PM Request issues (`feature`, `bug`, `improvement`, `security`, `platform`) & `analyst` `plan` issues |
+| `target` | Managed repo paired with a `project` repo (code, operations, IaC/deployment, CLI, docs) | Implementation + tests (or runbooks/IaC), lean docstrings, modular `specs/`, coding sub-issues, `.github/CODEOWNERS`, `project_repo` pointer back to the `project` repo |
+| `standalone` | Single-repo setup combining `project` and `target` in one repository | All four folder roles cleanly separated at top level (`plans/`, `docs/decisions/`, `specs/`, optional `wiki/`), both Requests and coding sub-issues |
+
+> **Recommended default for growing systems:** separate `project` + `target` repo(s) so planning history, retired plans, and prototype artifacts never touch code-repo history, CI triggers, or agent coding context — while keeping `standalone` first-class for small tools, libraries, and open-source repos.
+
+---
+
+## Files in `.sdlc/` and `.github/`
+
+| File | Required? | Purpose | If missing |
+|---|---|---|---|
+| `.sdlc/sdlc-config.yml` | **Yes (always)** | Machine-readable contract: `role`, GitHub IDs, `folders`, optional `project_repo`, `identities`, `wiki_sync`, `quality_gates`, and workflow blocks | Consumers stop ("repo isn't configured") |
+| `.sdlc/repos.yml` | **Yes when `role: project`**; absent otherwise | Manifest of managed sibling repos (`role: target \| tooling`) | Treated as non-umbrella (`standalone` or `target`) |
+| `.sdlc/repo-structure.md` | **Yes for code/IaC/ops repos**; optional for pure `project` repos | Architecture layers, dependency rule, code/test paths, entry points, data at rest | Slicing stops for code repos; other tools fall back with reduced accuracy |
+| `.sdlc/tooling.md` | Recommended (code/IaC repos) | Fresh-worktree dependency setup, run/query commands, required tools, env var names (never values) | Fresh worktrees may fail to run gates |
+| `.sdlc/quality-gates.md` | Recommended | CI alignment, SAST location, human merge requirements | Reviewers assume CI gates lint/types/tests; SAST location unknown |
+| `.github/CODEOWNERS` | Recommended (`target` & `standalone`) | Enforces human approval on sensitive paths when autonomous PR merge is enabled | Sensitive-path escalations rely only on config/label rules |
+| `.github/workflows/wiki-sync.yml` | Optional | Mirrors `folders.user_docs` to the GitHub Wiki (optionally auto-generating `_Sidebar.md`) | `user_docs` is not mirrored to the GitHub Wiki |
+| `.github/ISSUE_TEMPLATE/*.yml` & `config.yml` | Recommended | Structured GitHub Issue Forms matching the canonical issue schema for this repo's `role` | Humans/agents fall back to free-form issues |
+| `.github/pull_request_template.md` | Recommended (`target` & `standalone`) | Standard PR summary, `Closes #`, spec/doc check, and quality-gate table | Free-form PR descriptions |
+
+---
+
+## Documentation Folders (`folders` in `sdlc-config.yml`)
+
+All documentation paths are declared once in `sdlc-config.yml` under `folders` as paths relative to the repo root without a trailing slash, or `null` if the repo does not carry that folder. Tools never hardcode folder paths.
+
+### Role Defaults
+
+| Key | `standalone` | `project` | `target` (code / IaC) | `target` (ops) |
+|---|---|---|---|---|
+| `folders.plans` | `plans` | `plans` | `null` | `null` |
+| `folders.decisions` | `docs/decisions` | `wiki/decisions` | `null` | `null` |
+| `folders.specs` | `specs` | `null` | `specs` | `null` |
+| `folders.user_docs` | `wiki` | `wiki` | `null` *(or `wiki` if standalone product)* | `null` |
+
+### Folder Contracts
+
+#### 1. `plans` — Hot/Cold Planning Workspace (owned by `analyst`, detached from `user_docs`)
+Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifacts never clutter published human docs or agent coding context.
+
+```text
+<plans>/
+├── active/
+│   └── <NN>-<slug>/
+│       ├── 0-plan_map.md       # HOT: ≤80 lines, live state only (overwritten in-place)
+│       ├── log.md              # COLD: append-only dated session journal
+│       ├── <N>-<slug>.md       # ON-DEMAND: 5-line Current Verdict header + dated trail
+│       └── artifacts/          # COLD (agent-ignored): .png, .html, .js, data samples
+└── archive/
+    └── <NN>-<slug>/            # COLD (agent-ignored): retired plans moved via git mv
+```
+
+#### 2. `decisions` — Unified Immutable Decision Records
+- One unified stream (`YYYY-MM-DD-<slug>.md`) replaces separate functional (FDR) and architectural (ADR) splits.
+- Structure: `Context`, `Evidence / Measurements`, `Decision`, `Consequences`, optional `Supersedes:`.
+- **Immutable once accepted:** never edited in place (superseded by a newer dated record). Cold by default — read on demand.
+- In multi-repo setups, **all decisions live in the `project` repo** (`wiki/decisions` by default).
+
+#### 3. `specs` — Modular Current-State Invariants & Contracts
+- Lives in the repo that owns the implementation (`target` or `standalone`).
+- **One file per narrow domain** (soft ceiling ~150 lines) — never split one domain across separate `*-schema.md` and `*-invariants.md` files; split monoliths by surface/domain.
+- Holds **normative invariants, write semantics, layering rules, and cross-repo contracts** — never hand-copied Pydantic/OpenAPI field tables, UI CSS cosmetics, or historical PR numbers.
+- **Updated atomically in the same PR as the code change.**
+
+#### 4. `user_docs` — Evergreen Human Documentation
+- Human-facing guides: installation, configuration, usage, high-level functional concepts, diagrams, and system topology.
+- Written in present tense; links to code-repo `specs/` for low-level normative rules.
+- **No `architecture/code/` per-module `Current State` essays.**
+- Optionally mirrored to the GitHub Wiki via `.github/workflows/wiki-sync.yml` (`auto_sidebar: true` generates `_Sidebar.md` in CI).
+
+#### 5. Code & Docstrings (Boundary with `specs`)
+- **Types & schemas** express *what* (fields, endpoints, return shapes).
+- **Lean docstrings / inline comments** express *local why* (1-line module purpose + brief `# why` comments on non-obvious invariants or concurrency/edge-case subtleties — no ceremonial `Args:`/`Returns:` blocks restating strict types).
+- **`specs/`** expresses *system-level invariants and cross-boundary contracts*.
+
+**Legacy fallback:** If a repository predates v2 and lacks `folders` in `sdlc-config.yml`, consumers may read the legacy **Folders** table in `.sdlc/repo-structure.md` (`specs`, `pm_docs`, `user_docs`), or fall back to `specs: specs`, `plans: wiki/plans`, `decisions: wiki`, `user_docs: null`, and suggest re-running `setup`.
+
+---
+
+## Board States & Non-Blocking `Sign-Off`
+
+| Status Key | Applies to | Blocks `Depends On`? | Meaning |
+|---|---|---|---|
+| `backlog` | Requests & coding sub-issues | Yes | Not yet ready or waiting on dependencies |
+| `ready` | Requests & coding sub-issues | Yes | Unblocked and ready to pick up |
+| `in_progress` | Requests & coding sub-issues | Yes | Actively being delivered |
+| `in_review` | Coding sub-issue: PR in review · **PM Request: `Review`** (`status:review`) | **Yes** | Needs reviewer or human revision/decision |
+| `sign_off` | **PM Request only** (`status:sign-off`) | **No** | PM verified all child PRs & ACs; unblocks downstream dependents immediately while awaiting human acknowledgement & close |
+| `done` | Closed issues | No | Coding sub-issue: PR merged · PM Request: human closed |
+
+- **Human-owned Request closure:** `pm` never closes a Request issue; it moves it to **`Review`** (`status:review`) or **`Sign-Off`** (`status:sign-off`).
+- **Label parity:** `status:review` and `status:sign-off` labels mirror those two states so repos without a GitHub Project board behave identically.
+
+---
+
+## `sdlc-config.yml` Key Reference
+
+### Structure Core (workflow-independent)
+
+| Key | Req. | Meaning |
+|---|---|---|
+| `role` | **Yes** | `standalone` \| `project` \| `target` |
+| `default_branch` | **Yes** | Branch worktrees start from and PRs target |
+| `github.owner` | **Yes** | GitHub user or organization; also `--owner` for `gh project` |
+| `github.repository` | **Yes** | Repository name |
+| `github.slug` | **Yes** | `<owner>/<repo>` used in `gh api`, `gh issue`, and cross-repo URLs |
+| `github.project.number` | Optional | GitHub Project v2 board number |
+| `github.project.id` | Optional | Project node ID (`PVT_...`) |
+| `github.project.status_field_id` | Optional | Status single-select field ID (`PVTSSF_...`) |
+| `github.project.statuses.{backlog,ready,in_progress,in_review,sign_off,done}` | Optional | Status field option IDs |
+| `project_repo.slug` | **Yes when `role: target`** | `<owner>/<project-repo>` of the owning `project` repo |
+| `project_repo.path` | **Yes when `role: target`** | Relative path to sibling `project` checkout (e.g. `../my-project`) |
+| `folders.{plans,decisions,specs,user_docs}` | **Yes** (any may be `null`) | Documentation folder paths relative to repo root |
+| `wiki_sync.{enabled,workflow_path,auto_sidebar}` | Optional | Mirrors `folders.user_docs` to GitHub Wiki; CI auto-generates `_Sidebar.md` when `auto_sidebar: true` |
+| `quality_gates.{test,lint,format_check,type_check}` | Optional | Commands run verbatim from repo root; omit gates the repo does not have |
+
+### Workflow & Identity Blocks
+
+| Key | Req. | Meaning |
+|---|---|---|
+| `identities.<role>.{git_name,git_email,token_cmd}` | Optional | Per-role GitHub App identity (`analyst`, `pm`, `coder`, `tester`, `reviewer`), **shared across all AI tools** (Claude Code, Antigravity, Codex, Cursor, Gemini CLI — never separate apps per tool). Overrides generic tool-level bot defaults inside ADLC repos. `token_cmd` prints a raw token to stdout (see reference helper `scripts/adlc-bot-token`); never commit secrets. Omit to use default `gh` / git user. |
+| `implement.worktree_path` | When using `implement` | Per-issue worktree path template (`{issue}`, `{slug}`) |
+| `implement.branch` | When using `implement` | Per-issue branch template (`{issue}`, `{slug}`) |
+| `implement.max_changed_loc` | When using `implement` | Max changed lines (tests included) for one vertical slice |
+| `prototype.worktree_path` | When using `prototype` | Throwaway worktree path template (`{slug}`) |
+| `prototype.branch` | When using `prototype` | Throwaway branch template (`{slug}`) |
+| `review.bots` | Optional | External automated PR reviewer logins whose comments are triaged |
+| `review.auto_merge.enabled` | Optional | Allow `reviewer` agent to squash-merge PRs once `APPROVE`d, CI is green, and all threads are resolved (default `false`) |
+| `review.auto_merge.merge_method` | Optional | `squash` (default) \| `merge` \| `rebase` |
+| `review.auto_merge.escalate_labels` | Optional | Issue/PR labels that forbid auto-merge and escalate to human review (default `["security", "breaking-change", "needs-human-review"]`) |
+
+---
+
+### Operation Attribution (Role, Tool & Model)
+
+Because the 5 role bots are shared across AI tools (Claude Code, Antigravity, Codex, Cursor, Gemini CLI), every Git and GitHub write carries standardized attribution:
+
+- **Role:** enforced by the GitHub App identity (`identities.<role>`).
+- **Git commits** (`analyst`, `coder`, `tester`) end with two git trailers:
+  ```text
+  Tool: <Claude Code | Antigravity | Codex | Cursor | Gemini CLI | ...>
+  Model: <exact model name if known, else family + unknown>
+  ```
+- **Every GitHub write** (Issues, PR descriptions, PR Reviews, Test Reports, Acceptance Reports, and Comments/Replies) ends with one compact signature line:
+  ```markdown
+  <sub>`role: <role>` · `tool: <tool>` · `model: <model>`</sub>
+  ```
+
+---
+
+## Multi-Repo Wiring (`repos.yml` ↔ `project_repo`)
+
+- **Two-layer routing rule:**
+  - **PM Requests** (`feature`, `bug`, `improvement`, `security`, `platform`) and **`analyst` `plan` issues** live in the **`project` repo** so humans have one unified control plane.
+  - **Coding sub-issues** are always filed in the **`target` repo** whose PR closes them (`Closes #N` is repo-local) and linked back to the parent Request in the `project` repo via native cross-repo GitHub sub-issues.
+- **`project` repo → `target` repos (`.sdlc/repos.yml`):** Lists sibling checkouts (`../<path>`):
+  - `role: target` — managed repo that receives coding/ops/infra issues and PRs *(legacy `application` accepted as alias)*.
+  - `role: tooling` — auxiliary/reference repo; never routed to for issues.
+  - `kind` *(optional)* — `code` | `operations` | `infra` | `docs`.
+  - A missing sibling checkout is a hard error; consumers never fall back to the `project` repo's config.
+- **`target` repo → `project` repo (`project_repo` in `sdlc-config.yml`):** Explicit back-pointer (`slug` + sibling `path`) so post-merge Acceptance Audits, decision lookups, and routing work bidirectionally.
+
+---
+
+## Canonical GitHub Templates (`.github/`)
+
+Templates live in `templates/github/` and are copied into a repo's `.github/` according to `role`.
+
+### Template Assignment by Role
+
+| Template | `project` | `target` | `standalone` | Label(s) | Purpose |
+|---|:---:|:---:|:---:|---|---|
+| `request.yml` | Yes | — | Yes | per type (`feature`, `improvement`, `security`, `platform`) | PM Request form — main human control-plane input |
+| `bug.yml` | Yes | Yes | Yes | `bug` | Defect with Symptom, Repro, optional Mechanism (blank = needs `diagnose`) |
+| `plan.yml` | Yes | — | Yes | `plan` | `analyst` long-term initiative backed by `<plans>/active/<NN>-<slug>/` |
+| `idea.yml` | Yes | — | Optional | `idea` | Lightweight inbox capture for `analyst` |
+| `research.yml` | Yes | Yes | Yes | `research` | Bounded primary-source investigation for one concrete question |
+| `work-item.yml` | — | Yes | Yes | `enhancement` | Coding sub-issue sliced by `pm` for autonomous delivery |
+| `operational.yml` | — | Optional | Optional | `operational` | Live ops, backfill, or maintenance procedure with safety & rollback checks |
+| `parent.yml` | — | Optional | Optional | `epic` / `feature` / `task` | Repo-local grouping container (never directly buildable) |
+| `config.yml` | Yes *(with `contact_links`)* | Yes | Yes | — | Issue chooser config |
+| `pull_request_template.md` | Optional | Yes | Yes | — | Standard PR summary, `Closes #`, `specs/` + `user_docs` checks, quality gates |
+| `CODEOWNERS` | Optional | Yes | Yes | — | Enforces human approval on sensitive paths (`.github/workflows/`, `CLAUDE.md`, `.sdlc/`, `auth/`, `deploy/`) |
+
+---
+
+## GitHub Project v2 IDs & Personal-Account Note
+
+```bash
+gh project list --owner <owner>                                   # find board number
+gh project list --owner <owner> --format json                     # node ID (PVT_...)
+gh project field-list <number> --owner <owner> --format json      # Status field ID (PVTSSF_...) & option IDs
+```
+
+Map `Status` options to `backlog`, `ready`, `in_progress`, `in_review`, `sign_off`, and `done`. Recreating a project changes every ID.
+
+Token scopes for user `gh` board operations:
+```bash
+gh auth refresh -s read:project -s write:project
+```
+
+> **Personal vs. Organization Projects v2:** GitHub grants GitHub Apps `Projects: Read & write` only on **Organization-owned** Projects v2. On personal-account Projects v2, `pm` uses its bot identity for issues, sub-issues, and comments, and falls back to the authenticated user `gh` session solely for `gh project item-add` / `item-edit`. Tools never read tokens from files.

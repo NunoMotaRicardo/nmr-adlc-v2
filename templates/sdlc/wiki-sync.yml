@@ -1,0 +1,50 @@
+name: Sync wiki
+
+# Mirrors `folders.user_docs` (from .sdlc/sdlc-config.yml; default `wiki`) to the GitHub Wiki.
+# Install as .github/workflows/wiki-sync.yml. If `folders.user_docs` is not `wiki`, update
+# the `paths` filter and the `rsync` source below.
+# Note: `folders.plans` lives outside `user_docs`, so plans and prototype artifacts are never synced.
+#
+# One-time setup: enable Wikis in repo settings and create one initial page by hand,
+# otherwise the <repo>.wiki.git repository does not exist yet.
+on:
+  push:
+    branches: [main]   # change to your default_branch
+    paths: ["wiki/**", ".github/workflows/wiki-sync.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone wiki repo
+        run: |
+          git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" "$RUNNER_TEMP/wiki"
+
+      - name: Mirror user_docs folder (deletions included)
+        run: rsync -a --delete --exclude '.git' wiki/ "$RUNNER_TEMP/wiki/"
+
+      # Optional: when `wiki_sync.auto_sidebar: true`, add a sidebar-generation step here
+      # (or run a repo script) so _Sidebar.md is built automatically without manual/agent edits.
+
+      - name: Commit and push
+        working-directory: ${{ runner.temp }}/wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki already up to date"
+            exit 0
+          fi
+          git commit -m "Sync wiki from ${{ github.sha }}"
+          git push
