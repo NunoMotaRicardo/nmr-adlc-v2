@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 ### Added
 - Capability tiers (`deep`/`balanced`/`fast`) assigned to skills and agents, with optional `model_hints` in `sdlc-config.yml`. No model names are hard-coded; commit trailers and signatures still record the exact model used.
 - Brief contract (Goal · Ref · Files in scope · Config · Done-when, references only) for every agent handoff, with stop-on-missing-scope (`MISSING_SCOPE`) in `coder`, `tester`, `reviewer`, and `pm` slicing, plus a token-economy list.
@@ -30,5 +32,6 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/releases/tag/v0.1.0
