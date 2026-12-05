@@ -7,7 +7,8 @@ description: >
   install role-appropriate GitHub Issue Forms and PR template, and optionally mirror
   user_docs to the GitHub Wiki. Use on first use in a repo, when another skill reports
   the repo is "not configured" or `.sdlc/sdlc-config.yml` is missing, when migrating
-  from v1 `.sdlc/` layouts, or when the user asks to set up, initialise or reconfigure.
+  from v1 `.sdlc/` layouts, or when the user asks to set up, initialise or reconfigure, or to install, update or
+  check the role bots and `adlc-bot-token`.
 ---
 
 # Setup
@@ -24,10 +25,11 @@ Before starting, read:
 ## Modes
 - **Create / migrate** (default): the full flow below.
 - **Update** (`/setup update`, or invoked by `improve`/`implement` for a `self-improvement` issue): edit existing `.sdlc/` files **in place and minimally** from a stated suggestion. Never delete existing facts without human confirmation; mark each change `<!-- Updated: YYYY-MM-DD — reason -->`; keep hot files small (push detail to `<specs>/`); never edit plugin skills. Output is a normal working-tree change for the usual PR path — never auto-committed.
-- **Verify** (`/setup verify`): compare `.sdlc/` against the codebase (commands still run, areas still exist, paths valid) and list stale facts as proposed updates; change nothing.
+- **Bots** (`/setup bots`): run only [Bot identities](#bot-identities), for the current repo and, for `role: project`, every managed repo checked out beside it.
+- **Verify** (`/setup verify`): compare `.sdlc/` against the codebase (commands still run, areas still exist, paths valid) and list stale facts as proposed updates (including a bot helper or link that differs from [Bot identities](#bot-identities), and any role that fails to mint a token); change nothing.
 
 ## Rules
-- **Never read tokens from files** or ask for them. Use `gh` as already authenticated.
+- **Never read tokens from files** or ask for them, and never print a token or a private key. Use `gh` as already authenticated.
 - **Never commit or push.** Leave everything as uncommitted working-tree changes.
 - **Never overwrite or delete an existing file without asking.** For each existing target, offer: skip, show a diff of what would change, or overwrite.
 - Ask **one question at a time**, each with your recommended answer first; accept "yes" as taking it.
@@ -92,13 +94,23 @@ Confirm, one at a time, with these defaults:
 - `implement.worktree_path` (`.worktrees/issue-{issue}`), `implement.branch` (`issue-{issue}-{slug}`), `implement.max_changed_loc` (`500`).
 - `prototype.worktree_path` (`.worktrees/prototype-{slug}`), `prototype.branch` (`prototype-{slug}`).
 - `review.bots` (external automated PR reviewer logins; `[]` is fine).
-- `identities` (optional per-role GitHub Apps for `analyst`, `pm`, `coder`, `tester`, `reviewer`: `git_name`, `git_email`, `token_cmd`). For `target` repos, offer to copy `identities` from `project_repo.path/.sdlc/sdlc-config.yml` if present. Never store secrets.
+- `identities` (optional per-role GitHub Apps for `analyst`, `pm`, `coder`, `tester`, `reviewer`): follow [Bot identities](#bot-identities).
 - `review.auto_merge` (optional; default `enabled: false`, `merge_method: squash`, `escalate_labels: ["security", "breaking-change", "needs-human-review"]`). Note that autonomous merge requires a separate `identities.reviewer` GitHub App (GitHub forbids self-approval) plus branch protection and `.github/CODEOWNERS`.
 - `model_hints` (optional; map capability tiers `deep`/`balanced`/`fast` to this host tool's concrete models, only if the host can choose models; omit otherwise). Explain that attribution still records the exact model that ran.
 - `self_improvement` (optional; default `mode: ask`, `plugin_repo: NunoMotaRicardo/nmr-adlc-v2`). Explain that agent suggestions become issues: local ones here, anonymised plugin ones in the plugin repo. Optional `identities.improver` (falls back to `pm`).
 - `implement.require_plan_approval` (`medium` | `high` | `never`; default `never`) — Medium+ slices need the `plan-approved` label before `implement` starts.
 - `review.documentation_standard` (`lean` default).
 - Offer to add `.worktrees/` to `.gitignore`.
+
+#### Bot identities
+Run automatically when `~/.config/adlc-bots/` (or `$ADLC_BOTS_DIR`, called `<bots>` below) holds any `*.pem` or `<role>.json`, or the user wants bots. Otherwise omit `identities` and point to the wiki's "Setting Up Separate GitHub Apps". Apply steps 1–4 without asking per file (they only touch the helper, its link, permissions and missing configs) and report each change.
+
+1. **Helper:** `<bots>/adlc-bot-token` must match `<this skill's directory>/../../scripts/adlc-bot-token`. Missing → copy it. Different → copy the old one to `adlc-bot-token.bak`, then replace; if the installed file has features the plugin copy lacks (newer or hand-edited), ask first instead.
+2. **Link:** `~/.local/bin/adlc-bot-token` → `<bots>/adlc-bot-token` (`ln -sfn`), never into the plugin's versioned cache. A regular file at that path → ask. Check `command -v adlc-bot-token`; if not found, tell the user to add `~/.local/bin` to `PATH`.
+3. **Permissions:** `chmod 700 <bots>`, `chmod 600 <bots>/*.pem <bots>/*.json`, `chmod 755 <bots>/adlc-bot-token`.
+4. **Role configs:** for each role without `<role>.json`, find its key: `<role>.pem`, or a downloaded `<app-slug>.<date>.private-key.pem` whose slug names the role (several matches → ask). Get the App ID with `gh api /apps/<app-slug> --jq .id` (404 → ask the user for it). Write `{"app_id": "...", "private_key": "<absolute path>"}` with mode `0600`; keep the key's filename. No key → report the role as unconfigured. Never rewrite an existing `<role>.json` without asking.
+5. **Verify:** for each configured role run `adlc-bot-token <role> --refresh >/dev/null`, then check it reaches this repo and every managed repo: `GH_TOKEN="$(adlc-bot-token <role>)" gh api --paginate /installation/repositories --jq '.repositories[].full_name'`. On `multiple installations`, set `installation_id` from `--list-installations`. Report a role × repo table. Flag installations covering repos outside this system; the user narrows them in GitHub.
+6. **`identities` block:** for each role that passed, `git_name: "<app-slug>[bot]"`, `git_email: "<user-id>+<app-slug>[bot]@users.noreply.github.com"` where `<user-id>` is `gh api "users/<app-slug>%5Bbot%5D" --jq .id` (the bot user ID, not the App ID), and `token_cmd: "adlc-bot-token <role>"`. Offer to write the same block into this repo and, for `role: project`, every managed repo's `.sdlc/sdlc-config.yml` that exists (`target`: copy from `project_repo` if present). Never store secrets.
 
 ### 5. GitHub Project board (optional)
 Ask whether the user wants a GitHub Project v2 board. If not, omit `github.project`.

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `setup` configures role bots automatically: installs/refreshes `adlc-bot-token` in `~/.config/adlc-bots/`, repairs its `~/.local/bin` link and permissions, creates missing `<role>.json` files, verifies each role's token and repo access, and writes `identities`. New `setup bots` mode; `setup verify` reports bot drift.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
