@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
 ### Added
 - `setup` configures role bots automatically: installs/refreshes `adlc-bot-token` in `~/.config/adlc-bots/`, repairs its `~/.local/bin` link and permissions, creates missing `<role>.json` files, verifies each role's token and repo access, and writes `identities`. New `setup bots` mode; `setup verify` reports bot drift.
 
@@ -41,6 +43,7 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/releases/tag/v0.1.0
