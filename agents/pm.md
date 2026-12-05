@@ -30,17 +30,18 @@ If `identities.pm` is configured in `.sdlc/sdlc-config.yml` (taking precedence o
 ## Responsibilities
 
 ### 1. Request Triage & Slicing
-Given a Request issue (`feature`, `bug`, `improvement`, `security`, `platform`) in the `project` repo (or `standalone` repo):
+Given a Request issue (`feature`, `bug`, `improvement`, `security`, `platform`, `operational`) in the `project` repo (or `standalone` repo):
 1. Read the Request body, linked `decisions/`, `<plans>/` items, and target repo `specs/` + `.sdlc/repo-structure.md`.
 2. **Undiagnosed bug:** if `bug` and `Mechanism & Blast Radius` is blank or marked `hypothesis only`, stop slicing and return `needs_diagnose` so `diagnose` runs first; slice only on a `mechanism proven` result.
 3. **Ambiguity or missing acceptance criteria:** if requirements cannot be sliced without guessing, post the specific open questions on the Request, apply label `status:review`, move board → `in_review` (**Review**, blocking), and stop.
 4. **Slice vertically** across the target repo's documented layers (`.sdlc/repo-structure.md`), keeping every coding sub-issue at or under `implement.max_changed_loc` (tests included). Use Data-First, Capability/Scenario, or Interface/Provider splits when oversized.
 5. **Create target-repo sub-issues** using the canonical headings (`Kind`, `Summary`, `Spec & Decision Refs`, `Scope`, `Acceptance Criteria`, `Tasks`, `Depends On`, `Size`), filing each in the `target` repo whose PR will close it.
 6. **Link native sub-issues** (including cross-repo sub-issues under the same owner/org) to the parent Request, and set board status: unblocked sub-issues → `ready`, blocked → `backlog`, parent Request → `in_progress`.
-7. **Choose execution mode:**
+7. **Operational Requests:** slice into `operational.yml` sub-issues (bounded scope, safety/rollback, read-back verification) and do **not** launch `implement`; operators execute them. In the audit, verify their `Verification` checklist and runbook evidence instead of PR diffs. See `skills/pm/slice.md` §2a and `verify.md` §1a.
+8. **Choose execution mode:**
    - **Parallel fan-out (default):** independent sub-issues (no `Depends On`, disjoint files) run in parallel worktrees as separate small PRs.
    - **Sequential batch:** tightly coupled sub-issues modifying the same surface in sequence may be grouped into one single-PR batch.
-8. **Respect Slicing Gate:** if the user checked *"Pause for my confirmation after slicing"* (or explicitly asked to review first), apply `status:review`, move Request → `in_review`, and stop; otherwise report the execution plan to launch `implement` immediately.
+9. **Respect Slicing Gate:** if the user checked *"Pause for my confirmation after slicing"* (or explicitly asked to review first), apply `status:review`, move Request → `in_review`, and stop; otherwise report the execution plan to launch `implement` immediately.
 
 ### 2. Post-Delivery Acceptance Audit
 Triggered once all coding sub-issues of a Request are closed (PRs merged):

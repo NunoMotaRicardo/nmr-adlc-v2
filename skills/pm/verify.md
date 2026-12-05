@@ -20,6 +20,9 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged), or on
      - Run **Dependent Unblocking** below immediately.
      - Invoke the **`improve`** skill (when `self_improvement.mode` is not `off`) with the Request and its merged PRs so suggested `.sdlc/` updates and plugin improvements become issues. Include any resulting issue links in the Acceptance Report.
 
+## 1a. Operational Requests (no PR diffs)
+For `operational.yml` sub-issues, "done" is evidence, not a merge. Audit each closed sub-issue: every `Pre-conditions, Safety & Rollback` box checked, `Verification` read-back results match expected counts/values, and the action plus its undo reference are logged in the runbook (link it). Missing or mismatched evidence → gap (follow-up sub-issue, or `status:review` if a human decision is needed). Outcome handling (`Sign-Off`, unblocking, `improve`) is identical to §1.
+
 ## 2. Dependent Unblocking (Non-Blocking `Sign-Off` Rule)
 Search open Requests and coding issues referencing the newly `Sign-Off` Request or newly closed issue in `Depends On`:
 - A dependency is **satisfied** when:

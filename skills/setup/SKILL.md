@@ -85,7 +85,7 @@ Collect chosen actions; nothing moves until step 9.
 ### 3. Detect the ecosystem and propose quality gates & tooling
 Inspect manifests at the root (and one level down for monorepos): `package.json`, `pyproject.toml`, `uv.lock`, `requirements*.txt`, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle*`, `*.csproj`/`*.sln`, `Gemfile`, `composer.json`, plus IaC/ops/docs indicators (`Dockerfile`, `docker-compose*.yml`, `*.tf`, `ansible.cfg`, link-check scripts) and `.github/workflows/`.
 
-Propose `quality_gates.test`, `lint`, `format_check`, and `type_check` — preferring the exact commands CI runs. Omit any gate the repo doesn't have (or use `quality_gates: {}` for pure docs/project repos). Confirm each gate, then confirm the fresh-worktree dependency-install command for `tooling.md` (or `none` if none needed).
+Propose `quality_gates.test`, `lint`, `format_check`, `type_check`, and `security` (a deterministic SAST / dependency-audit / secret-scan command — only if CI already runs one) — preferring the exact commands CI runs. Omit any gate the repo doesn't have (or use `quality_gates: {}` for pure docs/ops/infra/project repos; that is valid, not missing scope). Confirm each gate, then confirm the fresh-worktree dependency-install command for `tooling.md` (or `none` if none needed).
 
 ### 4. Workflow, identity & auto-merge defaults
 Confirm, one at a time, with these defaults:
@@ -124,8 +124,12 @@ If step 3 revealed 2+ independently-owned slices (e.g. `backend/`, `frontend/`, 
 ### 7. GitHub Issue Forms, PR template & `CODEOWNERS` (`.github/`)
 Ask whether to install the canonical GitHub templates from `<this skill's directory>/../../templates/github/`, honouring the no-overwrite rule:
 - **`role: project`:** copy `templates/github/ISSUE_TEMPLATE/project/*` (`request.yml`, `bug.yml`, `plan.yml`, `idea.yml`, `research.yml`, `config.yml`) into `.github/ISSUE_TEMPLATE/`. Populate `config.yml`'s `contact_links` automatically with one entry per `role: target` repo from `.sdlc/repos.yml`.
-- **`role: target`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (`work-item.yml`, `bug.yml`, `research.yml`, `parent.yml`, `config.yml`, plus `operational.yml` if the repo handles live ops/backfills) into `.github/ISSUE_TEMPLATE/`, copy `templates/github/pull_request_template.md`, and copy `templates/github/CODEOWNERS` (substituting `@<owner>` and confirming sensitive paths).
-- **`role: standalone`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (with `operational.yml` optional) plus `request.yml`, `plan.yml`, and optional `idea.yml` from `project/` into `.github/ISSUE_TEMPLATE/`, plus `pull_request_template.md` and `CODEOWNERS`.
+- **`role: target`:** the install set depends on the repo's `kind` (from `project`'s `repos.yml`, else ask): 
+  - `kind: code` → `work-item.yml`, `bug.yml`, `research.yml`, `parent.yml`, `config.yml` (`operational.yml` optional).
+  - `kind: operations | infra` → `operational.yml` (recommended, primary), `work-item.yml` (for runbook/IaC changes), `research.yml`, `parent.yml`, `config.yml`; skip `bug.yml` unless the repo has runnable tests.
+  - `kind: docs` → `work-item.yml`, `research.yml`, `config.yml`.
+  Then copy `templates/github/pull_request_template.md` and **trim it to the repo**: drop the `specs/` line when `folders.specs` is `null`, the `user_docs` line when `folders.user_docs` is `null`, keep one Quality Gates row per configured `quality_gates.*` command (for `quality_gates: {}`, replace the table with a one-line note on what stands in for gates). Copy `templates/github/CODEOWNERS` (substituting `@<owner>` and confirming sensitive paths). For non-code `work-item.yml`, tell the user that `Size` LOC buckets approximate effort of changed lines (runbooks, YAML, docs) and `Spec & Decision Refs` may be `none` when `folders.specs` is `null`.
+- **`role: standalone`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (with `operational.yml` optional) plus `request.yml`, `plan.yml`, and optional `idea.yml` from `project/` into `.github/ISSUE_TEMPLATE/`, plus `pull_request_template.md` (trimmed as above) and `CODEOWNERS`.
 
 ### 8. Sync `user_docs` to the GitHub Wiki & scaffold folders (optional)
 Skip wiki sync if `folders.user_docs` is `null`. Otherwise ask whether to mirror `folders.user_docs` to the GitHub Wiki (if an existing wiki-sync workflow is found, propose updating it rather than adding a second one):

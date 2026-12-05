@@ -1,16 +1,17 @@
-name: PM Request (Feature / Improvement / Security / Platform)
+name: PM Request (Feature / Improvement / Security / Platform / Operational)
 description: Submit a request to PM for slicing and autonomous delivery (only you close this issue)
 body:
   - type: dropdown
     id: request_type
     attributes:
       label: Request Type
-      description: Apply the matching label (`feature`, `improvement`, `security`, or `platform`).
+      description: Apply the matching label (`feature`, `improvement`, `security`, `platform`, or `operational`).
       options:
         - Feature (new capability)
         - Improvement (refactor, UX, performance, tech debt)
         - Security (vulnerability, auth, hardening — escalates to human review)
         - Platform (CI/CD, IaC, deployment, tooling, ops recipes)
+        - Operational (data backfill, maintenance, secret rotation — no code change; operator-executed)
     validations:
       required: true
 

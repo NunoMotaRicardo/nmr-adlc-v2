@@ -63,7 +63,7 @@ Lives in the repo that owns the implementation (`target` or `standalone`):
 
 ### Boundary with Code & Docstrings
 - **Types & schemas** express *what* (fields, endpoints, return shapes).
-- **Lean docstrings / inline comments** express *local why* (1-line module purpose + surgical `# why` comments on non-obvious invariants or concurrency subtleties — avoiding ceremonial `Args:`/`Returns:` blocks that merely repeat strict types).
+- **Lean docstrings / inline comments** express *local why* (1-line module purpose + surgical `# why` comments on non-obvious invariants or concurrency subtleties — avoiding ceremonial `Args:`/`Returns:` blocks that merely repeat strict types). Runtime interface contracts — MCP tool/resource/prompt descriptions, CLI help text, schema-exported endpoint docs — are exempt: they are product text and may be fully descriptive.
 - **`specs/`** expresses *system-level invariants and cross-boundary contracts*.
 
 ---

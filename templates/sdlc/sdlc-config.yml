@@ -76,6 +76,9 @@ quality_gates:
   lint: ""
   format_check: ""
   type_check: ""
+  # Deterministic scanner/audit command that CI also runs (SAST, dependency audit, secret scan).
+  # Distinct from the on-demand `security` skill, which complements it.
+  security: ""
 
 # ==============================================================================
 # WORKFLOW & IDENTITY BLOCKS
@@ -164,6 +167,7 @@ prototype:
 
 review:
   # [OPTIONAL] `lean` (default): types say what, comments say why. No mandatory doc comments on every symbol.
+  # Exempt: runtime interface contracts (MCP tool descriptions, CLI help, schema-exported docs).
   documentation_standard: lean
   # [OPTIONAL] External automated PR reviewer logins whose comments are triaged.
   bots: []                      # e.g. ["Copilot", "coderabbitai[bot]"]

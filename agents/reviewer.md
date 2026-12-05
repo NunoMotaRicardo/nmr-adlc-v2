@@ -44,7 +44,7 @@ Use `--show-toplevel` as the root for every file read. Before trusting any line 
 
 ## Step 3 — Two-Axis Audit (Keep Axes Strictly Separate)
 1. **Standards:**
-   - Hard violations: breaches of `CLAUDE.md`/`AGENTS.md` non-negotiables, `<specs>/` invariants/layering, security/secret leaks, missing `<user_docs>` update on user-visible change, missing `<specs>` update on contract change, ceremonial docstring bloat duplicating types, or unverified test coverage.
+   - Hard violations: breaches of `CLAUDE.md`/`AGENTS.md` non-negotiables, `<specs>/` invariants/layering, security/secret leaks, missing `<user_docs>` update on user-visible change, missing `<specs>` update on contract change, ceremonial docstring bloat duplicating types (runtime interface contracts — MCP tool/resource/prompt descriptions, CLI help text, schema-exported endpoint docs — are exempt and must not be flagged), or unverified test coverage.
    - Judgement calls: Fowler smells and clarity improvements (named constants, dead code, unnecessary complexity).
 2. **Spec:**
    - **`missing`** — Acceptance Criterion or spec requirement missing or partial.

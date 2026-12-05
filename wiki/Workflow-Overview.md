@@ -15,7 +15,7 @@ Use **`analyst`** only when an idea is diffuse, long-term, or needs exploration 
 
 ### Layer 2 — Main Human Control Plane (`pm`)
 **`pm`** is the layer you actually watch day-to-day (in the `project` repo in multi-repo mode, or the sole repo in `standalone` mode):
-- Accepts **5 Request types**: `feature`, `bug`, `improvement`, `security`, and `platform` (from you, `analyst`, an operator skill, or automated audits).
+- Accepts **6 Request types**: `feature`, `bug`, `improvement`, `security`, `platform`, and `operational` (from you, `analyst`, an operator skill, or automated audits).
 - For undiagnosed `bug` Requests (blank `Mechanism`), dispatches `diagnose` first.
 - Slices each Request into vertical target-repo coding sub-issues (≤ `max_changed_loc`), links them as native cross-repo sub-issues, picks **parallel multi-worktree fan-out** (default) or **sequential single-PR `batch`**, and launches Layer 3 **immediately** — pausing only if you checked the Slicing Gate or scope is ambiguous.
 - Once all child coding PRs merge, `pm` runs a **Post-Delivery Acceptance Audit** against the Request's Acceptance Criteria and moves the Request to one of two terminal PM states:

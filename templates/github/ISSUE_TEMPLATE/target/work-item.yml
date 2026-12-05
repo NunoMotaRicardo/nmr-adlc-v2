@@ -26,7 +26,7 @@ body:
     id: refs
     attributes:
       label: Spec & Decision Refs
-      description: Exact links to specs/, decisions/, or plan item files to load as context.
+      description: Exact links to specs/, decisions/, or plan item files to load as context. Write `none` if the repo has no specs/ folder.
       placeholder: |
         - `specs/<domain>.md`
         - `<project-repo>/wiki/decisions/YYYY-MM-DD-<slug>.md`
@@ -77,7 +77,7 @@ body:
     id: size
     attributes:
       label: Size
-      description: Estimated changed lines including tests (must stay within `implement.max_changed_loc`).
+      description: Estimated changed lines including tests (must stay within `implement.max_changed_loc`). For runbooks, YAML or docs, count changed lines of those files.
       options:
         - "XS (<= 100 LOC)"
         - "S (<= 250 LOC)"
