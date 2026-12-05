@@ -1,6 +1,6 @@
 # Slice — PM Request → Target-Repo Coding Sub-Issues & Delivery Launch
 
-Convert a PM Request (`feature`, `bug`, `improvement`, `security`, `platform`) into vertical, buildable coding sub-issues in the owning target repo(s), choose the execution strategy, and start autonomous delivery.
+Convert a PM Request (`feature`, `bug`, `improvement`, `security`, `platform`, `operational`) into vertical, buildable coding sub-issues in the owning target repo(s), choose the execution strategy, and start autonomous delivery.
 
 ## 1. Read & Audit
 1. Fetch the Request (`gh issue view <req#>`), any linked `<decisions>/` or `<plans>/` files, and the target repo's `.sdlc/repo-structure.md`, `.sdlc/sdlc-config.yml`, and relevant `<specs>/*.md`.
@@ -23,6 +23,12 @@ For each affected target repo:
   gh api repos/<project.slug>/issues/<req_num>/sub_issues -X POST -F sub_issue_id=$child_id
   ```
 - Set board status (when `github.project` is configured): unblocked sub-issues → `ready`; dependent sub-issues → `backlog`; parent Request → `in_progress`.
+
+## 2a. Operational Requests (no code change)
+If the Request type is `operational` (or an item is a pure live-system action):
+- File one `operational.yml` sub-issue per bounded action in the owning `target` repo (`kind: operations`/`infra`) or the `standalone` repo, with an enumerated `Target Scope & Environment` (never unbounded), `Pre-conditions, Safety & Rollback`, and a read-back `Verification`. Link as native sub-issues and set board status as in §2.
+- If the action depends on a code change, slice that as a normal coding sub-issue and set the operational sub-issue `Depends On` it.
+- **Do not hand operational sub-issues to `/implement`** (`coder` never writes to production stores). Report them as `ready` for a human/operator to execute, apply `status:review` only if scope or authorization is unclear, and stop. Mixed Requests launch `/implement` for the coding sub-issues only.
 
 ## 3. Choose Execution Strategy (Parallel vs. Batch)
 Decide how `/implement` should run the sliced sub-issues:

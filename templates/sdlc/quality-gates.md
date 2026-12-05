@@ -5,9 +5,9 @@
 
 ## Gates
 
-- Commands: see `quality_gates.*` in `.sdlc/sdlc-config.yml` (`test`, `lint`, `format_check`, `type_check`).
+- Commands: see `quality_gates.*` in `.sdlc/sdlc-config.yml` (`test`, `lint`, `format_check`, `type_check`, `security`).
 - CI: `<.github/workflows/ci.yml>` runs the exact same commands so local and CI cannot disagree.
-- Security scanning (SAST / dependency audit): `<tool and where it runs — reviewers and the `security` skill defer to it, or none>`.
+- Security scanning (SAST / dependency audit): put the deterministic CI command in `quality_gates.security` so `coder`/`tester` run it locally; name the tool and where it runs here. Reviewers and the on-demand `security` skill defer to it. `none` if the repo has no scanner.
 
 ## Merge requirements
 

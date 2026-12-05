@@ -41,7 +41,7 @@ Run `/setup` inside each repository. `setup` works interactively (one question a
 
 1. **Repo detection & `role`:** Confirms `default_branch`, GitHub `owner`/`repository`/`slug`, and repo role (`project`, `target`, or `standalone`), wiring `.sdlc/repos.yml` (in `project`) or `project_repo` (in `target`).
 2. **Documentation folders (`folders` in `sdlc-config.yml`):** Configures `plans`, `decisions`, `specs`, and `user_docs` — and offers clean v1→v2 migration (detaching `plans/` into `active/` + `archive/`, consolidating `fdr/`+`adr/` into `decisions/`, removing the old `repo-structure.md` Folders table).
-3. **Ecosystem, quality gates & tooling:** Proposes `quality_gates.*` matching CI verbatim plus fresh-worktree setup in `tooling.md`.
+3. **Ecosystem, quality gates & tooling:** Proposes `quality_gates.*` (including an optional `security` scanner command) matching CI verbatim plus fresh-worktree setup in `tooling.md`; `quality_gates: {}` is valid for docs/ops/infra repos. Issue forms and the PR template are installed per target `kind` (code vs. operations/infra/docs) and trimmed to the repo's folders and gates.
 4. **Workflow, bot identities & auto-merge:** Confirms worktree/branch templates, `max_changed_loc`, `review.bots`, optional `identities.{analyst,pm,coder,tester,reviewer}`, and optional `review.auto_merge`.
 5. **GitHub Project v2 board (optional):** Maps `Status` options to `backlog`, `ready`, `in_progress`, `in_review`, **`sign_off`**, and `done` (in `target` repos, offers to copy the shared block from `project_repo`).
 6. **Companion `.sdlc/` docs:** Writes `repo-structure.md`, `quality-gates.md`, and `tooling.md`.

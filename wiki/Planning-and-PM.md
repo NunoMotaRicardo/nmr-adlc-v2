@@ -29,7 +29,7 @@ Each work item advances one step at a time (`brainstorm`, `research`, `prototype
 
 `pm` runs interactively in the main thread (and also ships as an autonomous agent at `agents/pm.md`) under `identities.pm`.
 
-### The 5 Request Types
+### The 6 Request Types
 Requests arrive in the **`project` repo** (or `standalone` repo) from any source — you, `analyst`, an operator skill, or security audits:
 
 | Type | Label | Template |
@@ -39,6 +39,7 @@ Requests arrive in the **`project` repo** (or `standalone` repo) from any source
 | **Improvement** | `improvement` | `request.yml` — performance, UX polish, refactoring, tech debt |
 | **Security** | `security` | `request.yml` — vulnerabilities, auth/hardening (auto-escalates to human review) |
 | **Platform** | `platform` | `request.yml` — CI/CD, IaC/deployment, tooling, ops recipes |
+| **Operational** | `operational` | `request.yml` — data backfill, maintenance, secret rotation (no code change). `pm` slices into `operational.yml` sub-issues that an operator executes (never `implement`), then audits their `Verification` checklist and runbook evidence instead of PR diffs |
 
 You can also ask `/pm` directly in chat; `pm` files the Request issue for tracking and proceeds immediately.
 

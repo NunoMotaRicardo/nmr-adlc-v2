@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `operational` Request type: `pm` slices pure live-system actions into `operational.yml` sub-issues (never `implement`) and audits their `Verification` checklist and runbook evidence instead of PR diffs.
+- Optional `quality_gates.security` (deterministic scanner/audit command CI also runs), run by `coder`/`tester` and shown in the PR template and `quality-gates.md`; distinct from the on-demand `security` skill.
+
+### Changed
+- `setup` installs target issue forms per repo `kind` and trims the PR template to the repo's `folders` and `quality_gates`; an explicit `quality_gates: {}` no longer triggers `MISSING_SCOPE` in `coder`/`tester`.
+- Lean docstring standard exempts runtime interface contracts (MCP tool descriptions, CLI help, schema-exported endpoint docs); `reviewer` must not flag them.
+
+### Added
 - Capability tiers (`deep`/`balanced`/`fast`) assigned to skills and agents, with optional `model_hints` in `sdlc-config.yml`. No model names are hard-coded; commit trailers and signatures still record the exact model used.
 - Brief contract (Goal · Ref · Files in scope · Config · Done-when, references only) for every agent handoff, with stop-on-missing-scope (`MISSING_SCOPE`) in `coder`, `tester`, `reviewer`, and `pm` slicing, plus a token-economy list.
 - Completion bar and single consolidated final report in `implement`; "3 failed rounds on the same gate → escalate with evidence" now also covers `tester` fix cycles (previously 2).

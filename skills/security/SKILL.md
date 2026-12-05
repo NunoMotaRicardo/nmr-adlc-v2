@@ -22,7 +22,7 @@ You run a **static, read-only** security review in the main thread. Capability t
 Ask which mode only if it is ambiguous.
 
 ## Configuration
-Read `.sdlc/sdlc-config.yml` (missing → tell the user to run `setup`): `default_branch`, `security.report_dir` (default `docs/security`). Read `.sdlc/quality-gates.md`: if it names an existing SAST (e.g. CodeQL, Semgrep), state that the scan **defers to and complements** it — focus on logic-level issues (authorization, tenancy, business-rule abuse) that pattern scanners miss, and don't re-report what that tool covers.
+Read `.sdlc/sdlc-config.yml` (missing → tell the user to run `setup`): `default_branch`, `security.report_dir` (default `docs/security`). Read `.sdlc/quality-gates.md`: if it names an existing SAST (e.g. CodeQL, Semgrep) — typically wired as `quality_gates.security` — state that the scan **defers to and complements** it — focus on logic-level issues (authorization, tenancy, business-rule abuse) that pattern scanners miss, and don't re-report what that tool covers.
 
 ## Checklist (OWASP baseline)
 Cover each item that applies to the stack; mark the rest `n/a`:

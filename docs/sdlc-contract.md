@@ -94,6 +94,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 #### 5. Code & Docstrings (Boundary with `specs`)
 - **Types & schemas** express *what* (fields, endpoints, return shapes).
 - **Lean docstrings / inline comments** express *local why* (1-line module purpose + brief `# why` comments on non-obvious invariants or concurrency/edge-case subtleties — no ceremonial `Args:`/`Returns:` blocks restating strict types).
+- **Exception — runtime interface contracts:** docstrings or strings that *are* a runtime-consumed interface (MCP tool/resource/prompt descriptions and parameter descriptions, CLI `--help` text, schema-exported endpoint descriptions) are product text, not commentary. They may be as descriptive as clients need (what the tool does, when to use it, parameter semantics) and are exempt from the lean ban on descriptive prose; reviewers must not flag them as docstring bloat.
 - **`specs/`** expresses *system-level invariants and cross-boundary contracts*.
 
 **Legacy fallback:** If a repository predates v2 and lacks `folders` in `sdlc-config.yml`, consumers may read the legacy **Folders** table in `.sdlc/repo-structure.md` (`specs`, `pm_docs`, `user_docs`), or fall back to `specs: specs`, `plans: wiki/plans`, `decisions: wiki`, `user_docs: null`, and suggest re-running `setup`.
@@ -135,7 +136,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `project_repo.path` | **Yes when `role: target`** | Relative path to sibling `project` checkout (e.g. `../my-project`) |
 | `folders.{plans,decisions,specs,user_docs}` | **Yes** (any may be `null`) | Documentation folder paths relative to repo root |
 | `wiki_sync.{enabled,workflow_path,auto_sidebar}` | Optional | Mirrors `folders.user_docs` to GitHub Wiki; CI auto-generates `_Sidebar.md` when `auto_sidebar: true` |
-| `quality_gates.{test,lint,format_check,type_check}` | Optional | Commands run verbatim from repo root; omit gates the repo does not have |
+| `quality_gates.{test,lint,format_check,type_check,security}` | Optional | Commands run verbatim from repo root; omit gates the repo does not have. An explicit `quality_gates: {}` is valid (docs/ops/infra repos) and means "no code gates", not missing scope. `security` is a deterministic scanner/audit command that CI also runs (SAST, dependency audit, secret scan); it is distinct from the on-demand, read-only `security` skill, which complements it |
 
 ### Workflow & Identity Blocks
 
@@ -154,7 +155,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `self_improvement.plugin_repo` | Optional | Repo receiving anonymised plugin feedback (default `NunoMotaRicardo/nmr-adlc-v2`) |
 | `self_improvement.{local_label,plugin_label}` | Optional | Labels (default `self-improvement`, `plugin-feedback`) |
 | `implement.require_plan_approval` | Optional | `medium` \| `high` \| `never` (default `never`): slices at or above this complexity need the `plan-approved` label before `implement` starts |
-| `review.documentation_standard` | Optional | `lean` (default: types say what, comments say why) |
+| `review.documentation_standard` | Optional | `lean` (default: types say what, comments say why; runtime interface contracts such as MCP tool descriptions are exempt) |
 | `security.report_dir` | Optional | Folder where the `security` skill saves reports (default `docs/security`) |
 | `review.bots` | Optional | External automated PR reviewer logins whose comments are triaged |
 | `review.auto_merge.enabled` | Optional | Allow `reviewer` agent to squash-merge PRs once `APPROVE`d, CI is green, and all threads are resolved (default `false`) |
@@ -251,7 +252,8 @@ Every agent report ends with `Suggested .sdlc/ updates:` and `Suggested plugin i
 ## Multi-Repo Wiring (`repos.yml` ↔ `project_repo`)
 
 - **Two-layer routing rule:**
-  - **PM Requests** (`feature`, `bug`, `improvement`, `security`, `platform`) and **`analyst` `plan` issues** live in the **`project` repo** so humans have one unified control plane.
+  - **PM Requests** (`feature`, `bug`, `improvement`, `security`, `platform`, `operational`) and **`analyst` `plan` issues** live in the **`project` repo** so humans have one unified control plane.
+  - **Operational Requests** (data backfill, maintenance, secret rotation — no code change) slice into `operational.yml` sub-issues in the owning `target` repo (or `standalone` repo). They never enter `implement`: a human/operator executes them, and `pm` audits the sub-issue's `Verification` checklist and runbook evidence instead of PR diffs. If the action also needs a code change, `pm` slices that part as a normal coding sub-issue and makes the operational sub-issue `Depends On` it.
   - **Coding sub-issues** are always filed in the **`target` repo** whose PR closes them (`Closes #N` is repo-local) and linked back to the parent Request in the `project` repo via native cross-repo GitHub sub-issues.
 - **`project` repo → `target` repos (`.sdlc/repos.yml`):** Lists sibling checkouts (`../<path>`):
   - `role: target` — managed repo that receives coding/ops/infra issues and PRs *(legacy `application` accepted as alias)*.
@@ -270,16 +272,16 @@ Templates live in `templates/github/` and are copied into a repo's `.github/` ac
 
 | Template | `project` | `target` | `standalone` | Label(s) | Purpose |
 |---|:---:|:---:|:---:|---|---|
-| `request.yml` | Yes | — | Yes | per type (`feature`, `improvement`, `security`, `platform`) | PM Request form — main human control-plane input |
+| `request.yml` | Yes | — | Yes | per type (`feature`, `improvement`, `security`, `platform`, `operational`) | PM Request form — main human control-plane input |
 | `bug.yml` | Yes | Yes | Yes | `bug` | Defect with Symptom, Repro, optional Mechanism (blank = needs `diagnose`) |
 | `plan.yml` | Yes | — | Yes | `plan` | `analyst` long-term initiative backed by `<plans>/active/<NN>-<slug>/` |
 | `idea.yml` | Yes | — | Optional | `idea` | Lightweight inbox capture for `analyst` |
 | `research.yml` | Yes | Yes | Yes | `research` | Bounded primary-source investigation for one concrete question |
 | `work-item.yml` | — | Yes | Yes | `enhancement` | Coding sub-issue sliced by `pm` for autonomous delivery |
-| `operational.yml` | — | Optional | Optional | `operational` | Live ops, backfill, or maintenance procedure with safety & rollback checks |
+| `operational.yml` | — | Recommended for `kind: operations`/`infra`, else optional | Optional | `operational` | Live ops, backfill, or maintenance procedure with safety & rollback checks; executed by an operator, audited by `pm` |
 | `parent.yml` | — | Optional | Optional | `epic` / `feature` / `task` | Repo-local grouping container (never directly buildable) |
 | `config.yml` | Yes *(with `contact_links`)* | Yes | Yes | — | Issue chooser config |
-| `pull_request_template.md` | Optional | Yes | Yes | — | Standard PR summary, `Closes #`, `specs/` + `user_docs` checks, quality gates |
+| `pull_request_template.md` | Optional | Yes | Yes | — | Standard PR summary, `Closes #`, `specs/` + `user_docs` checks, quality gates. `setup` trims the checks and gate rows to what the repo's `folders` and `quality_gates` actually define (`kind`-aware) |
 | `CODEOWNERS` | Optional | Yes | Yes | — | Enforces human approval on sensitive paths (`.github/workflows/`, `CLAUDE.md`, `.sdlc/`, `auth/`, `deploy/`) |
 
 ---

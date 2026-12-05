@@ -68,6 +68,7 @@ quality_gates:
   lint: "uv run ruff check ."
   format_check: "uv run ruff format --check ."
   type_check: "uv run mypy ."
+  security: "uv run pip-audit"   # optional: deterministic scanner CI also runs; `quality_gates: {}` is valid for docs/ops repos
 
 # ==============================================================================
 # WORKFLOW & IDENTITY BLOCKS
@@ -105,7 +106,7 @@ review:
 
 | Template | `project` | `target` | `standalone` | Purpose |
 |---|:---:|:---:|:---:|---|
-| `request.yml` | Yes | — | Yes | PM Request (`Feature`, `Improvement`, `Security`, `Platform`) |
+| `request.yml` | Yes | — | Yes | PM Request (`Feature`, `Improvement`, `Security`, `Platform`, `Operational`) |
 | `bug.yml` | Yes | Yes | Yes | Defect (blank `Mechanism` signals `diagnose` first) |
 | `plan.yml` | Yes | — | Yes | `analyst` long-term initiative backed by `<plans>/active/` |
 | `idea.yml` | Yes | — | Optional | Quick inbox capture for `analyst` |
@@ -127,7 +128,7 @@ review:
 | `self_improvement.{mode,plugin_repo,local_label,plugin_label}` | Controls the `improve` loop (`ask` default) |
 | `identities.improver` | Optional bot identity for `improve` (falls back to `pm`) |
 | `implement.require_plan_approval` | `medium` \| `high` \| `never` — needs the `plan-approved` label |
-| `review.documentation_standard` | `lean` (default) |
+| `review.documentation_standard` | `lean` (default); runtime interface contracts (MCP tool descriptions, CLI help) are exempt |
 | `security.report_dir` | Where `/security` saves reports |
 
 Full reference: `docs/sdlc-contract.md`.

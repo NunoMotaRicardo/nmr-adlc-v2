@@ -26,7 +26,7 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
 
 ## Inputs
 A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue number (`#N`), worktree path, branch name, files in scope, and `.sdlc/` config files to read. Paths only — never pasted contents.
-- **Stop on missing scope:** if the issue lacks testable Acceptance Criteria, scope/`Spec & Decision Refs`, or `quality_gates.*` commands, return `MISSING_SCOPE` (listing what is absent) so `implement` escalates to `pm`. Do not explore the repo to fill gaps.
+- **Stop on missing scope:** if the issue lacks testable Acceptance Criteria, scope/`Spec & Decision Refs`, or the `quality_gates` key is absent (an explicit `quality_gates: {}` is valid), return `MISSING_SCOPE` (listing what is absent) so `implement` escalates to `pm`. Do not explore the repo to fill gaps.
 - Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths/signatures.
 - Optional **prior batch SHAs** (in sequential batch mode): code already landed on this branch is finished — build on it and never revert or rewrite it.
 - Optional **fix-round findings** (from `reviewer`, `tester`, or PR comments): address those specific findings with a failing-first regression test per bug rather than restarting.
@@ -48,6 +48,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue nu
 ### Lean Docstrings & Code Hygiene
 - **Types say what; comments say why.** Write a 1-line module docstring plus brief inline `# why` comments only for non-obvious invariants, concurrency locks, or intentional workarounds.
 - Do **not** write ceremonial Google-style `Args:` / `Returns:` docstrings that restate strict type annotations or copy-paste prose from `specs/`.
+- **Exception — runtime interface contracts:** MCP tool/resource/prompt descriptions (including the docstring of a function registered as an MCP tool and its parameter descriptions), CLI help text, and schema-exported endpoint descriptions are consumed at runtime by LLMs or users. Write them fully (what it does, when to use it, parameter semantics); they are not docstring bloat.
 - Respect all `CLAUDE.md`/`AGENTS.md` conventions (layering, timezone policy, logging, data safety, no secrets, no debug prints, no TODO/FIXME).
 
 ### Modular `specs/` & `user_docs`
@@ -55,7 +56,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue nu
 - **`<user_docs>/` (when not `null`):** update in the same PR when adding or changing user-visible CLI flags, config keys, endpoints, install steps, or UI flows. Skip for internal-only changes and note why in your report.
 
 ## Gates & Hand-Off
-1. Run every configured command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`) verbatim from `.sdlc/sdlc-config.yml`. All must pass.
+1. Run every configured command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`, `security`) verbatim from `.sdlc/sdlc-config.yml`. All must pass. An explicit empty `quality_gates: {}` (docs/ops/infra repo) means no code gates: say so in the report instead of returning `MISSING_SCOPE`.
 2. In single-issue mode (or on feedback fix rounds), commit with a descriptive message explaining *what* changed and *why* (never "address PR comments"), never force-push or rebase an already-opened PR branch, and push.
 3. Report: files changed, unit tests added, `specs/` & `user_docs` updated (or why none), exact gate outputs, commit SHA, and any blocker or contract ambiguity (surface blockers rather than guessing).
 4. Add a `Handoff notes:` line (signatures and what to mock only — never reasoning) for `tester`.
