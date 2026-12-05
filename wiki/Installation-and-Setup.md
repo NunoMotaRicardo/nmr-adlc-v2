@@ -70,9 +70,14 @@ Wire a local token helper (e.g., `adlc-bot-token <role>` printing a short-lived 
 ### Step 1b — Install & Configure the Included `adlc-bot-token` Helper
 **adlc** ships a dependency-free reference helper at [`scripts/adlc-bot-token`](https://github.com/NunoMotaRicardo/nmr-adlc-v2/blob/main/scripts/adlc-bot-token) (Python 3 stdlib + `openssl`, no pip packages required):
 
-1. Put it on your `PATH`:
+**Automatic:** save each App's `.pem` in `~/.config/adlc-bots/` and run `/setup bots`. It does the steps below, verifies every role and writes `identities`. Run it again after a plugin update to refresh the helper. Manual equivalent:
+
+1. Copy it to the config folder and link it onto your `PATH`:
    ```bash
-   ln -sf /path/to/nmr-adlc-v2/scripts/adlc-bot-token ~/.local/bin/adlc-bot-token
+   install -Dm755 /path/to/nmr-adlc-v2/scripts/adlc-bot-token ~/.config/adlc-bots/adlc-bot-token
+   ```
+   ```bash
+   ln -sfn ~/.config/adlc-bots/adlc-bot-token ~/.local/bin/adlc-bot-token
    ```
 2. Initialize each role config (`0600` permissions in `~/.config/adlc-bots/`):
    ```bash
@@ -100,7 +105,7 @@ Do **not** create separate GitHub Apps per AI tool (10 apps). Create **one set o
     `<sub>` `` `role: <role>` · `tool: <tool>` · `model: <model>` `` `</sub>`
 - **Precedence over generic tool-level bot rules:** If you have a global tool rule (such as a default Antigravity bot identity for general repos), configure it so **a repo's `.sdlc/sdlc-config.yml` `identities.<role>` takes precedence** inside ADLC-managed repos, while non-ADLC repos keep using your generic tool bot.
 - **Local setup for both tools:**
-  1. Symlink `scripts/adlc-bot-token` once into `~/.local/bin/adlc-bot-token` and verify `~/.local/bin` is in `PATH` for both Claude Code and Antigravity shells.
+  1. Install the helper once (Step 1b) and verify `~/.local/bin` is in `PATH` for both Claude Code and Antigravity shells.
   2. Keep the 5 `<role>.json` + `<role>.pem` files once in `~/.config/adlc-bots/` (`chmod 700` dir, `chmod 600` files); both tools share the `~/.cache/adlc-bots/` token cache automatically.
   3. **Claude Code:** ensure your `~/.claude/settings.json` allows executing `adlc-bot-token` (or prompts once to allow `adlc-bot-token *`).
   4. **Antigravity (`agy`):** standard sandboxed commands cannot reach `~/.config/adlc-bots/` or GitHub's network, so `adlc-bot-token`, `git push`, and `gh` calls run with network/host approval (prefix-allowing `adlc-bot-token` keeps approvals smooth).
