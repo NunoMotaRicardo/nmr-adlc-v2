@@ -1,0 +1,64 @@
+name: Plugin Feedback
+description: Report a gap, bug or improvement in the plugin's skills, agents or templates
+labels: ["plugin-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not paste secrets, tokens, private repo names, owners, URLs or internal issue IDs. Describe the problem generically.
+
+        GitHub forms cannot set a label from a dropdown, so the maintainer applies the matching kind label (`gap`, `bug` or `improvement`) from your **Kind** choice when triaging.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      description: "gap = missing capability or guidance; bug = behaves differently from what it documents; improvement = works but could be better."
+      options:
+        - gap
+        - bug
+        - improvement
+    validations:
+      required: true
+
+  - type: input
+    id: affected
+    attributes:
+      label: Affected skill, agent or template
+      description: Name of the skill, agent or template involved, or `unsure`.
+      placeholder: "e.g. implement, coder, request-feature.yml"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: Version of the plugin you were running (see the plugin manifest or your tool's plugin list).
+      placeholder: "e.g. 0.4.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happened or what is missing, versus what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Anonymised excerpts, steps to reproduce, or agent output showing the problem. Redact anything private.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Optional wording or change you suggest.
+    validations:
+      required: false
