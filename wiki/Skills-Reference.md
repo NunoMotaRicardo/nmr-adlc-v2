@@ -16,7 +16,7 @@ Quick lookup table for all **11 skills** (`skills/`), **5 dedicated agents** (`a
 | **`diagnose`** | Local, reproducible, read-only root-cause analysis | Local / read-only | — | Never modifies code or data; proves causality; live production ops out of scope. |
 | **`pm`** | Main delivery control plane: receives 5 Request types, slices vertical coding sub-issues, chooses parallel fan-out vs. batch, launches delivery immediately (unless gated), runs Acceptance Audits → `Review` / `Sign-Off` | Main thread (or `agents/pm.md`) | `identities.pm` | **Never closes PM Requests** (human-only); `Sign-Off` is non-blocking; never writes app code. |
 | **`implement`** | Autonomous delivery orchestrator: single issue, parallel multi-worktree fan-out (default), or sequential batch (`pm`/user choice); runs `coder` → `tester` (`S`/`M`) → `reviewer` → auto-merge | Main thread orchestrating `agents/` | Delegates per agent | Respects `CODEOWNERS`, CI checks, escalation labels, and 3-round review cap. |
-| **`improve`** | Self-improvement loop: collects `Suggested .sdlc/ updates` / `Suggested plugin improvements` from agent reports, files local items as `self-improvement` issues and anonymised plugin items as `plugin-feedback` issues in the plugin repo | Main thread → `agents/improver.md` | `identities.improver` (falls back to `pm`) | Never commits or edits plugin files; `self_improvement.mode: ask` shows plugin drafts first. |
+| **`improve`** | Self-improvement loop: collects `Suggested .sdlc/ updates` / `Suggested plugin improvements` from agent reports, files local items as `self-improvement` issues and anonymised plugin items as `plugin-feedback` issues in the plugin repo | Main thread → `agents/improver.md` | `identities.improver` (falls back to `pm`) | Never commits or edits plugin files; `self_improvement.mode: ask` shows plugin drafts first. See [Plugin Feedback Loop](#plugin-feedback-loop). |
 | **`security`** | On-demand read-only OWASP-baseline SAST (`full` / `changes` / `branch`), severity-ranked report saved under `security.report_dir` | Main thread | — | Never a gate; defers to the repo's CI SAST; fixes go through `pm` → `implement`. |
 | **`pr-review`** | Standalone entrypoint invoking `agents/reviewer.md` on any PR or branch | Main thread → `agents/reviewer.md` | `identities.reviewer` | Read-only if no PR exists; `auto_merge` defaults to off when invoked manually. |
 
@@ -58,5 +58,25 @@ Details: `docs/sdlc-contract.md`.
 | Check what needs your attention (`Review` & `Sign-Off`) | *"What needs my attention?"* / `/pm verify #18` | `pm` (`verify.md`) |
 | Run autonomous delivery on coding sub-issues | `/implement 42` or `/implement 42, 43, 44` | `implement` (single / `parallel.md` / `batch.md`) |
 | Scan for security issues | `/security branch` | `security` |
-| Feed lessons back into `.sdlc/` or the plugin | `/improve` | `improve` |
+| Feed lessons back into `.sdlc/` or the plugin | `/improve` or `/improve "<text>"` | `improve` |
 | Run an ad-hoc two-axis review on a PR/branch | `/pr-review 88` or `/pr-review main` | `pr-review` (`agents/reviewer.md`) |
+
+
+---
+
+## Plugin Feedback Loop
+
+### Reporting a gap, bug or improvement
+Open the public **Plugin Feedback** issue form in the plugin repo. Pick a **Kind** (`gap` = missing capability or guidance, `bug` = behaves differently from what it documents, `improvement` = works but could be better), name the affected skill, agent or template (or `unsure`), and give the plugin version. GitHub forms cannot set a label from a dropdown, so the maintainer applies the matching kind label at triage. The issue is public: describe the problem generically and never paste secrets, private repo names, URLs or internal issue IDs.
+
+### How skills capture gaps
+Every skill ends with a one-line friction check that points to `skills/improve/capture.md`. If a plugin instruction was ambiguous, contradictory or forced an improvised step, the agent appends a generic, anonymised line to the `Suggested plugin improvements:` list in its report; silence is the normal outcome. Agents never file issues themselves. After a Request's Acceptance Audit (or on `/improve`), the `improve` skill collects these lists, classifies them (local vs. plugin), de-duplicates against existing issues and files them. `/improve "<text>"` runs the same path for a manual lesson.
+
+### Modes, cap and privacy
+- **`self_improvement.mode`:** `ask` (default) shows each plugin draft and duplicate comment before filing; `auto` (opt-in) files plugin drafts after a clean scan with no confirmation; `off` reports suggestions in text only. Plugin issues go to a **public** repo.
+- **`self_improvement.max_issues_per_session`** (default `3`): cap on new issues filed per run, local and plugin combined. Duplicate comments, aborted drafts and printed drafts do not use a slot; drafts over the cap are printed, not filed.
+- **Privacy scan:** plugin-bound drafts get the full scan (repo identifiers, paths, URLs, hostnames, branch and project names, issue/PR IDs, emails, token-like strings). Local `self-improvement` drafts, filed in your own repo, are scanned for secrets only (tokens and emails). The scan is a floor, not a guarantee, which is why `auto` is opt-in. Drafts the improver could not fully anonymise are marked `needs-scan` and are never auto-filed.
+- **Fallback:** if `gh` is unauthenticated or filing fails, the scanned draft is printed for you to file by hand; no prefilled URLs are ever produced.
+
+### The `accepted` gate
+Public issues from authors other than the owner or role bots are only acted on once a maintainer applies the `accepted` label; see [Public Issues & the `accepted` Label](Planning-and-PM#public-issues--the-accepted-label).

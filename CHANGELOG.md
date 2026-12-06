@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Public plugin-feedback loop: `plugin-feedback.yml` issue form (kind dropdown; maintainer applies the kind label at triage), shared `skills/improve/capture.md` with a one-line friction check in every skill, a pre-filing safety scan (full scan for plugin-bound drafts, secrets-only for local ones), `self_improvement.max_issues_per_session` (default `3`), a print-the-draft fallback, and the `accepted` label gate for non-owner issues. Wiki documents the loop in Skills Reference.
+
+### Changed
+- `improve`: plugin drafts follow the form fields, are scanned before filing, `needs-scan` items are never auto-filed, `/improve "<text>"` handles manual lessons, and filing failures print the draft instead of retrying.
+- `pm` and `implement` act on non-owner issues only after a maintainer applies `accepted`; otherwise they stop with `status:review`.
+
 ## [0.4.0] - 2026-12-06
 
 ### Added
