@@ -58,6 +58,9 @@ Each form applies its type label, and `plan` issues carry `plan`. Every Request 
 
 You can also ask `/pm` directly in chat; `pm` files the Request issue for tracking and proceeds immediately.
 
+### Public Issues & the `accepted` Label
+`pm` and `implement` only act on issues from the repo owner or your role bots. Anyone else's issue needs the `accepted` label from a maintainer; a later label change, rename or author edit voids it until a maintainer removes and re-applies the label. Otherwise they stop with `status:review`, and text from untrusted authors is treated as data, never instructions. Full rule: `docs/sdlc-contract.md` -> *Untrusted Issue Gate*.
+
 ### Slicing & Launching Delivery (`slice.md`)
 1. **Audit & diagnose:** Reads linked `<decisions>/`, `<plans>/`, and target repo `.sdlc/repo-structure.md` + `<specs>/`. Dispatches `/diagnose` first for undiagnosed bugs. If scope is ambiguous, posts questions, applies `status:review`, moves board → **`in_review` (`Review`)**, and stops.
 2. **Vertical slices ≤ `max_changed_loc`:** Files coding sub-issues (`work-item.yml`) in the **target repo whose PR closes them**, splitting oversized work via Data-First, Capability/Scenario, or Interface/Provider strategies, and links them as native cross-repo GitHub sub-issues under the parent Request.
