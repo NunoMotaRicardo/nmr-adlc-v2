@@ -150,6 +150,7 @@ self_improvement:
   plugin_repo: "NunoMotaRicardo/nmr-adlc-v2"
   local_label: "self-improvement"
   plugin_label: "plugin-feedback"
+  max_issues_per_session: 3       # cap on issues filed per improve run (local + plugin); extras are printed, not filed
 
 prototype:
   # Throwaway code worktree that never merges. Visual/HTML snapshots may be saved to <plans>/active/<plan>/artifacts/.
