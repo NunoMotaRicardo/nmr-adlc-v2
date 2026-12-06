@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Type labels and board views: `plan`, `feature`, `bug`, `improvement`, `platform`, `security`, `operational` on Requests and `task` on implementation sub-issues, with a recommended filtered view per label (documented in `docs/sdlc-contract.md` and the wiki). `setup` creates the labels idempotently.
+
+### Changed
+- The single `request.yml` form is split into `request-feature.yml`, `request-improvement.yml`, `request-security.yml`, `request-platform.yml` and `request-operational.yml` so the type label is applied automatically. Re-run `setup` to refresh `.github/ISSUE_TEMPLATE/` in existing repos.
+- `work-item.yml` now labels `task` (was `enhancement`); `operational.yml` adds `task`. `parent.yml` labels are now `epic`, `feature-group`, `task-group`. `pm` labels every sliced sub-issue `task` and every directly filed Request with its type label.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

@@ -1,6 +1,6 @@
 name: Work Item
 description: A buildable vertical slice (feature, chore, refactor, or docs/config change)
-labels: ["enhancement"]
+labels: ["task"]
 body:
   - type: dropdown
     id: kind

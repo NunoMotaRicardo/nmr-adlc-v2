@@ -49,7 +49,7 @@ Every long-term initiative has **two synchronized surfaces**:
 | `diagnose` | Dispatch `diagnose` skill | Defect or data drift whose mechanism is unknown |
 | `decide` | You and the user | Two understood options; ready to pick |
 | `record-decision` | Write unified Decision Record (`<decisions>/`) + optional functional doc | A lasting business or architectural choice was settled |
-| `file-request` | Open a structured PM Request (`request.yml` or `bug.yml`) | Ready for `/pm` to slice and deliver |
+| `file-request` | Open a structured PM Request (`request-<type>.yml` or `bug.yml`) | Ready for `/pm` to slice and deliver |
 | `None` | — | Completed (handed off to `pm` or withdrawn) |
 
 ## Session Loop
@@ -67,7 +67,7 @@ Every long-term initiative has **two synchronized surfaces**:
    - **Evergreen Functional Doc (`<user_docs>/product/<topic>.md`):** Optional — only when adding/changing a major human-facing concept; write in **present tense** and link to code-repo `<specs>/` rather than duplicating rules. Never create `architecture/code/` per-module `Current State` essays and never manually edit `_Sidebar.md` when `wiki_sync.auto_sidebar: true`.
 6. **Hand off to `pm` (`file-request`):**
    - Confirm the scope with the user once before filing outward Requests (especially when opening multiple Requests from a plan).
-   - File a structured Request issue (`request.yml` for `feature` / `improvement` / `security` / `platform`, or `bug.yml` for `bug`) in the `project` (or `standalone`) repo, linking the plan item and any Decision Records under **Plan, Decision & Spec Refs**, and update the `plan` issue's `Spawned Decisions & PM Requests` list.
+   - File a structured Request issue (`request-<type>.yml` for `feature` / `improvement` / `security` / `platform` / `operational`, or `bug.yml` for `bug`; the form applies the type label) in the `project` (or `standalone`) repo, linking the plan item and any Decision Records under **Plan, Decision & Spec Refs**, and update the `plan` issue's `Spawned Decisions & PM Requests` list.
 7. **Retire completed plans:** When every item's `Next step` is `None`, mark `Status: complete` in `0-plan_map.md`, `git mv <plans>/active/<NN>-<slug> <plans>/archive/<NN>-<slug>`, and close the GitHub `plan` issue (noting the archive path).
 
 ## Rules

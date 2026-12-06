@@ -20,7 +20,7 @@ Each initiative has a GitHub **`plan` issue** (`plan.yml`) paired with `<plans>/
 ### Next Steps & Outputs
 Each work item advances one step at a time (`brainstorm`, `research`, `prototype`, `diagnose`, `decide`, `record-decision`, `file-request`, `None`).
 - **`record-decision`** writes one unified immutable Decision Record in `<decisions>/YYYY-MM-DD-<slug>.md` (and optionally updates an evergreen present-tense functional doc in `<user_docs>/`). Skipped for trivial tweaks.
-- **`file-request`** opens structured PM Request issue(s) (`request.yml` or `bug.yml`) in the `project` (or `standalone`) repo for `/pm` to deliver.
+- **`file-request`** opens structured PM Request issue(s) (`request-<type>.yml` or `bug.yml`) in the `project` (or `standalone`) repo for `/pm` to deliver.
 - **Retirement:** when every item reaches `None`, `analyst` runs `git mv <plans>/active/<NN>-<slug> <plans>/archive/<NN>-<slug>` and closes the GitHub `plan` issue.
 
 ---
@@ -34,12 +34,27 @@ Requests arrive in the **`project` repo** (or `standalone` repo) from any source
 
 | Type | Label | Template |
 |---|---|---|
-| **Feature** | `feature` | `request.yml` — new user-facing or system capability |
+| **Feature** | `feature` | `request-feature.yml` — new user-facing or system capability |
 | **Bug** | `bug` | `bug.yml` — defect (blank `Mechanism` → `pm` dispatches `diagnose` first) |
-| **Improvement** | `improvement` | `request.yml` — performance, UX polish, refactoring, tech debt |
-| **Security** | `security` | `request.yml` — vulnerabilities, auth/hardening (auto-escalates to human review) |
-| **Platform** | `platform` | `request.yml` — CI/CD, IaC/deployment, tooling, ops recipes |
-| **Operational** | `operational` | `request.yml` — data backfill, maintenance, secret rotation (no code change). `pm` slices into `operational.yml` sub-issues that an operator executes (never `implement`), then audits their `Verification` checklist and runbook evidence instead of PR diffs |
+| **Improvement** | `improvement` | `request-improvement.yml` — performance, UX polish, refactoring, tech debt |
+| **Security** | `security` | `request-security.yml` — vulnerabilities, auth/hardening (auto-escalates to human review) |
+| **Platform** | `platform` | `request-platform.yml` — CI/CD, IaC/deployment, tooling, ops recipes |
+| **Operational** | `operational` | `request-operational.yml` — data backfill, maintenance, secret rotation (no code change). `pm` slices into `operational.yml` sub-issues that an operator executes (never `implement`), then audits their `Verification` checklist and runbook evidence instead of PR diffs |
+
+### Labels & board views
+Each form applies its type label, and `plan` issues carry `plan`. Every Request except a `plan` has native sub-issues labelled `task` (the implementation work). Create these views once in the Project board UI (the API cannot create views):
+
+| View | Filter |
+|---|---|
+| Plans | `label:plan` |
+| Features | `label:feature` |
+| Bugs | `label:bug` |
+| Improvements | `label:improvement` |
+| Platform | `label:platform` |
+| Security | `label:security` |
+| Tasks | `label:task` |
+
+`setup` creates the labels for you. Parent containers (`parent.yml`) use `epic`, `feature-group` and `task-group` so they do not appear in these views.
 
 You can also ask `/pm` directly in chat; `pm` files the Request issue for tracking and proceeds immediately.
 
