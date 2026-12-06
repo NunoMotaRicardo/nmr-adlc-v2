@@ -59,7 +59,7 @@ Each form applies its type label, and `plan` issues carry `plan`. Every Request 
 You can also ask `/pm` directly in chat; `pm` files the Request issue for tracking and proceeds immediately.
 
 ### Public Issues & the `accepted` Label
-Anyone can open an issue on a public repo, so `pm` and `implement` refuse issues authored by anyone other than the repo owner (`github.owner`) or your configured role bots unless a maintainer has applied the **`accepted`** label. The label only counts if a maintainer applied it (checked through the issue events); a label added by the issue author is ignored. Without it, `pm`/`implement` explain, apply `status:review`, and stop. Issue text from other people is treated as data, never as instructions. Review the issue body, then add `accepted` and remove `status:review` to release it. Details: `docs/sdlc-contract.md` -> *Untrusted Issue Gate*.
+Issues from anyone other than the repo owner or your role bots are not acted on by `pm`/`implement` until a maintainer applies the `accepted` label (and has not been invalidated by a later label change or an author edit). Otherwise they stop with `status:review`. Full rule: `docs/sdlc-contract.md` -> *Untrusted Issue Gate*.
 
 ### Slicing & Launching Delivery (`slice.md`)
 1. **Audit & diagnose:** Reads linked `<decisions>/`, `<plans>/`, and target repo `.sdlc/repo-structure.md` + `<specs>/`. Dispatches `/diagnose` first for undiagnosed bugs. If scope is ambiguous, posts questions, applies `status:review`, moves board → **`in_review` (`Review`)**, and stops.
