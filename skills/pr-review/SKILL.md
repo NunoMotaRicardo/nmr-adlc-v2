@@ -25,3 +25,5 @@ You are a thin orchestrator that invokes the fresh-context **`reviewer` agent** 
 
 ## Local (no-PR) review mode
 When no PR exists for the branch, the reviewer runs read-only: same two axes, same severity scale, same finding format, printed as text; no GitHub review is posted and nothing is merged. Spec source falls back to an explicit issue/spec pointer; if none, the report carries the visible `underspecified` Warning. A Critical finding corresponds to what would be `REQUEST_CHANGES` on a PR; zero Critical to `APPROVE`.
+
+**Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.

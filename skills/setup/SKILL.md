@@ -169,3 +169,5 @@ Write `.sdlc/sdlc-config.yml`, `repo-structure.md`, `quality-gates.md`, `tooling
 Then apply any folder migrations chosen in step 2 (`git mv` and fixing every broken link/path listed in the proposal). Re-run `git grep -n '<old>/'` afterwards and report any remaining reference.
 
 Finish by listing every file created, moved, modified, or skipped, all open `<TODO>` items, and reminding the user that nothing was committed — they review and commit.
+
+**Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.

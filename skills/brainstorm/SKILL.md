@@ -35,3 +35,5 @@ A finding is its own work item when **it can be handed to someone carrying no co
 ## Completion
 
 Stop when every decision branch is confirmed and you can state either one coherent Request ready for `/pm` or a set of independently actionable work items for `/analyst`, each with its next step and any deliberately open questions.
+
+**Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.

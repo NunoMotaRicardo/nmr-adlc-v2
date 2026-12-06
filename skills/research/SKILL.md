@@ -35,3 +35,5 @@ Return per question:
 - **The evidence** — URL, file path and line, version, or quoted command output for every claim.
 - **Impact** — how the answer changes the work item's shape, scope, or next step.
 - **What stayed open** — unresolved questions and what would settle them.
+
+**Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.

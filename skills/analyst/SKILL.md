@@ -74,3 +74,4 @@ Every long-term initiative has **two synchronized surfaces**:
 - `analyst` is **optional** — if the user brings a clear, small feature or straightforward bug, recommend going straight to `/pm` instead of opening a plan.
 - Never write application code or repo-local coding sub-issues; hand off Requests to `/pm`.
 - Dates are always absolute (`YYYY-MM-DD`). Use `owner/repo#N` for cross-repo references.
+- **Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.

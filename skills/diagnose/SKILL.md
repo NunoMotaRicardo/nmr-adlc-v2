@@ -35,3 +35,5 @@ Read `.sdlc/sdlc-config.yml` for `folders.specs` and `.sdlc/repo-structure.md` f
    - **Fix sketch** — minimal code change + regression test to pin it (plus whether an operational backfill is also needed for already-corrupted rows).
    - **What stayed unexplained** — any gap the evidence did not cover.
    - **Suggested .sdlc/ updates** / **Suggested plugin improvements** — `none` or one-line items for the `improve` skill.
+
+**Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.

@@ -45,3 +45,5 @@ If genuinely ambiguous and the user isn't reachable, default by code location (s
 
 ## When Done
 Capture the **question**, the **answer/verdict**, and any saved `artifacts/` paths, and hand them to `/analyst` (or leave in `NOTES.md` on the branch if unattended) so the verdict and any settled Decision Record are recorded before the worktree is removed.
+
+**Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.
