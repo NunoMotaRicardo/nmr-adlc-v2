@@ -89,3 +89,4 @@ Once the PR is merged:
 - Never merge without `APPROVE` from a distinct `identities.reviewer` (when `auto_merge.enabled: true`).
 - Never force-push or rebase an already-opened PR branch.
 - Use `owner/repo#N` for every cross-repo reference.
+- **Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.

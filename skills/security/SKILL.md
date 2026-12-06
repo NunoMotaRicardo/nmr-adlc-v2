@@ -75,3 +75,4 @@ Report the saved path and severity counts. Fixes are **not** made here: for each
 - Read-only apart from the report file; never run exploit code or hit live systems.
 - Never read secrets from files beyond detecting their presence; never print a secret's value in the report.
 - Every report ends with `<sub>` `` `role: security` · `tool: <tool>` · `model: <model>` `` `</sub>`.
+- **Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `../improve/capture.md`; otherwise add nothing.
