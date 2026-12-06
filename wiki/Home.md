@@ -72,4 +72,4 @@ flowchart LR
 ### Reference
 | Page | What you'll learn |
 |---|---|
-| **[Skills Reference](Skills-Reference)** | Quick lookup table for all 11 skills, 5 agents, 6 bot identities, and common prompts. |
+| **[Skills Reference](Skills-Reference)** | Quick lookup table for all 11 skills, 5 agents, 6 bot identities, and common prompts, plus how to [report plugin feedback](Skills-Reference#plugin-feedback-loop). |
