@@ -1,0 +1,174 @@
+# .sdlc/sdlc-config.yml — per-repo declarative contract
+# Lives at the root of every repo (`git rev-parse --show-toplevel`; in a worktree, that is the worktree).
+# Skills, agents, CI, and GitHub Apps read repo-specific values from here — never hardcode them.
+#
+# Legend:  [REQUIRED] consumers stop without it
+#          [OPTIONAL] safe to omit; noted default applies
+#
+# Full reference: docs/sdlc-contract.md in the plugin.
+
+# ==============================================================================
+# STRUCTURE CORE (workflow-independent)
+# ==============================================================================
+
+# [REQUIRED] Repository role:
+#   standalone — single repo holding plans, decisions, specs, user docs, and code
+#   project    — umbrella/management repo (no app code); carries .sdlc/repos.yml
+#   target     — managed repo (code, operations, infra/IaC, docs); carries project_repo below
+role: standalone
+
+# [REQUIRED] Branch worktrees cut from and PRs target.
+# Check: git symbolic-ref --short refs/remotes/origin/HEAD
+default_branch: main
+
+github:
+  # [REQUIRED] Used by every `gh` / GitHub API call and cross-repo URL.
+  owner: "NunoMotaRicardo"      # GitHub user or organization
+  repository: "nmr-adlc-v2"
+  slug: "NunoMotaRicardo/nmr-adlc-v2"
+
+  # [OPTIONAL] GitHub Project (v2) board. Omit this block to skip board moves silently.
+  # Find IDs:      gh project field-list <number> --owner <owner> --format json
+  # Token scopes:  gh auth refresh -s read:project -s write:project
+  # A shared board across multiple repos is fine: copy this block into each repo's file.
+  # project:
+  #   number: 1
+  #   id: "<PVT_...>"
+  #   status_field_id: "<PVTSSF_...>"
+  #   statuses:
+  #     backlog: "<option-id>"
+  #     ready: "<option-id>"
+  #     in_progress: "<option-id>"
+  #     in_review: "<option-id>"     # Coding sub-issue: PR in review | PM Request: Review (blocking)
+  #     sign_off: "<option-id>"      # PM Request only: PM-approved, non-blocking, awaiting human close
+  #     done: "<option-id>"
+
+# [REQUIRED when role: target; omit for project and standalone]
+# Points back to the owning `project` repo where plans, decisions, and PM Requests live.
+# project_repo:
+#   slug: "<owner>/<project-repo>"
+#   path: "../<project-repo>"   # sibling checkout relative to this repo root
+
+# [REQUIRED] Documentation folders relative to repo root (no trailing slash), or `null` if absent.
+# Defaults by role:
+#   standalone:  plans: "plans"   decisions: "docs/decisions"  specs: "specs"  user_docs: "wiki"
+#   project:     plans: "plans"   decisions: "wiki/decisions"  specs: null     user_docs: "wiki"
+#   target code: plans: null      decisions: null              specs: "specs"  user_docs: null
+#   target ops:  plans: null      decisions: null              specs: null     user_docs: null
+folders:
+  plans: "plans"                # Hot/Cold plans (active/ + archive/ + artifacts/), outside user_docs
+  decisions: "docs/decisions"   # Unified immutable Decision Records (YYYY-MM-DD-<slug>.md)
+  specs: null                   # (plugin repo: skills and docs/sdlc-contract.md are the spec) Modular current-state invariants & contracts (1 file/domain, ≤150 lines)
+  user_docs: "wiki"             # Evergreen human/end-user docs; optionally mirrored to GitHub Wiki
+
+# [OPTIONAL] Mirrors `folders.user_docs` to the GitHub Wiki via .github/workflows/wiki-sync.yml.
+# Source folder is always `folders.user_docs` above (never duplicated here).
+wiki_sync:
+  enabled: true
+  workflow_path: ".github/workflows/wiki-sync.yml"
+  auto_sidebar: false           # wiki/_Sidebar.md is maintained by hand in this repo
+
+# [OPTIONAL] Commands run verbatim from the repo root. Match CI exactly so local and CI agree.
+# Omit any gate the repo doesn't have (or use `quality_gates: {}` for docs-only repos).
+# Dependency installation belongs in .sdlc/tooling.md, not here.
+quality_gates:
+  # Validates manifests, versions and assets; the same command CI runs (.github/workflows/ci.yml).
+  lint: "scripts/check-versions.sh"
+
+# ==============================================================================
+# WORKFLOW & IDENTITY BLOCKS
+# ==============================================================================
+
+# [OPTIONAL] Per-role GitHub App identities so each role appears with its own avatar,
+# least-privilege permissions, and separate PR approval authority (GitHub forbids self-approval).
+# `token_cmd` must print a raw installation token to stdout; NEVER put secrets in this file.
+# Omit any role (or the whole block) to use the default authenticated `gh` / git identity.
+identities:
+  analyst:
+    git_name: "nmr-analyst-bot[bot]"
+    git_email: "365152036+nmr-analyst-bot[bot]@users.noreply.github.com"
+    token_cmd: "adlc-bot-token analyst"
+  pm:
+    git_name: "nmr-pm-bot[bot]"
+    git_email: "365153054+nmr-pm-bot[bot]@users.noreply.github.com"
+    token_cmd: "adlc-bot-token pm"
+  coder:
+    git_name: "nmr-coder-bot[bot]"
+    git_email: "365153775+nmr-coder-bot[bot]@users.noreply.github.com"
+    token_cmd: "adlc-bot-token coder"
+  tester:
+    git_name: "nmr-tester-bot[bot]"
+    git_email: "365154698+nmr-tester-bot[bot]@users.noreply.github.com"
+    token_cmd: "adlc-bot-token tester"
+  reviewer:
+    git_name: "nmr-reviewer-bot[bot]"
+    git_email: "365155047+nmr-reviewer-bot[bot]@users.noreply.github.com"
+    token_cmd: "adlc-bot-token reviewer"
+
+# [OPTIONAL] Map capability tiers (deep / balanced / fast) to concrete models for this host tool.
+# Applied only when the host can choose models; otherwise ignored. Attribution always records the
+# exact model that actually ran. Omit to use the host default.
+# model_hints:
+#   deep: ""
+#   balanced: ""
+#   fast: ""
+
+implement:
+  # Per-issue worktree path and branch name. `{issue}` = issue number, `{slug}` = short kebab-case title.
+  # Relative to repo root; add its parent (e.g. `.worktrees/`) to .gitignore.
+  worktree_path: ".worktrees/issue-{issue}"
+  branch: "issue-{issue}-{slug}"
+  # Feasibility gate ceiling: one vertical slice must fit within this many changed lines (tests included).
+  max_changed_loc: 500
+  # [OPTIONAL] medium | high | never (default never). Slices at or above this Complexity need the
+  # `plan-approved` label before `implement` starts.
+  require_plan_approval: never
+
+# [OPTIONAL] On-demand SAST skill (`security`). Never a gate; reports are read-only findings.
+# security:
+#   report_dir: "docs/security"     # where severity-ranked reports are saved
+
+# [OPTIONAL] Areas: independently-owned slices of this repo (e.g. database, backend, frontend).
+# Each area has `.sdlc/areas/<area>.md` (template: templates/sdlc/area.md). Omit for single-area repos;
+# `.sdlc/repo-structure.md` is then the only structure reference.
+# areas:
+#   # Delivery order. Each inner list is a wave; areas in one wave are independent and run in parallel.
+#   sequence:
+#     - [database]
+#     - [backend]
+#     - [frontend, docs]
+#   # Keyword → area hints for `pm` routing (optional).
+#   routing_hints:
+#     schema: database
+#     endpoint: backend
+#     screen: frontend
+
+# [OPTIONAL] Self-improvement loop (`improve` skill). Suggestions from agent reports become issues:
+# local ones in this repo, plugin ones in the plugin repo.
+self_improvement:
+  mode: ask                       # ask (show plugin issue drafts first) | auto | off
+  plugin_repo: "NunoMotaRicardo/nmr-adlc-v2"
+  local_label: "self-improvement"
+  plugin_label: "plugin-feedback"
+
+prototype:
+  # Throwaway code worktree that never merges. Visual/HTML snapshots may be saved to <plans>/active/<plan>/artifacts/.
+  worktree_path: ".worktrees/prototype-{slug}"
+  branch: "prototype-{slug}"
+
+review:
+  # [OPTIONAL] `lean` (default): types say what, comments say why. No mandatory doc comments on every symbol.
+  # Exempt: runtime interface contracts (MCP tool descriptions, CLI help, schema-exported docs).
+  documentation_standard: lean
+  # [OPTIONAL] External automated PR reviewer logins whose comments are triaged.
+  bots: []                      # e.g. ["Copilot", "coderabbitai[bot]"]
+  # [OPTIONAL] Autonomous merge settings for the `reviewer` agent.
+  # Requires a separate `identities.reviewer` GitHub App so GitHub permits PR approval,
+  # plus branch protection + `.github/CODEOWNERS` for sensitive paths.
+  auto_merge:
+    enabled: false
+    merge_method: squash        # squash | merge | rebase
+    escalate_labels:
+      - security
+      - breaking-change
+      - needs-human-review

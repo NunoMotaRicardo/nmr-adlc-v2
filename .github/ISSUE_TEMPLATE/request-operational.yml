@@ -1,0 +1,58 @@
+name: Operational Request
+description: Data backfill, maintenance or secret rotation with no code change; operator-executed (only you close this issue)
+labels: ["operational"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Goal & Context
+      description: What outcome do you want and why?
+    validations:
+      required: true
+
+  - type: textarea
+    id: refs
+    attributes:
+      label: Plan, Decision & Spec Refs
+      description: Links to any analyst plan item, decision record, or existing spec (optional if coming straight to PM).
+      placeholder: |
+        - `plans/active/<NN>-<slug>/0-plan_map.md`
+        - `wiki/decisions/YYYY-MM-DD-<slug>.md`
+    validations:
+      required: false
+
+  - type: input
+    id: target_repos
+    attributes:
+      label: Target Repo(s)
+      description: Which target repo(s) this touches, or `auto` to let PM decide.
+      value: "auto"
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Request Acceptance Criteria
+      description: End-to-end testable outcomes PM verifies before moving this request to Sign-Off.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: input
+    id: depends_on
+    attributes:
+      label: Depends On
+      description: Request or issue refs (`#N`, `owner/repo#N`) that must reach Sign-Off/Done first, or `none`.
+      value: "none"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: review_gate
+    attributes:
+      label: Slicing Gate
+      options:
+        - label: Pause for my confirmation after slicing before starting the autonomous coding loop
+          required: false

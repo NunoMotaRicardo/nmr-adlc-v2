@@ -1,0 +1,49 @@
+name: Research / Spike
+description: Cross-repo or product primary-source investigation to answer one concrete question
+labels: ["research"]
+body:
+  - type: input
+    id: question
+    attributes:
+      label: Question
+      description: One concrete question stated in a single sentence.
+      placeholder: "What rate limits does provider X enforce on endpoint Y?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Why this answer matters and which plan or decision it unblocks.
+    validations:
+      required: true
+
+  - type: textarea
+    id: refs
+    attributes:
+      label: Plan & Decision Refs
+      description: Related plan item or decision record in this project repo.
+      placeholder: |
+        - `plans/active/<NN>-<slug>/<N>-<item>.md`
+    validations:
+      required: false
+
+  - type: textarea
+    id: primary_sources
+    attributes:
+      label: Primary Sources & Constraints
+      description: Official docs, specifications, or target repos to inspect (avoid secondary blogs).
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Expected Output
+      description: Cited answer, evidence, and impact on the active plan.
+      placeholder: |
+        - [ ] Plain answer backed by primary citations (URL, file:line, version, or command output)
+        - [ ] Recorded in the plan item and sibling items re-checked
+    validations:
+      required: true

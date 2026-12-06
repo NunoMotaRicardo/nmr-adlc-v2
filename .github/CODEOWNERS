@@ -1,0 +1,15 @@
+# Sensitive paths requiring explicit human owner approval on every PR.
+# Pair with GitHub Ruleset -> "Require review from Code Owners" so autonomous
+# reviewer auto-merge is blocked by GitHub itself whenever these paths change.
+# Replace `@NunoMotaRicardo` with your GitHub username or team.
+
+/.github/             @NunoMotaRicardo
+/.sdlc/               @NunoMotaRicardo
+/CLAUDE.md            @NunoMotaRicardo
+/AGENTS.md            @NunoMotaRicardo
+# Skills, agents and templates are executable instructions for other people's agents.
+/skills/              @NunoMotaRicardo
+/agents/              @NunoMotaRicardo
+/templates/           @NunoMotaRicardo
+/scripts/             @NunoMotaRicardo
+/docs/sdlc-contract.md @NunoMotaRicardo
