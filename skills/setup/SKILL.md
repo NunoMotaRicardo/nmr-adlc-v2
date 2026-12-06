@@ -135,13 +135,22 @@ If step 3 revealed 2+ independently-owned slices (e.g. `backend/`, `frontend/`, 
 
 ### 7. GitHub Issue Forms, PR template & `CODEOWNERS` (`.github/`)
 Ask whether to install the canonical GitHub templates from `<this skill's directory>/../../templates/github/`, honouring the no-overwrite rule:
-- **`role: project`:** copy `templates/github/ISSUE_TEMPLATE/project/*` (`request.yml`, `bug.yml`, `plan.yml`, `idea.yml`, `research.yml`, `config.yml`) into `.github/ISSUE_TEMPLATE/`. Populate `config.yml`'s `contact_links` automatically with one entry per `role: target` repo from `.sdlc/repos.yml`.
+- **`role: project`:** copy `templates/github/ISSUE_TEMPLATE/project/*` (`request-feature.yml`, `request-improvement.yml`, `request-security.yml`, `request-platform.yml`, `request-operational.yml`, `bug.yml`, `plan.yml`, `idea.yml`, `research.yml`, `config.yml`) into `.github/ISSUE_TEMPLATE/`. Populate `config.yml`'s `contact_links` automatically with one entry per `role: target` repo from `.sdlc/repos.yml`.
 - **`role: target`:** the install set depends on the repo's `kind` (from `project`'s `repos.yml`, else ask): 
   - `kind: code` → `work-item.yml`, `bug.yml`, `research.yml`, `parent.yml`, `config.yml` (`operational.yml` optional).
   - `kind: operations | infra` → `operational.yml` (recommended, primary), `work-item.yml` (for runbook/IaC changes), `research.yml`, `parent.yml`, `config.yml`; skip `bug.yml` unless the repo has runnable tests.
   - `kind: docs` → `work-item.yml`, `research.yml`, `config.yml`.
   Then copy `templates/github/pull_request_template.md` and **trim it to the repo**: drop the `specs/` line when `folders.specs` is `null`, the `user_docs` line when `folders.user_docs` is `null`, keep one Quality Gates row per configured `quality_gates.*` command (for `quality_gates: {}`, replace the table with a one-line note on what stands in for gates). Copy `templates/github/CODEOWNERS` (substituting `@<owner>` and confirming sensitive paths). For non-code `work-item.yml`, tell the user that `Size` LOC buckets approximate effort of changed lines (runbooks, YAML, docs) and `Spec & Decision Refs` may be `none` when `folders.specs` is `null`.
-- **`role: standalone`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (with `operational.yml` optional) plus `request.yml`, `plan.yml`, and optional `idea.yml` from `project/` into `.github/ISSUE_TEMPLATE/`, plus `pull_request_template.md` (trimmed as above) and `CODEOWNERS`.
+- **`role: standalone`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (with `operational.yml` optional) plus the `request-*.yml` forms, `plan.yml`, and optional `idea.yml` from `project/` into `.github/ISSUE_TEMPLATE/`, plus `pull_request_template.md` (trimmed as above) and `CODEOWNERS`.
+
+#### Type labels & board views
+After installing forms, create the labels the forms apply, idempotently, with the repo's bot identity (existing labels are updated, never deleted):
+- **`project` / `standalone`:** `plan`, `feature`, `bug`, `improvement`, `platform`, `security`, `operational`, plus `idea`/`research` if those forms are installed.
+- **`target` / `standalone`:** `task` (and `operational` for `kind: operations|infra`).
+```bash
+gh label create <name> --repo <slug> --color <hex> --description "<text>" --force
+```
+If `github.project` is configured, print the **Type Labels & Board Views** table from `docs/sdlc-contract.md` (one view per label, plus Tasks) for the user to create in the board UI; Project views cannot be created through the API.
 
 ### 8. Sync `user_docs` to the GitHub Wiki & scaffold folders (optional)
 Skip wiki sync if `folders.user_docs` is `null`. Otherwise ask whether to mirror `folders.user_docs` to the GitHub Wiki (if an existing wiki-sync workflow is found, propose updating it rather than adding a second one):

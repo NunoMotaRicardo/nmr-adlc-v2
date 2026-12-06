@@ -19,7 +19,7 @@ When an idea is still diffuse, blocked on an external fact, needs hands-on proto
 
 ## `analyst` — Optional Initiative Coordinator
 - Tracks long-term initiatives via a GitHub **`plan` issue** (`plan.yml`) backed by `<plans>/active/<NN>-<slug>/` (Hot/Cold layout: ≤80-line `0-plan_map.md`, append-only `log.md`, per-item files with 5-line `Current Verdict`, cold `artifacts/`).
-- Records settled business/architectural choices in unified immutable **`<decisions>/YYYY-MM-DD-<slug>.md`** (and optional evergreen `<user_docs>/`), then files structured **PM Requests** (`request.yml` or `bug.yml`) for **`pm`**.
+- Records settled business/architectural choices in unified immutable **`<decisions>/YYYY-MM-DD-<slug>.md`** (and optional evergreen `<user_docs>/`), then files structured **PM Requests** (`request-<type>.yml` or `bug.yml`) for **`pm`**.
 - Runs under `identities.analyst` when configured.
 
 ---

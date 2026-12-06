@@ -1,6 +1,6 @@
 name: Operational Task
 description: Production operation, data backfill, service change, or maintenance procedure
-labels: ["operational"]
+labels: ["operational", "task"]
 body:
   - type: textarea
     id: summary

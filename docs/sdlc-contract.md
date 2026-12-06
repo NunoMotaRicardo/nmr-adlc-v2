@@ -272,17 +272,45 @@ Templates live in `templates/github/` and are copied into a repo's `.github/` ac
 
 | Template | `project` | `target` | `standalone` | Label(s) | Purpose |
 |---|:---:|:---:|:---:|---|---|
-| `request.yml` | Yes | — | Yes | per type (`feature`, `improvement`, `security`, `platform`, `operational`) | PM Request form — main human control-plane input |
+| `request-feature.yml`, `request-improvement.yml`, `request-security.yml`, `request-platform.yml`, `request-operational.yml` | Yes | — | Yes | `feature` / `improvement` / `security` / `platform` / `operational` | PM Request forms (one per type, so the label is applied automatically) — main human control-plane input |
 | `bug.yml` | Yes | Yes | Yes | `bug` | Defect with Symptom, Repro, optional Mechanism (blank = needs `diagnose`) |
 | `plan.yml` | Yes | — | Yes | `plan` | `analyst` long-term initiative backed by `<plans>/active/<NN>-<slug>/` |
 | `idea.yml` | Yes | — | Optional | `idea` | Lightweight inbox capture for `analyst` |
 | `research.yml` | Yes | Yes | Yes | `research` | Bounded primary-source investigation for one concrete question |
-| `work-item.yml` | — | Yes | Yes | `enhancement` | Coding sub-issue sliced by `pm` for autonomous delivery |
-| `operational.yml` | — | Recommended for `kind: operations`/`infra`, else optional | Optional | `operational` | Live ops, backfill, or maintenance procedure with safety & rollback checks; executed by an operator, audited by `pm` |
-| `parent.yml` | — | Optional | Optional | `epic` / `feature` / `task` | Repo-local grouping container (never directly buildable) |
+| `work-item.yml` | — | Yes | Yes | `task` | Coding sub-issue sliced by `pm` for autonomous delivery |
+| `operational.yml` | — | Recommended for `kind: operations`/`infra`, else optional | Optional | `operational`, `task` | Live ops, backfill, or maintenance procedure with safety & rollback checks; executed by an operator, audited by `pm` |
+| `parent.yml` | — | Optional | Optional | `epic` / `feature-group` / `task-group` | Repo-local grouping container (never directly buildable) |
 | `config.yml` | Yes *(with `contact_links`)* | Yes | Yes | — | Issue chooser config |
 | `pull_request_template.md` | Optional | Yes | Yes | — | Standard PR summary, `Closes #`, `specs/` + `user_docs` checks, quality gates. `setup` trims the checks and gate rows to what the repo's `folders` and `quality_gates` actually define (`kind`-aware) |
 | `CODEOWNERS` | Optional | Yes | Yes | — | Enforces human approval on sensitive paths (`.github/workflows/`, `CLAUDE.md`, `.sdlc/`, `auth/`, `deploy/`) |
+
+---
+
+## Type Labels & Board Views
+
+Every issue the plugin files carries one **type label**, so a Project v2 board can be sliced into filtered views.
+
+| Label | Applied to | Where |
+|---|---|---|
+| `plan` | Analyst initiative | `project` / `standalone` |
+| `feature`, `bug`, `improvement`, `platform`, `security`, `operational` | PM Requests (one per Request) | `project` / `standalone` |
+| `task` | Implementation sub-issues of a Request (coding or operational), linked as native sub-issues | `target` / `standalone` |
+
+Requests (all types except `plan`) have `task` sub-issues; `plan` issues have none. Container labels in `parent.yml` are `epic`, `feature-group`, `task-group` so they never collide with the labels above.
+
+Recommended board views (GitHub offers no API to create views: create them once in the UI, each with the filter shown):
+
+| View | Filter |
+|---|---|
+| Plans | `label:plan` |
+| Features | `label:feature` |
+| Bugs | `label:bug` |
+| Improvements | `label:improvement` |
+| Platform | `label:platform` |
+| Security | `label:security` |
+| Tasks | `label:task` (show the Parent issue column) |
+
+`setup` creates the labels idempotently (`gh label create --force`) in each repo and prints this table; `pm` applies the type label when it files a Request directly and `task` on every sub-issue it slices.
 
 ---
 

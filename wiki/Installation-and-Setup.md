@@ -45,7 +45,7 @@ Run `/setup` inside each repository. `setup` works interactively (one question a
 4. **Workflow, bot identities & auto-merge:** Confirms worktree/branch templates, `max_changed_loc`, `review.bots`, optional `identities.{analyst,pm,coder,tester,reviewer}`, and optional `review.auto_merge`.
 5. **GitHub Project v2 board (optional):** Maps `Status` options to `backlog`, `ready`, `in_progress`, `in_review`, **`sign_off`**, and `done` (in `target` repos, offers to copy the shared block from `project_repo`).
 6. **Companion `.sdlc/` docs:** Writes `repo-structure.md`, `quality-gates.md`, and `tooling.md`.
-7. **GitHub Templates & `CODEOWNERS` (`.github/`):** Installs role-specific YAML Issue Forms (`request.yml`, `bug.yml`, `plan.yml`, `idea.yml`, `research.yml` + `contact_links` for `project`; `work-item.yml`, `bug.yml`, `research.yml`, optional `operational.yml`, `parent.yml`, `pull_request_template.md`, and `CODEOWNERS` for `target`/`standalone`).
+7. **GitHub Templates & `CODEOWNERS` (`.github/`):** Installs role-specific YAML Issue Forms (`request-feature.yml`, `request-improvement.yml`, `request-security.yml`, `request-platform.yml`, `request-operational.yml`, `bug.yml`, `plan.yml`, `idea.yml`, `research.yml` + `contact_links` for `project`; `work-item.yml`, `bug.yml`, `research.yml`, optional `operational.yml`, `parent.yml`, `pull_request_template.md`, and `CODEOWNERS` for `target`/`standalone`).
 8. **Wiki sync & scaffolding:** Optionally installs `.github/workflows/wiki-sync.yml` (`auto_sidebar: true`) and scaffolds missing folders.
 
 ---

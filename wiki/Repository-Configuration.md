@@ -106,7 +106,7 @@ review:
 
 | Template | `project` | `target` | `standalone` | Purpose |
 |---|:---:|:---:|:---:|---|
-| `request.yml` | Yes | — | Yes | PM Request (`Feature`, `Improvement`, `Security`, `Platform`, `Operational`) |
+| `request-<type>.yml` | Yes | — | Yes | PM Request, one form per type (`feature`, `improvement`, `security`, `platform`, `operational`); applies the type label |
 | `bug.yml` | Yes | Yes | Yes | Defect (blank `Mechanism` signals `diagnose` first) |
 | `plan.yml` | Yes | — | Yes | `analyst` long-term initiative backed by `<plans>/active/` |
 | `idea.yml` | Yes | — | Optional | Quick inbox capture for `analyst` |
