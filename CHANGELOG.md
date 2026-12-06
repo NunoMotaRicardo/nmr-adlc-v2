@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
 ### Added
 - Public plugin-feedback loop: `plugin-feedback.yml` issue form (kind dropdown; maintainer applies the kind label at triage), shared `skills/improve/capture.md` with a one-line friction check in every skill, a pre-filing safety scan (full scan for plugin-bound drafts, secrets-only for local ones), `self_improvement.max_issues_per_session` (default `3`), a print-the-draft fallback, and the `accepted` label gate for non-owner issues. Wiki documents the loop in Skills Reference.
 
@@ -59,7 +61,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.1.0...v0.2.0
