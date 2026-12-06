@@ -273,6 +273,7 @@ Templates live in `templates/github/` and are copied into a repo's `.github/` ac
 | Template | `project` | `target` | `standalone` | Label(s) | Purpose |
 |---|:---:|:---:|:---:|---|---|
 | `request-feature.yml`, `request-improvement.yml`, `request-security.yml`, `request-platform.yml`, `request-operational.yml` | Yes | — | Yes | `feature` / `improvement` / `security` / `platform` / `operational` | PM Request forms (one per type, so the label is applied automatically) — main human control-plane input |
+| `plugin-feedback.yml` | — | — | — | `plugin-feedback` | Public form for feedback on the plugin itself (plugin repo only; copied to `.github/` here, not by role). Reporter picks the kind (`gap` / `bug` / `improvement`); the maintainer applies that label on triage |
 | `bug.yml` | Yes | Yes | Yes | `bug` | Defect with Symptom, Repro, optional Mechanism (blank = needs `diagnose`) |
 | `plan.yml` | Yes | — | Yes | `plan` | `analyst` long-term initiative backed by `<plans>/active/<NN>-<slug>/` |
 | `idea.yml` | Yes | — | Optional | `idea` | Lightweight inbox capture for `analyst` |
