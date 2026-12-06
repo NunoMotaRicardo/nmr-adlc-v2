@@ -151,9 +151,10 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `model_hints.{deep,balanced,fast}` | Optional | Maps capability tiers to concrete model names for the host tool (see [Capability Tiers](#capability-tiers)). Ignored when the host cannot choose models. |
 | `areas.sequence` | Optional | List of waves (each a list of area names); areas in one wave are independent and run in parallel. Each area has `.sdlc/areas/<area>.md` (template `templates/sdlc/area.md`) |
 | `areas.routing_hints` | Optional | Keyword → area map used by `pm` slicing |
-| `self_improvement.mode` | Optional | `ask` (default; show plugin-issue drafts before filing) \| `auto` \| `off` |
+| `self_improvement.mode` | Optional | `ask` (default; show plugin-issue drafts before filing) \| `auto` (opt-in; file after the safety scan, no confirmation) \| `off`. Plugin issues go to a public repo; `setup` asks for the mode and says so |
 | `self_improvement.plugin_repo` | Optional | Repo receiving anonymised plugin feedback (default `NunoMotaRicardo/nmr-adlc-v2`) |
 | `self_improvement.{local_label,plugin_label}` | Optional | Labels (default `self-improvement`, `plugin-feedback`) |
+| `self_improvement.max_issues_per_session` | Optional | Cap on issues filed per `improve` run, local and plugin combined (default `3`); items over the cap are printed as drafts, not filed |
 | `implement.require_plan_approval` | Optional | `medium` \| `high` \| `never` (default `never`): slices at or above this complexity need the `plan-approved` label before `implement` starts |
 | `review.documentation_standard` | Optional | `lean` (default: types say what, comments say why; runtime interface contracts such as MCP tool descriptions are exempt) |
 | `security.report_dir` | Optional | Folder where the `security` skill saves reports (default `docs/security`) |
@@ -244,7 +245,7 @@ Optional `.sdlc/areas/<area>.md` files (template `templates/sdlc/area.md`) refin
 
 Every agent report ends with `Suggested .sdlc/ updates:` and `Suggested plugin improvements:` (`none` or one-line items). After a Request's Acceptance Audit, `pm` invokes the `improve` skill, which delegates to the `improver` agent:
 - **Local** (repo facts → `.sdlc/*.md`, `.sdlc/areas/*.md`, `<specs>/`): filed as `self-improvement` issues in the repo and delivered through `pm` → `implement`; applied via `setup` update mode. Edit in place, never delete facts without human confirmation, mark `<!-- Updated: YYYY-MM-DD — reason -->`, keep hot files small.
-- **Plugin** (gaps in skills/agents/templates/contract): filed in `self_improvement.plugin_repo` as de-duplicated, anonymised `plugin-feedback` issues (no repo names, paths, IDs or secrets). `mode: ask` shows drafts before filing.
+- **Plugin** (gaps in skills/agents/templates/contract): filed in `self_improvement.plugin_repo` (a public repo) as de-duplicated `plugin-feedback` issues whose body follows the `plugin-feedback.yml` form fields (Kind, Affected, Version, Problem, Evidence, Proposed change). Every draft passes a pre-filing safety scan that blocks consuming-repo slugs/owners, absolute paths, URLs, issue IDs and token-like strings (redact, or abort and show the user). `mode: ask` shows drafts before filing; `auto` is opt-in. Filing is capped by `max_issues_per_session`; if `gh` is unauthenticated or filing fails, the draft is printed for the user to file by hand (never a prefilled URL). `/improve "<free text>"` runs the same path for a manual lesson.
 - Only **structural** changes qualify (new module/layer/area, pattern, convention, shared contract, integration, build/CI change, lesson for future work). Nothing is auto-committed, and plugin files are never edited from a consuming repo.
 
 ---

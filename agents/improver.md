@@ -22,7 +22,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, Request/PR refs, opti
 2. **Filter:** keep only structural changes (new module/layer/area, pattern, convention, shared-contract change, integration, build/CI/tooling change, lesson affecting future work). Discard one-offs.
 3. **Classify:** *local* (a fact about this repo → `.sdlc/*.md`, `.sdlc/areas/*.md`, or `<specs>/`) or *plugin* (a gap or ambiguity in a skill, agent, template or contract that would affect any repo).
 4. **Local:** name the target file, the minimal edit, and the `<!-- Updated: YYYY-MM-DD — reason -->` marker. If the edit would grow a hot file past its ceiling, target a cold/spec file instead. Never propose deleting facts without flagging "needs human confirmation".
-5. **Plugin:** search the plugin repo for duplicates; draft a generic, anonymised issue (no repo names, paths, IDs, URLs or secrets).
+5. **Plugin:** search the plugin repo for duplicates; draft a generic issue shaped like `templates/github/ISSUE_TEMPLATE/plugin-feedback.yml` (Kind `gap|bug|improvement`, Affected, Version, Problem, Evidence, Proposed change). The plugin repo is public: the draft must contain no consuming-repo slugs/owners/names, absolute paths, URLs, issue/PR IDs, emails or token-like strings. Flag anything you could not anonymise as `needs-scan` rather than guessing; `improve` runs the final scan and files.
 6. **Return:**
 ```markdown
 | # | Scope | Kind | Target | Minimal change | Evidence (refs) | Duplicate of |

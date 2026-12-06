@@ -97,7 +97,7 @@ Confirm, one at a time, with these defaults:
 - `identities` (optional per-role GitHub Apps for `analyst`, `pm`, `coder`, `tester`, `reviewer`): follow [Bot identities](#bot-identities).
 - `review.auto_merge` (optional; default `enabled: false`, `merge_method: squash`, `escalate_labels: ["security", "breaking-change", "needs-human-review"]`). Note that autonomous merge requires a separate `identities.reviewer` GitHub App (GitHub forbids self-approval) plus branch protection and `.github/CODEOWNERS`.
 - `model_hints` (optional; map capability tiers `deep`/`balanced`/`fast` to this host tool's concrete models, only if the host can choose models; omit otherwise). Explain that attribution still records the exact model that ran.
-- `self_improvement` (optional; default `mode: ask`, `plugin_repo: NunoMotaRicardo/nmr-adlc-v2`). Explain that agent suggestions become issues: local ones here, anonymised plugin ones in the plugin repo. Optional `identities.improver` (falls back to `pm`).
+- `self_improvement` (optional; default `mode: ask`, `plugin_repo: NunoMotaRicardo/nmr-adlc-v2`, `max_issues_per_session: 3`). Explain that agent suggestions become issues: local ones here, plugin ones in the plugin repo, which is **public**. Ask the mode: `ask` (default; you review each plugin draft before it is filed), `auto` (opt-in; filed after an automatic safety scan, no review) or `off` (suggestions shown in text only). Optional `identities.improver` (falls back to `pm`).
 - `implement.require_plan_approval` (`medium` | `high` | `never`; default `never`) — Medium+ slices need the `plan-approved` label before `implement` starts.
 - `review.documentation_standard` (`lean` default).
 - Offer to add `.worktrees/` to `.gitignore`.
