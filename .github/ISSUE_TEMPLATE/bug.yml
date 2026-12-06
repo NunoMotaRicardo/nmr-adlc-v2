@@ -1,0 +1,56 @@
+name: Bug Request
+description: Report a defect to PM (leave Mechanism blank if undiagnosed — PM will dispatch diagnose first)
+labels: ["bug"]
+body:
+  - type: input
+    id: target_repos
+    attributes:
+      label: Target Repo(s)
+      description: Which target repo(s) exhibit the defect, or `unsure`.
+      placeholder: "e.g. backend, frontend, or unsure"
+    validations:
+      required: true
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: Symptom
+      description: Observed vs. expected behavior, with concrete values.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Command, failing test, query, or steps to reproduce locally.
+    validations:
+      required: true
+
+  - type: textarea
+    id: mechanism
+    attributes:
+      label: Mechanism & Blast Radius
+      description: Optional — leave blank if undiagnosed (PM will run `diagnose` before slicing coding issues).
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Request Acceptance Criteria
+      description: End-to-end verification required for PM Sign-Off (including any backfill/ops follow-up).
+      placeholder: |
+        - [ ] Root cause fixed with regression test
+        - [ ] ...
+    validations:
+      required: false
+
+  - type: input
+    id: depends_on
+    attributes:
+      label: Depends On
+      description: Request or issue refs (`#N`, `owner/repo#N`) that must reach Sign-Off/Done first, or `none`.
+      value: "none"
+    validations:
+      required: true
