@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - `setup` creates the `accepted` label (all roles; only a maintainer applies it) and, when `plugin-feedback.yml` is installed, the `plugin-feedback`, `gap`, `bug` and `improvement` labels.
 
 ### Changed
+- `improve` scan: normalises first (NFKC, zero-width stripping, collapsed fragments, percent/base64 decoding, case-insensitive), treats non-ASCII look-alikes in plugin-bound drafts as hits, adds `xoxe-`, lowercase `bearer`, `Authorization:` headers, shorter known-prefix minimums, truncated and glued tokens, requires git context for 32-40 hex strings, and reports removals (class and position, never the value) in `ask` mode; tightens the base64 and Bearer rules.
 - Untrusted Issue Gate: a `null` `lastEditedAt` means never edited (passes), while an error or unreadable response is undeterminable and fails closed.
 - Untrusted Issue Gate: ancestors are read with the parent-link command, and only the "No parent issue found" 404 means no parent; any other error fails closed.
 - Untrusted Issue Gate: ancestors in another repo meet the same trust bar (owner and role bots, otherwise `accepted` by that repo's maintainer).
