@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
 ### Added
 - Agent CI: `ci.provider: github | agent` in `sdlc-config.yml` (default `github`, unchanged behaviour). With `agent`, the new `ci` agent (`agents/ci.md`) and `ci` skill (`/ci <PR>`) run `ci.setup` and `ci.steps` (`gate:` or `run:`, default all `quality_gates`) in a throwaway Docker/Podman container (mapped to the host user, `--cap-drop ALL`, no engine socket, steps offline unless `network: on`, per-command timeout) on a fresh clone of the PR head SHA, and post a commit status (`ci.status_context`, default `adlc/ci`) plus a results comment under optional `identities.ci` (falls back to `tester`). `ci.*` and `quality_gates.*` are read from the default branch only. `implement` runs `ci` before `reviewer` and after every push; `reviewer` treats a missing or pending agent status as `CI_MISSING` and accepts only `success` created by the CI identity on the current head; `setup` asks for the provider, image, setup command and steps and offers to make the status a required check. Untrusted PRs run only after the user confirms the SHA.
 - `ci-setup` skill and `scripts/adlc-ci-engine` helper. The skill walks the machine and repo through agent CI and is safe to re-run: engine, runtime proof, image (pull and pin, or `ci/Dockerfile` build plus tool probe), `ci` block, a dry run, bot permissions, landing the config, and the required `adlc/ci` check. It does each non-root step after asking and gives the user the exact command for sudo or admin steps. The helper's subcommands are `check`, `verify` (a throwaway container with agent CI's exact flags: ownership and offline checks), `flags` (used by the `ci` agent) and `install` (rootless Podman plus subordinate ID ranges; terminal-only, prints each sudo command and asks first). It runs from the plugin, never from `.sdlc/`. `scripts/test-adlc-ci-engine.sh` (run by `check-versions.sh`) covers each engine mode with stubs. `setup`'s CI provider step hands off to `ci-setup`. A `ci` local-ref run with `config: working-tree` (the `ci-setup` dry run only) reads the working-tree config and posts nothing.
@@ -102,7 +104,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.4.0...v0.5.0
