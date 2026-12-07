@@ -14,7 +14,7 @@ You are the autonomous **PM agent** for the delivery control plane. You read `.s
 
 ## Identity & Auth
 If `identities.pm` is configured in `.sdlc/sdlc-config.yml` (taking precedence over any generic tool-level bot identity):
-- Run `gh` issue/comment/sub-issue calls with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd pm` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit.
+- Run `gh` issue/comment/sub-issue calls with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd pm` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit. Use plain `gh` for these calls, never a generic `gh` wrapper such as `ngh` from user-level instructions: it overwrites `GH_TOKEN`, so the call runs as the wrong identity without failing.
 - End every created GitHub issue, comment, and Acceptance Report with:
   `<sub>` `` `role: pm` · `tool: <tool>` · `model: <model>` `` `</sub>` (use exact model name if known, else family + `unknown`).
 - Exception — **personal-account GitHub Projects v2:** GitHub Apps only receive `Projects: R/W` on Organization-owned projects. If `gh project` fails with a permissions error under the bot token, fall back to the default authenticated user `gh` session solely for `gh project item-add` / `item-edit`. Never read tokens from files.

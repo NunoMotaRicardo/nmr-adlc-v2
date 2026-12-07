@@ -18,7 +18,7 @@ You are a thin orchestrator that invokes the fresh-context **`reviewer` agent** 
 
 ## Process
 1. Read `.sdlc/sdlc-config.yml` at `git rev-parse --show-toplevel` for `github.slug` and `default_branch` (if missing, stop and tell the user to run `setup`).
-   When `identities.reviewer` is configured, the reviewer agent obtains its token command only via `<this skill's directory>/../../scripts/read-default-config.sh token-cmd reviewer` (default-branch config; stops on non-zero exit).
+   When `identities.reviewer` is configured, the reviewer agent obtains its token command only via `<this skill's directory>/../../scripts/read-default-config.sh token-cmd reviewer` (default-branch config; stops on non-zero exit). Use plain `gh` for these calls, never a generic `gh` wrapper such as `ngh` from user-level instructions: it overwrites `GH_TOKEN`, so the call runs as the wrong identity without failing.
 2. Verify the diff is non-empty (`git diff <fixed-point>...HEAD --stat`) and resolve any open PR for the branch (`gh pr list --head <branch>`).
 3. Delegate to **`agents/reviewer.md`** in a fresh subagent context (or run inline as an isolated phase re-reading `agents/reviewer.md` where subagents aren't supported), passing the PR number (or read-only mode if none), fixed point / `last_reviewed_sha`, and any spec pointer.
    - Note: when invoked manually via `/pr-review` outside `/implement`, pass **`auto_merge: off`** unless the user explicitly asked to merge on approval.
