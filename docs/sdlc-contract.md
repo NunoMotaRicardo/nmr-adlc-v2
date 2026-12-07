@@ -142,7 +142,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 
 | Key | Req. | Meaning |
 |---|---|---|
-| `identities.<role>.{git_name,git_email,token_cmd}` | Optional | Per-role GitHub App identity (`analyst`, `pm`, `coder`, `tester`, `reviewer`, optional `improver` falling back to `pm`), **shared across all AI tools** (Claude Code, Antigravity, Codex, Cursor, Gemini CLI — never separate apps per tool). Overrides generic tool-level bot defaults inside ADLC repos. `token_cmd` prints a raw token to stdout (see reference helper `scripts/adlc-bot-token`); never commit secrets. Omit to use default `gh` / git user. |
+| `identities.<role>.{git_name,git_email,token_cmd}` | Optional | Per-role GitHub App identity (`analyst`, `pm`, `coder`, `tester`, `reviewer`, optional `improver` falling back to `pm`), **shared across all AI tools** (Claude Code, Antigravity, Codex, Cursor, Gemini CLI — never separate apps per tool). Overrides generic tool-level bot defaults inside ADLC repos. `token_cmd` prints a raw token to stdout (see reference helper `scripts/adlc-bot-token`); never commit secrets. `token_cmd` runs as a shell command; `improve` and `improver` read it from the default branch only. Omit to use default `gh` / git user. |
 | `implement.worktree_path` | When using `implement` | Per-issue worktree path template (`{issue}`, `{slug}`) |
 | `implement.branch` | When using `implement` | Per-issue branch template (`{issue}`, `{slug}`) |
 | `implement.max_changed_loc` | When using `implement` | Max changed lines (tests included) for one vertical slice |
