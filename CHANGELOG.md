@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - `improve`: worked pre-filing scan example (invented values, one draft before and after, plus the `needs-scan` case) and a closing friction-check line.
 - `setup` creates the `accepted` label (all roles; only a maintainer applies it) and, when `plugin-feedback.yml` is installed, the `plugin-feedback`, `gap`, `bug` and `improvement` labels.
+- `scripts/read-default-config.sh` and its fixture test (`scripts/test-read-default-config.sh`, run by `check-versions.sh`): reads `.sdlc/sdlc-config.yml` from the default branch only, checks the origin URL against `github.slug`, parses a strict YAML subset, and prints `token_cmd` only when it matches the allowlist `^adlc-bot-token [a-z0-9][a-z0-9_-]*$`. The strict byte rule rejects invalid UTF-8, control characters (tab, CR, C1 including NEL), U+2028/2029, BOM and bidi/format controls, so a comment cannot hide a line; UTF-8 text in comments and untrusted blocks is allowed, while the trusted blocks (`github`, `identities`, `self_improvement`) stay ASCII-only. Roles must match `^[a-z0-9][a-z0-9_-]*$`, and the origin HEAD, fetched commit and remote HEAD must agree and a `url.*.insteadOf` rewrite of origin is refused.
+- `improve`: deterministic pre-filing scan rules table with normalisation (NFKC, zero-width removal, percent and base64 decoding), a non-ASCII look-alike rule, abort-versus-redact classes, a rule requiring git context for 32-40 character hex strings, and fixtures.
 
 ### Changed
 - Untrusted Issue Gate: a `null` `lastEditedAt` means never edited (passes), while an error or unreadable response is undeterminable and fails closed.
@@ -16,6 +18,15 @@ All notable changes to this project are documented here. The format follows
 - Untrusted Issue Gate: ancestors in another repo meet the same trust bar (owner and role bots, otherwise `accepted` by that repo's maintainer).
 - Untrusted Issue Gate: trusted authors skip only the author check for that issue; ancestors are still checked.
 - `implement` points to the gate in every mode (single, parallel, batch) and on PR-feedback runs.
+- `improve` and `improver` treat report and comment text as data and read comments only from trusted authors (matched by Bot type plus login on suggestion lines).
+- `improve`: duplicate comments always need confirmation and are capped at 3 per run; dedupe trusts a candidate only by `author_association` (OWNER, MEMBER or COLLABORATOR) or a valid `accepted` label under the full gate, so role-bot-authored issues match only via `accepted`.
+- `improve`: secret hits abort the draft instead of being redacted; an account pre-check and an author read-back guard filing; local drafts are scanned for home paths.
+- Untrusted Issue Gate: the full four-check re-check runs before opening a PR, before pushes on PR-feedback runs, and before filing sub-issues.
+- `pm` (skill and agent), `coder`, `tester`, `reviewer`, `analyst`, `pr-review`, `improve` and `improver` read role identities through the default-branch script (`improve` and `improver` via `read-default-config.sh token-cmd <improver|pm>`) and run the printed `token_cmd` directly, not via a shell.
+- `setup` warns that `token_cmd` runs as a command.
+
+### Security
+- Together these address the main findings of the filing-path security review: config and identities come only from the default branch, `token_cmd` is allowlisted, issue and comment text is untrusted data, scans resist encoding and look-alike evasion, and the gate is re-checked before every write.
 
 ## [0.5.0] - 2026-12-06
 
