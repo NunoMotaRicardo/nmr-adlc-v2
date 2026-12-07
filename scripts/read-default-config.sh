@@ -17,7 +17,7 @@ url_ok() { # $1 url, $2 slug
 }
 
 # Strict-subset parser (no YAML library): prints the normalised trusted blocks of stdin or exits 1.
-# Rejects tabs, CR, top-level lines that are not `key:`, the trusted keys anywhere but one plain top-level
+# Rejects any byte outside printable ASCII (YAML 1.1 parsers treat NEL/U+2028/U+2029 as line breaks, so a comment could hide a line), top-level lines that are not `key:`, the trusted keys anywhere but one plain top-level
 # occurrence, and inside trusted blocks anything but `key: scalar`/`- scalar` where scalar is plain or
 # simply quoted (no block scalars, flow style, anchors, aliases, tags, merge keys).
 strict_blocks() {
@@ -32,8 +32,7 @@ strict_blocks() {
     return v
   }
   BEGIN { split("github identities self_improvement", t, " "); for (i in t) trusted[t[i]] = 1 }
-  /\t/ { fail("tab") }
-  /\r/ { fail("carriage return") }
+  /[^ -~]/ { fail("byte outside printable ASCII (tab, CR, NEL, U+2028/2029, BOM, any non-ASCII)") }
   /^[ ]*(#|$)/ { next }
   /<</ && cur { fail("merge key") }
   {
@@ -85,32 +84,31 @@ wt=.sdlc/sdlc-config.yml
 [ -f "$wt" ] || stop "no working-tree config"
 
 w=$(strict_blocks < "$wt") || exit 1
-slug=$(printf '%s\n' "$w" | awk '/^  slug:/{v=$2; gsub(/["\047]/,"",v); print v}')
+slug=$(printf '%s\n' "$w" | awk '/^github:/{g=1;next} /^[^ ]/{g=0} g&&/^  slug:/{v=$2; gsub(/["\047]/,"",v); print v}')
 [[ $slug =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || stop "github.slug missing or malformed"
 
-url=$(git remote get-url origin) || stop "no origin"
-if [ -n "${READ_DEFAULT_CONFIG_TEST_ORIGIN:-}" ]; then # test hook only: the fixture origin is a local path
-  [ "$url" = "$READ_DEFAULT_CONFIG_TEST_ORIGIN" ] || stop "origin url does not match test origin"
-else
-  url_ok "$url" "$slug" || stop "origin url does not match github.slug"
-fi
+# Compare the raw configured URL, and refuse any url.<base>.insteadOf/pushInsteadOf rewrite (it would
+# make `origin` resolve elsewhere than the validated URL); then contact only the validated URL.
+raw=$(git config --get remote.origin.url) || stop "no origin"
+url_ok "$raw" "$slug" || stop "origin url does not match github.slug"
+[ "$(git remote get-url origin)" = "$raw" ] || stop "origin url is rewritten by a url.*.insteadOf setting"
 
 ref=$(git symbolic-ref -q refs/remotes/origin/HEAD) || stop "origin/HEAD unset (run: git remote set-head origin -a)"
 b=${ref#refs/remotes/origin/}
 [[ $b =~ ^[A-Za-z0-9._/-]+$ && $b != -* ]] || stop "unsafe default branch name"
 
-sym=$(git ls-remote --symref origin HEAD) || stop "ls-remote failed"
+sym=$(git ls-remote --symref "$raw" HEAD) || stop "ls-remote failed"
 remote_b=$(printf '%s\n' "$sym" | awk '$1=="ref:" && $3=="HEAD"{sub(/^refs\/heads\//,"",$2); print $2}')
 remote_sha=$(printf '%s\n' "$sym" | awk '$1!="ref:" && $2=="HEAD"{print $1}')
 [ -n "$remote_b" ] && [ "$remote_b" = "$b" ] || stop "origin/HEAD differs from remote HEAD"
 
-git fetch -q origin -- "$b" || stop "fetch failed"
+git fetch -q "$raw" -- "$b" || stop "fetch failed"
 [ "$(git rev-parse FETCH_HEAD)" = "$remote_sha" ] || stop "FETCH_HEAD differs from remote HEAD"
 cfg=$(git show FETCH_HEAD:.sdlc/sdlc-config.yml) && [ -n "$cfg" ] || stop "config unreadable or empty"
 
 a=$(printf '%s\n' "$cfg" | strict_blocks) || exit 1
 [ "$a" = "$w" ] || stop "github/identities/self_improvement differ from origin copy"
-oslug=$(printf '%s\n' "$a" | awk '/^  slug:/{v=$2; gsub(/["\047]/,"",v); print v}')
+oslug=$(printf '%s\n' "$a" | awk '/^github:/{g=1;next} /^[^ ]/{g=0} g&&/^  slug:/{v=$2; gsub(/["\047]/,"",v); print v}')
 [ "$oslug" = "$slug" ] || stop "slug differs"
 
 if [ "$mode" = config ]; then
