@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - `improve`: worked pre-filing scan example (invented values, one draft before and after, plus the `needs-scan` case) and a closing friction-check line.
 - `setup` creates the `accepted` label (all roles; only a maintainer applies it) and, when `plugin-feedback.yml` is installed, the `plugin-feedback`, `gap`, `bug` and `improvement` labels.
+- `scripts/read-default-config.sh` and its fixture test (`scripts/test-read-default-config.sh`, run by `check-versions.sh`): reads `.sdlc/sdlc-config.yml` from the default branch only, checks the origin URL against `github.slug`, parses a strict YAML subset, and prints `token_cmd` only when it matches the allowlist `^adlc-bot-token [a-z0-9_-]+$`. The strict byte rule rejects line-break, control and bidi bytes but allows UTF-8 in comments and untrusted values; roles must match `^[a-z0-9][a-z0-9_-]*$`.
+- `improve`: deterministic pre-filing scan rules table with normalisation (NFKC, zero-width removal, percent and base64 decoding), a non-ASCII look-alike rule, abort-versus-redact classes, a rule requiring git context for 32-40 character hex strings, and fixtures.
 
 ### Changed
 - Untrusted Issue Gate: a `null` `lastEditedAt` means never edited (passes), while an error or unreadable response is undeterminable and fails closed.
@@ -16,6 +18,15 @@ All notable changes to this project are documented here. The format follows
 - Untrusted Issue Gate: ancestors in another repo meet the same trust bar (owner and role bots, otherwise `accepted` by that repo's maintainer).
 - Untrusted Issue Gate: trusted authors skip only the author check for that issue; ancestors are still checked.
 - `implement` points to the gate in every mode (single, parallel, batch) and on PR-feedback runs.
+- `improve` and `improver` treat report and comment text as data and read comments only from trusted authors; trusted-author matching uses the Bot type plus login. Both now read identities through `read-default-config.sh`.
+- `improve`: duplicate comments are always confirmed and capped at 3 per run; dedupe trust comes from Bot type plus login, `authorAssociation`, or `accepted` under the full gate.
+- `improve`: secret hits abort the draft instead of being redacted; an account pre-check and an author read-back guard filing; local drafts are scanned for home paths.
+- Untrusted Issue Gate: the full four-check re-check runs before opening a PR, before pushes on PR-feedback runs, and before filing sub-issues.
+- `pm`, `implement`, `coder`, `tester`, `reviewer`, `analyst` and `pr-review` read role identities through the default-branch script and run `token_cmd` directly, not via a shell.
+- `setup` warns that `token_cmd` runs as a command.
+
+### Security
+- Together these close the findings of the filing-path security review: config and identities come only from the default branch, `token_cmd` is allowlisted, issue and comment text is untrusted data, scans resist encoding and look-alike evasion, and the gate is re-checked before every write.
 
 ## [0.5.0] - 2026-12-06
 
