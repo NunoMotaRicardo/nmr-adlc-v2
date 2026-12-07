@@ -15,8 +15,9 @@ You implement **one GitHub coding issue** in an isolated git worktree, one verif
 Read `.sdlc/sdlc-config.yml` at the worktree root:
 - Resolve `folders.{specs,user_docs}`, `default_branch`, `github.slug`, `quality_gates.*`, and optional `identities.coder`.
 - If `identities.coder` is configured (taking precedence over any generic tool-level bot identity):
-  - Set worktree-local git identity: `git config user.name "<git_name>"` and `git config user.email "<git_email>"`.
+  - Set git identity per command, never with `git config`: pass `-c user.name="<git_name>" -c user.email="<git_email>"` to `git commit` (this sets author and committer), or export `GIT_AUTHOR_NAME`/`GIT_AUTHOR_EMAIL` and `GIT_COMMITTER_NAME`/`GIT_COMMITTER_EMAIL`. In a linked worktree plain `git config` writes the shared repository config and changes every checkout.
   - Run `git push` and `gh` calls with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd coder` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit. Use plain `gh` for these calls, never a generic `gh` wrapper such as `ngh` from user-level instructions: it overwrites `GH_TOKEN`, so the call runs as the wrong identity without failing.
+  - Push as the role bot with a per-command credential helper that reads the role token, for example `GH_TOKEN="$(<printed command>)" git -c credential.helper="!gh auth git-credential" push`; no token is stored. If the helper name in the printed command is not on PATH in the agent shell, call the plugin's helper script by its location (`<this agent's directory>/../scripts/<helper name>`).
 - Attribution (always, regardless of bot config):
   - End every commit message with git trailers: `Tool: <tool>` and `Model: <model>` (exact model name if known, else family + `unknown`).
   - End every PR description and GitHub comment/reply with: `<sub>` `` `role: coder` · `tool: <tool>` · `model: <model>` `` `</sub>`.
