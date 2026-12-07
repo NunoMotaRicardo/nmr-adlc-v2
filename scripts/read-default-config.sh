@@ -17,10 +17,24 @@ url_ok() { # $1 url, $2 slug
 }
 
 # Strict-subset parser (no YAML library): prints the normalised trusted blocks of stdin or exits 1.
-# Rejects any byte outside printable ASCII (YAML 1.1 parsers treat NEL/U+2028/U+2029 as line breaks, so a comment could hide a line), top-level lines that are not `key:`, the trusted keys anywhere but one plain top-level
+# Rejects (byte check, whole file) invalid UTF-8, C0 controls other than LF, C1 controls incl. NEL, U+2028/U+2029, BOM and
+# bidi/format controls (YAML 1.1 parsers treat NEL/U+2028/U+2029 as line breaks, so a comment could hide a line); other
+# UTF-8 is allowed in comments and untrusted blocks but never in the trusted blocks. Also rejects top-level lines that are not `key:`, the trusted keys anywhere but one plain top-level
 # occurrence, and inside trusted blocks anything but `key: scalar`/`- scalar` where scalar is plain or
 # simply quoted (no block scalars, flow style, anchors, aliases, tags, merge keys).
+bytes_ok() { # $1 file: valid UTF-8, no control/line-break/format characters other than LF
+  iconv -f UTF-8 -t UTF-8 "$1" >/dev/null 2>&1 || return 1
+  ! grep -qaP '[\x00-\x09\x0B-\x1F\x7F]|\xC2[\x80-\x9F]|\xE2\x80[\xA8\xA9\x8B-\x8F\xAA-\xAE]|\xE2\x81[\xA0-\xA9]|\xEF\xBB\xBF' "$1"
+}
+
 strict_blocks() {
+  local f rc; f=$(mktemp) || return 1
+  cat > "$f"
+  bytes_ok "$f" || { rm -f "$f"; echo "STOP: unsupported config syntax: invalid UTF-8, control, line-break or format character" >&2; return 1; }
+  strict_awk < "$f"; rc=$?; rm -f "$f"; return $rc
+}
+
+strict_awk() {
   awk '
   function fail(m) { print "STOP: unsupported config syntax: " m " (line " NR ")" > "/dev/stderr"; failed = 1; exit 1 }
   function scalar(v,   q) {
@@ -32,8 +46,8 @@ strict_blocks() {
     return v
   }
   BEGIN { split("github identities self_improvement", t, " "); for (i in t) trusted[t[i]] = 1 }
-  /[^ -~]/ { fail("byte outside printable ASCII (tab, CR, NEL, U+2028/2029, BOM, any non-ASCII)") }
   /^[ ]*(#|$)/ { next }
+  /[^ -~]/ && ((cur && /^ /) || /^(github|identities|self_improvement)[ ]*:/) { fail("non-ASCII in a trusted block") }
   /<</ && cur { fail("merge key") }
   {
     if ($0 ~ /(^|[^A-Za-z0-9_])(github|identities|self_improvement)["\047]?[ ]*:/ && $0 !~ /^(github|identities|self_improvement):/) fail("trusted key outside its top-level line")
@@ -76,7 +90,7 @@ extract_token_cmd() { # $1 role, stdin: validated config text
 [ "${1:-}" = url-ok ] && { url_ok "${2:-}" "${3:-}" && echo ok || stop "origin url does not match slug"; exit; }
 
 mode=${1:-}; role=${2:-}
-case "$mode" in config) ;; token-cmd) [[ $role =~ ^[a-z0-9_-]+$ ]] || stop "invalid role" ;; *) stop "usage: config | token-cmd <role>" ;; esac
+case "$mode" in config) ;; token-cmd) [[ $role =~ ^[a-z0-9][a-z0-9_-]*$ ]] || stop "invalid role" ;; *) stop "usage: config | token-cmd <role>" ;; esac
 
 top=$(git rev-parse --show-toplevel) || stop "not a git repo"
 cd "$top" || stop "cd failed"
@@ -116,6 +130,6 @@ if [ "$mode" = config ]; then
 else
   tc=$(printf '%s\n' "$cfg" | extract_token_cmd "$role") || stop "token_cmd for role not found or not a plain/simply quoted value"
   # Allowlist: only the reference helper with a role argument; callers exec it directly, never via a shell.
-  [[ $tc =~ ^adlc-bot-token\ [a-z0-9_-]+$ ]] || stop "token_cmd is not 'adlc-bot-token <role>' (allowlist ^adlc-bot-token [a-z0-9_-]+\$)"
+  [[ $tc =~ ^adlc-bot-token\ [a-z0-9][a-z0-9_-]*$ ]] || stop "token_cmd is not 'adlc-bot-token <role>' (allowlist ^adlc-bot-token [a-z0-9][a-z0-9_-]*\$)"
   printf '%s\n' "$tc"
 fi
