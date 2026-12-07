@@ -105,10 +105,31 @@ for v in 'token_cmd: |
 done
 
 # token_cmd allowlist
-for bad in 'adlc-bot-token coder; touch x' 'adlc-bot-token $(id)' 'adlc-bot-token `id`' 'adlc-bot-token coder extra' '/usr/bin/id' 'other-bin coder' 'adlc-bot-token Coder' 'adlc-bot-token '; do
+for bad in 'adlc-bot-token coder; touch x' 'adlc-bot-token $(id)' 'adlc-bot-token `id`' 'adlc-bot-token coder extra' '/usr/bin/id' 'other-bin coder' 'adlc-bot-token Coder' 'adlc-bot-token ' 'adlc-bot-token --refresh' 'adlc-bot-token -coder'; do
   setup "${BASE/token_cmd: adlc-bot-token pm/token_cmd: \"$bad\"}"; expect_stop "allowlist rejects: $bad" token-cmd pm
 done
 setup "${BASE/token_cmd: adlc-bot-token pm/token_cmd: \"adlc-bot-token my_role-2\"}"; expect_ok "adlc-bot-token my_role-2" token-cmd pm
+setup "$BASE"
+# UTF-8 policy: allowed in comments and untrusted blocks, never in trusted blocks
+setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# comment \xe2\x80\x94 dash/')"; expect_ok "slug" config
+setup "$(printf '%s\n' "$BASE" | sed 's/^  x: y/  x: "y \xe2\x80\x94 z"/')"; expect_ok "slug" config
+setup "$(printf '%s\n' "$BASE" | sed 's/^  owner: "o"/  owner: "o\xe2\x80\x94"/')"; expect_stop "em dash in trusted value" config
+setup "$(printf '%s\n' "$BASE" | sed 's/^  mode: ask  /  mode: ask  # \xe2\x80\x94 /')"; expect_stop "em dash in trusted trailing comment" config
+setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\xff bad utf8/')"; expect_stop "invalid UTF-8" config
+setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\xe2\x80\xae bidi/')"; expect_stop "bidi override" config
+setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\xc2\x9b csi/')"; expect_stop "C1 control" config
+setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\x01 ctl/')"; expect_stop "C0 control" config
+
+# the repo's own config and the shipped template must work end to end (slug swapped to the harness repo)
+root=$(cd "$here/.." && pwd)
+for f in "$root/.sdlc/sdlc-config.yml" "$root/templates/sdlc/sdlc-config.yml"; do
+  [ -f "$f" ] || continue
+  setup "$(sed 's#^\(  slug:\).*#\1 "o/r"#' "$f")"
+  expect_ok "slug" config
+  for r in $(awk '/^identities:/{i=1;next} /^[^ #]/{i=0} i&&/^  [a-z0-9_-]+:/{sub(/:.*/,"");gsub(/ /,"");print}' "$f"); do
+    [ "$(run token-cmd "$r")" = "adlc-bot-token $r" ] && echo "ok   : $(basename "$(dirname "$(dirname "$f")")")/$r token-cmd" || { echo "FAIL : real config role $r in $f -> $(run token-cmd "$r")"; fail=1; }
+  done
+done
 setup "$BASE"
 # token_cmd extraction strictness
 setup "${BASE/token_cmd: adlc-bot-token pm/token_cmd: adlc-bot-token pm # x}"; expect_stop "plain value with inline comment" token-cmd pm
