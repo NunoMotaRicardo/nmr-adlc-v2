@@ -40,6 +40,34 @@ Read `.sdlc/sdlc-config.yml` (missing → stop, tell the user to run `setup`):
    See [capture.md](capture.md) for the producer-side friction check that creates these suggestions.
 6. **Report** — one short list: issues filed (links), duplicates commented, drafts printed (cap, fallback, declined or aborted scan) and items dropped, with reasons.
 
+## Worked scan example
+Invented values only. The contract's scan rules stay authoritative; this shows how they apply to one plugin-bound draft (consuming repo `example-org/example-app`).
+
+**Before the scan** (Problem and Evidence sections):
+```
+Problem: the setup skill skipped the tooling step.
+Evidence: seen in example-org/example-app#123 (see https://git.example.invalid/example-org/example-app/pull/123),
+  run from /home/alice/work/example-app on branch issue-123-fix, host build01.example.invalid,
+  with GH_TOKEN=ghp_EXAMPLE0000000000000000000000000000.
+```
+
+| Hit | Rule | Outcome |
+|---|---|---|
+| `example-org/example-app#123` | issue/PR ID and repo slug | redact to `a consuming repo` |
+| `https://git.example.invalid/...` | URL | remove |
+| `/home/alice/work/example-app` | absolute path | redact to `a local checkout` |
+| `issue-123-fix` | branch name | remove |
+| `build01.example.invalid` | bare hostname | remove |
+| `ghp_EXAMPLE...` | token-like string | **abort**: never redact-and-keep a secret; show the user the offending text and drop the draft until the secret is rotated and removed |
+
+**After the scan** (the token hit aborts the draft; once the user removes the secret from the source text and the draft is regenerated, every other hit is redacted as above and the re-scan is clean):
+```
+Problem: the setup skill skipped the tooling step.
+Evidence: observed in a consuming repo, run from a local checkout; no identifiers retained.
+```
+
+**`needs-scan` case:** if the improver cannot tell whether a fragment such as `acme build box` is a project or host name, it keeps the fragment, sets `needs-scan`, and the draft is shown for confirmation (or printed), never auto-filed, even in `mode: auto`.
+
 ## Evolution rules for `.sdlc/` edits
 - Edit **in place** and minimally; never delete an existing fact without human confirmation.
 - Mark each change `<!-- Updated: YYYY-MM-DD — reason -->`.
@@ -50,3 +78,5 @@ Read `.sdlc/sdlc-config.yml` (missing → stop, tell the user to run `setup`):
 - You never write application code, never commit or push, never edit plugin files.
 - Every issue ends with `<sub>` `` `role: improver` · `tool: <tool>` · `model: <model>` `` `</sub>` (exact model that ran, else family + `unknown`).
 - Silence is valid: if nothing structural changed and no plugin gap appeared, report "nothing to improve" and stop.
+
+**Friction check:** before finishing, if any plugin instruction was ambiguous, contradictory or forced an improvised step, record it per `capture.md`; otherwise add nothing.
