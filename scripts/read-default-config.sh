@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read .sdlc/sdlc-config.yml from the origin default branch, never from a PR checkout.
 # Usage: read-default-config.sh config | token-cmd <role> | url-ok <url> <slug>
-# Prints the origin config text or the validated token_cmd; exits 1 with "STOP: ..." on any failure.
+# Prints the origin config text or the allowlisted token_cmd; exits 1 with "STOP: ..." on any failure.
 # Procedure and rules: docs/sdlc-contract.md -> "Reading config from the default branch".
 set -u
 export LC_ALL=C
@@ -114,5 +114,8 @@ oslug=$(printf '%s\n' "$a" | awk '/^github:/{g=1;next} /^[^ ]/{g=0} g&&/^  slug:
 if [ "$mode" = config ]; then
   printf '%s\n' "$cfg"
 else
-  printf '%s\n' "$cfg" | extract_token_cmd "$role" || stop "token_cmd for role not found or not a plain/simply quoted value"
+  tc=$(printf '%s\n' "$cfg" | extract_token_cmd "$role") || stop "token_cmd for role not found or not a plain/simply quoted value"
+  # Allowlist: only the reference helper with a role argument; callers exec it directly, never via a shell.
+  [[ $tc =~ ^adlc-bot-token\ [a-z0-9_-]+$ ]] || stop "token_cmd is not 'adlc-bot-token <role>' (allowlist ^adlc-bot-token [a-z0-9_-]+\$)"
+  printf '%s\n' "$tc"
 fi

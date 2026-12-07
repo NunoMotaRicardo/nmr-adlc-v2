@@ -19,7 +19,7 @@ Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
 - If `role: target` and `project_repo.path` is set, tell the user that plans and decisions live in the `project` repo (`project_repo.path`) rather than this target repo.
 - Resolve `folders.{plans,decisions,specs,user_docs}` (legacy fallback: `plans: wiki/plans`, `decisions: wiki`, `specs: specs`, `user_docs: null`, and suggest running `setup`).
 - If `identities.analyst` is configured (taking precedence over any generic tool-level bot identity):
-  - Set local git author (`git_name`, `git_email`) for plan/decision commits, and run `gh` calls with `GH_TOKEN="$($token_cmd)"`.
+  - Set local git author (`git_name`, `git_email`) for plan/decision commits, and run `gh` calls with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this skill's directory>/../../scripts/read-default-config.sh token-cmd analyst` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit.
 - Attribution (always):
   - End every plan/decision commit with git trailers: `Tool: <tool>` and `Model: <model>` (exact model name if known, else family + `unknown`).
   - End every created GitHub `plan` issue, PM Request, and comment with: `<sub>` `` `role: analyst` · `tool: <tool>` · `model: <model>` `` `</sub>`.

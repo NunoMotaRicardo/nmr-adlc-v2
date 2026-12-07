@@ -17,7 +17,7 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
 - Resolve `folders.specs`, `default_branch`, `github.slug`, `quality_gates.*`, and optional `identities.tester`.
 - If `identities.tester` is configured (taking precedence over any generic tool-level bot identity):
   - Set worktree-local git identity: `git config user.name "<git_name>"` and `git config user.email "<git_email>"` before committing tests.
-  - Run `git push` and `gh` calls with `GH_TOKEN="$($token_cmd)"`.
+  - Run `git push` and `gh` calls with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd tester` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit.
 - Attribution (always):
   - End every test commit message with git trailers: `Tool: <tool>` and `Model: <model>` (exact model name if known, else family + `unknown`).
   - End every PR Test Verification Report and comment with: `<sub>` `` `role: tester` · `tool: <tool>` · `model: <model>` `` `</sub>`.

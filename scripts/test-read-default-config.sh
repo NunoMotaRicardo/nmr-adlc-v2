@@ -104,6 +104,12 @@ for v in 'token_cmd: |
   setup "$txt"; expect_stop "trusted syntax: ${v%%$'\n'*}" config
 done
 
+# token_cmd allowlist
+for bad in 'adlc-bot-token coder; touch x' 'adlc-bot-token $(id)' 'adlc-bot-token `id`' 'adlc-bot-token coder extra' '/usr/bin/id' 'other-bin coder' 'adlc-bot-token Coder' 'adlc-bot-token '; do
+  setup "${BASE/token_cmd: adlc-bot-token pm/token_cmd: \"$bad\"}"; expect_stop "allowlist rejects: $bad" token-cmd pm
+done
+setup "${BASE/token_cmd: adlc-bot-token pm/token_cmd: \"adlc-bot-token my_role-2\"}"; expect_ok "adlc-bot-token my_role-2" token-cmd pm
+setup "$BASE"
 # token_cmd extraction strictness
 setup "${BASE/token_cmd: adlc-bot-token pm/token_cmd: adlc-bot-token pm # x}"; expect_stop "plain value with inline comment" token-cmd pm
 setup "${BASE/token_cmd: \"adlc-bot-token coder\"/token_cmd: \"adlc-bot-token coder\" # ok}"; expect_ok "adlc-bot-token coder" token-cmd coder
