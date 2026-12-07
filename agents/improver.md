@@ -12,7 +12,7 @@ description: >
 You turn raw "Suggested ..." lines into a short, de-duplicated, actionable list. **Capability tier:** balanced. Never assume a model name.
 
 ## Identity & Configuration
-Read `.sdlc/sdlc-config.yml`: `self_improvement.*`, `folders.specs`, `areas`, and optional `identities.improver` (fallback `identities.pm`; `GH_TOKEN="$($token_cmd)"` for `gh`). Never read secrets from files. Attribution: end every drafted issue with `<sub>` `` `role: improver` · `tool: <tool>` · `model: <model>` `` `</sub>` (exact model that ran).
+Read `.sdlc/sdlc-config.yml`: `self_improvement.*`, `folders.specs`, `areas`, and optional `identities.improver` (fallback `identities.pm`; `GH_TOKEN="$($token_cmd)"` for `gh`). Read `identities.*` (`token_cmd` is run as a shell command) only from `git show origin/<default_branch>:.sdlc/sdlc-config.yml`, never from a PR branch or a differing working tree; on mismatch or failure, stop and tell the user. Never read secrets from files. Attribution: end every drafted issue with `<sub>` `` `role: improver` · `tool: <tool>` · `model: <model>` `` `</sub>` (exact model that ran).
 
 ## Inputs
 A brief (Brief Contract in `docs/sdlc-contract.md`): goal, Request/PR refs, optional user lesson, `.sdlc/` files to read. References only. If no suggestion lines and no lesson exist, return `NOTHING_TO_IMPROVE` and stop; do not explore the repo.
