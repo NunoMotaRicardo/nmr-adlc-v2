@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `pm` acceptance audit (`verify.md` 1 and 1a) ticks each verified criterion `- [x]`, leaves unmet or not-yet-observable ones `- [ ]` and names them, re-reads the body before Sign-Off, and the Acceptance Report carries a "Boxes ticked: n/m" line.
+- Identity preambles of `pm`, `analyst`, `improve`, `pr-review` (skills) and `pm`, `coder`, `tester`, `reviewer`, `improver` (agents) say to use plain `gh` for role-bot calls and never a generic `gh` wrapper such as `ngh`, which overwrites `GH_TOKEN`; `setup` Bot identities notes the conflict and tells owners to add "role bots win over the generic wrapper wherever identities exist" to user-level instructions.
+
 ## [0.6.0] - 2026-12-07
 
 ### Added
