@@ -31,17 +31,17 @@ github:
   # Find IDs:      gh project field-list <number> --owner <owner> --format json
   # Token scopes:  gh auth refresh -s read:project -s write:project
   # A shared board across multiple repos is fine: copy this block into each repo's file.
-  # project:
-  #   number: 1
-  #   id: "<PVT_...>"
-  #   status_field_id: "<PVTSSF_...>"
-  #   statuses:
-  #     backlog: "<option-id>"
-  #     ready: "<option-id>"
-  #     in_progress: "<option-id>"
-  #     in_review: "<option-id>"     # Coding sub-issue: PR in review | PM Request: Review (blocking)
-  #     sign_off: "<option-id>"      # PM Request only: PM-approved, non-blocking, awaiting human close
-  #     done: "<option-id>"
+  project:
+    number: 8                       # https://github.com/users/NunoMotaRicardo/projects/8
+    id: "PVT_kwHOAsZZcc4Bu7qy"
+    status_field_id: "PVTSSF_lAHOAsZZcc4Bu7qyzhs93KA"
+    statuses:
+      backlog: "4473c3f5"
+      ready: "f75ad846"
+      in_progress: "47fc9ee4"
+      in_review: "b3744f8a"         # Coding sub-issue: PR in review | PM Request: Review (blocking)
+      sign_off: "7d236a35"          # PM Request only: PM-approved, non-blocking, awaiting human close
+      done: "98236657"
 
 # [REQUIRED when role: target; omit for project and standalone]
 # Points back to the owning `project` repo where plans, decisions, and PM Requests live.
