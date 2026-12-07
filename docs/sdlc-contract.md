@@ -314,6 +314,8 @@ Every issue the plugin files carries one **type label**, so a Project v2 board c
 | `plan` | Analyst initiative | `project` / `standalone` |
 | `feature`, `bug`, `improvement`, `platform`, `security`, `operational` | PM Requests (one per Request) | `project` / `standalone` |
 | `task` | Implementation sub-issues of a Request (coding or operational), linked as native sub-issues | `target` / `standalone` |
+| `accepted` | Marks a non-owner issue as accepted for work (see Untrusted Issue Gate); only a maintainer applies it | all roles |
+| `plugin-feedback`, `gap`, `bug`, `improvement` | Plugin-feedback form: the feedback marker plus the kind the maintainer applies on triage | repos that install `plugin-feedback.yml` |
 
 Requests (all types except `plan`) have `task` sub-issues; `plan` issues have none. Container labels in `parent.yml` are `epic`, `feature-group`, `task-group` so they never collide with the labels above.
 

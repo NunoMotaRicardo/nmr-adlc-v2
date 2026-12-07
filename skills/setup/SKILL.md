@@ -147,6 +147,8 @@ Ask whether to install the canonical GitHub templates from `<this skill's direct
 After installing forms, create the labels the forms apply, idempotently, with the repo's bot identity (existing labels are updated, never deleted):
 - **`project` / `standalone`:** `plan`, `feature`, `bug`, `improvement`, `platform`, `security`, `operational`, plus `idea`/`research` if those forms are installed.
 - **`target` / `standalone`:** `task` (and `operational` for `kind: operations|infra`).
+- **Untrusted issue gate (all roles):** `accepted`. Say in the output that only a maintainer applies it, because the gate honors it only when its latest `labeled` event was made by a maintainer.
+- **Plugin-feedback form installed** (`plugin-feedback.yml`): `plugin-feedback`, `gap`, `bug`, `improvement` (`bug`/`improvement` may already exist from the Request forms; `--force` updates them).
 ```bash
 gh label create <name> --repo <slug> --color <hex> --description "<text>" --force
 ```
