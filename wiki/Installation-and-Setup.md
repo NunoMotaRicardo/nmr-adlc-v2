@@ -63,8 +63,8 @@ In GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App*
 | `<prefix>-analyst[bot]` | `Issues: R/W`, `Contents: R/W` (project) / `Read` (target) | `project` (+ read-only on `target`) |
 | `<prefix>-pm[bot]` | `Issues: R/W`, `Pull requests: Read`, `Contents: Read` | `project` + all `target` repos |
 | `<prefix>-coder[bot]` | `Contents: R/W`, `Pull requests: R/W`, `Issues: R/W`, `Workflows: R/W` *(to push `.github/workflows/` changes)*, `Actions: Read`, `Checks: Read` *(to read CI results)* | `target` repos (and `project` if needed) |
-| `<prefix>-tester[bot]` | `Contents: R/W`, `Pull requests: R/W`, `Actions: Read`, `Checks: Read` *(to read CI results)* | `target` repos |
-| `<prefix>-reviewer[bot]` | `Pull requests: R/W`, `Contents: R/W` *(for merge API)*, `Checks: Read`, `Commit statuses: Read` | `target` repos (and `project`) |
+| `<prefix>-tester[bot]` | `Contents: R/W`, `Pull requests: R/W`, `Issues: Read` *(to read the issue's Acceptance Criteria)*, `Actions: Read`, `Checks: Read` *(to read CI results)* | `target` repos |
+| `<prefix>-reviewer[bot]` | `Pull requests: R/W`, `Contents: R/W` *(for merge API)*, `Checks: Read`, `Actions: Read` *(to read CI job logs)*, `Commit statuses: Read` | `target` repos (and `project`) |
 
 After changing an App's permissions, the owner must also accept the updated permissions on each App installation (GitHub: **Settings → Applications → Installed GitHub Apps → Review request**); until then the installation token keeps the old permissions.
 
