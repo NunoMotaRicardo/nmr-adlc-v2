@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-07
+
 ### Changed
 - `pm` acceptance audit (`verify.md` 1 and 1a) ticks each verified criterion `- [x]`, leaves unmet or not-yet-observable ones `- [ ]` and names them, re-reads the body before Sign-Off, and the Acceptance Report carries a "Boxes ticked: n/m" line.
 - Identity preambles of `pm`, `analyst`, `improve`, `pr-review` (skills) and `pm`, `coder`, `tester`, `reviewer`, `improver` (agents) say to use plain `gh` for role-bot calls and never a generic `gh` wrapper such as `ngh`, which overwrites `GH_TOKEN`; `setup` Bot identities notes the conflict and tells owners to add "role bots win over the generic wrapper wherever identities exist" to user-level instructions.
@@ -94,7 +96,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.3.0...v0.4.0
