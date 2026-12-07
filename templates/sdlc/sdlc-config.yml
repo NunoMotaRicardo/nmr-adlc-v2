@@ -80,6 +80,25 @@ quality_gates:
   # Distinct from the on-demand `security` skill, which complements it.
   security: ""
 
+# [OPTIONAL] Who runs CI on pull requests. Omit the block for `provider: github`.
+#   github: GitHub Actions (or any CI posting checks) runs `.github/workflows/`; agents read `gh pr checks`.
+#   agent:  the `ci` agent runs `steps` in a throwaway container on the PR head SHA and posts the
+#           commit status `status_context`. Make that context a required status check in branch protection.
+# The `ci` agent and `reviewer` read this block from the default branch only (a PR cannot change its own CI).
+ci:
+  provider: github              # github | agent
+  # --- provider: agent only ---
+  # engine: docker              # docker | podman
+  # image: ""                   # toolchain image, ideally pinned by digest (e.g. node:22-bookworm@sha256:...)
+  # setup: ""                   # dependency install, run once with network (e.g. "npm ci"); omit if none
+  # network: setup-only         # setup-only (default) | on | off — network for the steps after `setup`
+  # timeout_minutes: 30         # per command
+  # status_context: "adlc/ci"
+  # steps:                      # default: every configured quality_gates.* in the order above
+  #   - gate: lint
+  #   - gate: test
+  #   - run: "./scripts/e2e.sh"
+
 # ==============================================================================
 # WORKFLOW & IDENTITY BLOCKS
 # ==============================================================================
@@ -113,6 +132,10 @@ quality_gates:
 #     git_name: "<prefix>-improver[bot]"
 #     git_email: "<id>+<prefix>-improver[bot]@users.noreply.github.com"
 #     token_cmd: "adlc-bot-token improver"
+#   ci:                           # optional, for `ci.provider: agent`; falls back to `tester` identity
+#     git_name: "<prefix>-ci[bot]"
+#     git_email: "<id>+<prefix>-ci[bot]@users.noreply.github.com"
+#     token_cmd: "adlc-bot-token ci"
 
 # [OPTIONAL] Map capability tiers (deep / balanced / fast) to concrete models for this host tool.
 # Applied only when the host can choose models; otherwise ignored. Attribution always records the

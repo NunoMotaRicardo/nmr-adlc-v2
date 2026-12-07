@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Agent CI: `ci.provider: github | agent` in `sdlc-config.yml` (default `github`, unchanged behaviour). With `agent`, the new `ci` agent (`agents/ci.md`) and `ci` skill (`/ci <PR>`) run `ci.setup` and `ci.steps` (`gate:` or `run:`, default all `quality_gates`) in a throwaway Docker/Podman container (host uid, `--cap-drop ALL`, no engine socket, steps offline unless `network: on`, per-command timeout) on a fresh clone of the PR head SHA, and post a commit status (`ci.status_context`, default `adlc/ci`) plus a results comment under optional `identities.ci` (falls back to `tester`). `ci.*` and `quality_gates.*` are read from the default branch only. `implement` runs `ci` before `reviewer` and after every push; `reviewer` treats a missing or pending agent status as `CI_MISSING` and accepts only `success` created by the CI identity on the current head; `setup` asks for the provider, image, setup command and steps and offers to make the status a required check. Untrusted PRs run only after the user confirms the SHA.
+
 ## [0.6.1] - 2026-12-07
 
 ### Changed

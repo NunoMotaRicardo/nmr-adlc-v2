@@ -23,6 +23,7 @@ flowchart TD
 ### Tiered Pipeline (Speed & Token Optimization)
 - **`XS` tier (≤100 LOC, chores/docs/trivial fixes):** `coder` → `reviewer` (skips separate `tester` agent spin-up; `coder` runs full gates).
 - **`S` / `M` tier (features, bugs, security, behavior changes):** `coder` → `tester` → `reviewer`.
+- **Agent CI (`ci.provider: agent`):** `ci` runs before `reviewer` and again after every push, in both tiers. See [Agent CI](#agent-ci-ciprovider-agent).
 
 ### The Three Dedicated Agents (`agents/`)
 1. **`agents/coder.md` (`identities.coder`):**
@@ -42,6 +43,26 @@ flowchart TD
    - Submits `REQUEST_CHANGES` or real GitHub **`APPROVE`** (enabled by separate bot identity) and triggers squash auto-merge when `review.auto_merge.enabled: true`, CI is green, all threads are resolved, and zero Escalation Triggers fire.
 
 ---
+
+## Agent CI (`ci.provider: agent`)
+
+Set `ci.provider: agent` in `.sdlc/sdlc-config.yml` to replace GitHub-hosted CI with the **`ci` agent** (`agents/ci.md`); the default `github` keeps GitHub Actions.
+
+- **What runs:** `ci.setup` once (with network), then each of `ci.steps` (`gate: <quality_gates key>` or `run: <command>`; default all gates) in a fresh `ci.image` container on Docker or Podman: host uid, all capabilities dropped, no engine socket, no network for the steps unless `network: on`, a per-command timeout, no secrets.
+- **On what:** a fresh local clone of the PR head SHA. The `ci` and `quality_gates` blocks are read from the **default branch**, so a PR cannot change its own CI.
+- **Result:** a commit status (default context `adlc/ci`) plus a PR comment with per-step results and failing log tails. Make the context a required status check so GitHub enforces it; `reviewer` refuses to approve or merge without a `success` from the CI identity on the current head SHA.
+- **When:** `implement` runs it after the coder/tester pushes and after every fix push. Pushes the agents did not make need `/ci <PR>`.
+- **Example:**
+  ```yaml
+  ci:
+    provider: agent
+    image: "python:3.12-slim@sha256:<digest>"
+    setup: "pip install --user uv && ~/.local/bin/uv sync --extra dev"
+    steps:
+      - gate: lint
+      - gate: test
+  ```
+- **Why not a self-hosted GitHub runner?** A containerised Actions runner (e.g. the community `myoung34/github-runner` image) keeps GitHub in charge, but GitHub advises against self-hosted runners on public repos, where fork PRs could run code on your host. Agent CI runs only agent-made PRs, or ones you confirm.
 
 ## Execution Modes: Parallel Fan-Out vs. Sequential Batch
 

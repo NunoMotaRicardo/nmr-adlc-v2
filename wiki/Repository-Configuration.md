@@ -70,6 +70,9 @@ quality_gates:
   type_check: "uv run mypy ."
   security: "uv run pip-audit"   # optional: deterministic scanner CI also runs; `quality_gates: {}` is valid for docs/ops repos
 
+ci:
+  provider: github               # github (Actions) | agent (the `ci` agent runs the gates in a container; see Implementation Loop → Agent CI)
+
 # ==============================================================================
 # WORKFLOW & IDENTITY BLOCKS
 # ==============================================================================

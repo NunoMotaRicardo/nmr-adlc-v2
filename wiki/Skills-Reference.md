@@ -19,6 +19,7 @@ Quick lookup table for all **11 skills** (`skills/`), **5 dedicated agents** (`a
 | **`improve`** | Self-improvement loop: collects `Suggested .sdlc/ updates` / `Suggested plugin improvements` from agent reports, files local items as `self-improvement` issues and anonymised plugin items as `plugin-feedback` issues in the plugin repo | Main thread → `agents/improver.md` | `identities.improver` (falls back to `pm`) | Never commits or edits plugin files; `self_improvement.mode: ask` shows plugin drafts first. See [Plugin Feedback Loop](#plugin-feedback-loop). |
 | **`security`** | On-demand read-only OWASP-baseline SAST (`full` / `changes` / `branch`), severity-ranked report saved under `security.report_dir` | Main thread | — | Never a gate; defers to the repo's CI SAST; fixes go through `pm` → `implement`. |
 | **`pr-review`** | Standalone entrypoint invoking `agents/reviewer.md` on any PR or branch | Main thread → `agents/reviewer.md` | `identities.reviewer` | Read-only if no PR exists; `auto_merge` defaults to off when invoked manually. |
+| **`ci`** | On-demand agent CI (`ci.provider: agent`): runs the configured steps in a container on a PR head SHA and posts the commit status | Main thread → `agents/ci.md` | `identities.ci` (falls back to `tester`) | Untrusted PRs run only after you confirm the SHA; local refs get a text-only report. |
 
 ---
 
@@ -30,6 +31,7 @@ Quick lookup table for all **11 skills** (`skills/`), **5 dedicated agents** (`a
 | **Coder** | `agents/coder.md` | `identities.coder` | Worktree TDD implementation, lean `# why` docstrings, atomic `<specs>/` + `<user_docs>/` updates, fast gates, PR creation & feedback fixes |
 | **Tester** | `agents/tester.md` | `identities.tester` | Fresh-context adversarial/edge-case/integration tests from Issue ACs + `<specs>/` + diff, full test suite, PR Test Verification Report |
 | **Improver** | `agents/improver.md` | `identities.improver` (falls back to `pm`) | Fresh-context classification of suggestions into local vs. plugin items, de-duplication, anonymised drafts; read-only |
+| **CI** | `agents/ci.md` | `identities.ci` (falls back to `tester`) | Only with `ci.provider: agent`: runs default-branch `ci.steps` in a throwaway container on the PR head SHA, posts the `adlc/ci` commit status and a results comment; never edits code |
 | **Reviewer** | `agents/reviewer.md` | `identities.reviewer` | Fresh-context unified two-axis review (incremental rounds 2–3), inline suggestions, `APPROVE`/`REQUEST_CHANGES`, autonomous squash-merge under `CODEOWNERS` & escalation rules |
 
 ---
@@ -60,6 +62,7 @@ Details: `docs/sdlc-contract.md`.
 | Scan for security issues | `/security branch` | `security` |
 | Feed lessons back into `.sdlc/` or the plugin | `/improve` or `/improve "<text>"` | `improve` |
 | Run an ad-hoc two-axis review on a PR/branch | `/pr-review 88` or `/pr-review main` | `pr-review` (`agents/reviewer.md`) |
+| Run agent CI on a PR (e.g. after a human push) | `/ci 88` | `ci` (`agents/ci.md`) |
 
 
 ---

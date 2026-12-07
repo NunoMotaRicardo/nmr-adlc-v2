@@ -16,7 +16,7 @@ Everything in `SKILL.md` (agents, tiered pipeline, escalation gates, bot identit
 4. Cross-repo independent issues (e.g., one in `repo-a` and one in `repo-b` with no dependency) can run in parallel across their respective repo checkouts simultaneously.
 
 ## 1. Fan Out Wave 1
-For each issue in the current wave, launch its own isolated worktree (`implement.worktree_path`, e.g., `.worktrees/issue-<N>`) and branch (`implement.branch`), then run the full `SKILL.md` steps 2–5 (`coder` → `tester` for `S`/`M` → `reviewer` → auto-merge or escalate) concurrently where your tool supports parallel subagents (or back-to-back without waiting on human merges when `auto_merge.enabled: true`).
+For each issue in the current wave, launch its own isolated worktree (`implement.worktree_path`, e.g., `.worktrees/issue-<N>`) and branch (`implement.branch`), then run the full `SKILL.md` steps 2–5 (`coder` → `tester` for `S`/`M` → `ci` when `ci.provider: agent` → `reviewer` → auto-merge or escalate) concurrently where your tool supports parallel subagents (or back-to-back without waiting on human merges when `auto_merge.enabled: true`).
 
 ## 2. Failure Isolation
 - One issue escalating or failing round 3 **never blocks independent sibling issues** in the same wave.
