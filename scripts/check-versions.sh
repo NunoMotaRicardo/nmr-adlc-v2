@@ -139,4 +139,5 @@ if [[ -n "$tag" ]]; then
   fi
   echo "tag $tag OK"
 fi
+"$(dirname "${BASH_SOURCE[0]}")/test-read-default-config.sh" >/dev/null || { echo "ERROR: scripts/test-read-default-config.sh failed" >&2; exit 1; }
 echo "versions OK ($ref)"
