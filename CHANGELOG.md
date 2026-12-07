@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - `setup` creates the `accepted` label (all roles; only a maintainer applies it) and, when `plugin-feedback.yml` is installed, the `plugin-feedback`, `gap`, `bug` and `improvement` labels.
 
 ### Changed
+- Contract: new "Reading config from the default branch" procedure (tested commands: origin URL must match `github.slug`, validated branch name, `ls-remote` HEAD comparison, `FETCH_HEAD` read, `github`/`identities`/`self_improvement` blocks must equal the origin copy); `improve` and `improver` point to it. The gate re-check now repeats all four checks and is referenced from `implement` single, parallel, batch and PR-feedback modes.
 - Untrusted Issue Gate: a `null` `lastEditedAt` means never edited (passes), while an error or unreadable response is undeterminable and fails closed.
 - Untrusted Issue Gate: ancestors are read with the parent-link command, and only the "No parent issue found" 404 means no parent; any other error fails closed.
 - Untrusted Issue Gate: ancestors in another repo meet the same trust bar (owner and role bots, otherwise `accepted` by that repo's maintainer).
