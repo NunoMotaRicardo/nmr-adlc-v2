@@ -45,6 +45,7 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 - Confirm all `Depends On` issues are closed (and any referenced PM Request is `status:sign-off` or closed). If blocked → stop and report.
 - **Plan approval gate:** if `implement.require_plan_approval` is `medium`/`high` and the issue's `Complexity` is at or above it, require the `plan-approved` label on the issue (`gh issue view <N> --json labels`). Missing → stop, tell `/pm` (parent Request → `Review`) and do not start. Treat unset `Complexity` on a schema/shared-contract/security change as Medium.
 - Confirm vertical slice fits within `implement.max_changed_loc` (tests included) and Acceptance Criteria are testable. If oversized or underspecified → escalate to `/pm` (parent Request → `Review`) and stop.
+- If the slice's scope includes workflow files (`.github/workflows/`), confirm the coder App has `Workflows: R/W` (see the wiki's App permissions table) before coding; otherwise stop and report.
 - Determine pipeline tier from `Size` / scope:
   - **`XS` (≤100 LOC, chores/docs/trivial fix):** `coder` → `reviewer` (skip separate `tester` spin-up; `coder` runs full gates).
   - **`S` / `M` (features, bugs, security, behavior changes):** `coder` → `tester` → `reviewer`.
