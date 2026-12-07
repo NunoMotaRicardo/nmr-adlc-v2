@@ -1,6 +1,6 @@
 # Skills & Agents Reference
 
-Quick lookup table for all **12 skills** (`skills/`), **6 dedicated agents** (`agents/`), and **7 optional GitHub App identities** in **adlc**.
+Quick lookup table for all **13 skills** (`skills/`), **6 dedicated agents** (`agents/`), and **7 optional GitHub App identities** in **adlc**.
 
 ---
 
@@ -19,6 +19,7 @@ Quick lookup table for all **12 skills** (`skills/`), **6 dedicated agents** (`a
 | **`improve`** | Self-improvement loop: collects `Suggested .sdlc/ updates` / `Suggested plugin improvements` from agent reports, files local items as `self-improvement` issues and anonymised plugin items as `plugin-feedback` issues in the plugin repo | Main thread → `agents/improver.md` | `identities.improver` (falls back to `pm`) | Never commits or edits plugin files; `self_improvement.mode: ask` shows plugin drafts first. See [Plugin Feedback Loop](#plugin-feedback-loop). |
 | **`security`** | On-demand read-only OWASP-baseline SAST (`full` / `changes` / `branch`), severity-ranked report saved under `security.report_dir` | Main thread | — | Never a gate; defers to the repo's CI SAST; fixes go through `pm` → `implement`. |
 | **`pr-review`** | Standalone entrypoint invoking `agents/reviewer.md` on any PR or branch | Main thread → `agents/reviewer.md` | `identities.reviewer` | Read-only if no PR exists; `auto_merge` defaults to off when invoked manually. |
+| **`ci-setup`** | Checks and prepares the machine and repo for agent CI: engine (via `scripts/adlc-ci-engine`), image, `ci` block, bot, dry run, required check | Main thread | — | Never runs sudo; tells you the command instead. Re-runnable. |
 | **`ci`** | On-demand agent CI (`ci.provider: agent`): runs the configured steps in a container on a PR head SHA and posts the commit status | Main thread → `agents/ci.md` | `identities.ci` (falls back to `tester`) | Untrusted PRs run only after you confirm the SHA; local refs get a text-only report. |
 
 ---
@@ -63,6 +64,7 @@ Details: `docs/sdlc-contract.md`.
 | Feed lessons back into `.sdlc/` or the plugin | `/improve` or `/improve "<text>"` | `improve` |
 | Run an ad-hoc two-axis review on a PR/branch | `/pr-review 88` or `/pr-review main` | `pr-review` (`agents/reviewer.md`) |
 | Run agent CI on a PR (e.g. after a human push) | `/ci 88` | `ci` (`agents/ci.md`) |
+| Set up agent CI on this machine/repo | `/ci-setup` | `ci-setup` |
 
 
 ---

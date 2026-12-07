@@ -4,6 +4,21 @@ Agent CI (`ci.provider: agent`) replaces GitHub-hosted CI with the **`ci` agent*
 
 There is **no runner service to deploy**: no daemon to register with GitHub, no webhook and no open port. The agent starts one short-lived container per command and removes it when the command finishes. What you install is a **container engine** (Docker or Podman) and, usually, a **CI image** holding your toolchain.
 
+## Quick path: `/ci-setup`
+
+Run **`/ci-setup`** in the repo (or choose *agent* in `/setup`). It goes through every step on this page in order, checks what is already done, does what needs no root after asking you, and gives you the exact command for anything that needs `sudo` or GitHub admin rights. Re-run it at any time, for example on a new machine. The rest of this page is the manual path and the reference.
+
+The engine part uses the plugin's helper script `scripts/adlc-ci-engine`. It is per machine, so it stays in the plugin and is never copied into `.sdlc/`; a script in the repo could be changed by any PR and then run with `sudo`.
+
+| Command | Needs root | Does |
+|---|---|---|
+| `adlc-ci-engine check [docker\|podman]` | No | Lists `OK` / `MISSING` / `INFO` for OS, engine, rootless mode, subordinate ID ranges, reachability and the user flags agent CI will use |
+| `adlc-ci-engine install` | **Yes**: run it yourself in a terminal | Installs rootless Podman (pacman, apt, dnf, zypper or apk) and adds your subordinate ID ranges if missing. It prints every `sudo` command and asks first, and never touches the `docker` group |
+| `adlc-ci-engine verify [docker\|podman] [image]` | No | Runs one throwaway container with agent CI's exact flags, and checks file ownership and that `--network none` is offline |
+| `adlc-ci-engine flags docker\|podman` | No | Prints the user-mapping flags; the `ci` agent calls this |
+
+Run it by its path inside the installed plugin; `/ci-setup` prints the full command for you.
+
 > Keep `ci.provider: github` (the default) if you want CI to run on every push, including human pushes, without an agent session. Agent CI only runs on pushes the agents make, or when you run `/ci <PR>`.
 
 ---
@@ -138,13 +153,33 @@ Commit the config (and `ci/Dockerfile` if you have one) through a normal PR.
 
 ---
 
-## 4. Bot identity (optional, recommended)
+## 4. The `ci` bot (recommended)
 
-The agent posts the status and comment as `identities.ci`, else `identities.tester`, else your own `gh` login. A dedicated App keeps the status separate from code-pushing bots:
+The agent posts the status and comment as `identities.ci`, else `identities.tester`, else your own `gh` login. Use a **dedicated `<prefix>-ci` App**. The point of a required check is that whoever writes the code can't mark it green. With the tester fallback, the same App that pushes test commits could also post `success`; with your own login, any of your sessions could. Only a dedicated App can be pinned as the check's *expected source* (step 5).
 
-1. Create a GitHub App `<prefix>-ci` with **Repository permissions** `Commit statuses: Read & write`, `Pull requests: Read & write`, `Contents: Read`, and install it on the repo (same flow as [Installation & Setup → Separate GitHub Apps](Installation-and-Setup#setting-up-separate-github-apps--autonomous-merge)).
-2. Save its key as `~/.config/adlc-bots/ci.pem` and run `/setup bots`. It writes `ci.json` and the `identities.ci` block (`token_cmd: "adlc-bot-token ci"`) and checks the installation.
-3. If you skip this and fall back to the tester App, add `Commit statuses: Read & write` to the tester App and accept the permission change on its installation.
+**Permissions.** It needs very little, because the agent fetches code with your local git credentials, not the App token:
+
+| Repository permission | Access | Why |
+|---|---|---|
+| Commit statuses | Read & write | Post `pending` / `success` / `failure` and read them back |
+| Pull requests | Read & write | Read the PR head SHA and author; post the results comment |
+| Metadata | Read | Mandatory for every App (set automatically) |
+
+Nothing else: no `Contents`, `Checks`, `Actions`, `Workflows`, `Issues` or `Administration`, so a leaked `ci` token can't push code, merge or change settings. Conversely, **no other role App should have `Commit statuses: write`**. The reviewer keeps `Read`; coder and tester need none.
+
+**Steps:**
+1. GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App**:
+   - Name `<prefix>-ci`; any homepage URL (e.g. the repo URL).
+   - **Webhook → Active**: off.
+   - Repository permissions as in the table above.
+   - **Where can this App be installed?** Only on this account.
+   - Optional: give it a distinct avatar so its statuses are easy to spot.
+2. **Generate a private key**, then save it as `~/.config/adlc-bots/ci.pem` (`chmod 600`).
+3. **Install App** → only the repos that use agent CI.
+4. Run `/setup bots` (or `/ci-setup`, step 7). It writes `~/.config/adlc-bots/ci.json`, mints a test token, checks that the installation reaches the repo, and adds `identities.ci` (`git_name`, `git_email`, `token_cmd: "adlc-bot-token ci"`) to `.sdlc/sdlc-config.yml`.
+5. Merge that config change. The agents read `identities` from the default branch only.
+
+**Fallback without a new App:** add `Commit statuses: Read & write` to the tester App and accept the permission change on each installation. Agent CI works, but the required check can't be pinned to a source that doesn't also push code.
 
 ---
 
@@ -152,7 +187,7 @@ The agent posts the status and comment as `identities.ci`, else `identities.test
 
 Without this, nothing on GitHub stops a red or missing CI from being merged by hand; only the `reviewer` agent enforces it.
 
-**Settings → Rules → Rulesets** (or **Branches → Branch protection**) on your default branch → **Require status checks to pass** → add **`adlc/ci`**. If the UI offers a source for the check, choose the `<prefix>-ci` App, so only that App can satisfy it.
+**Settings → Rules → Rulesets** (or **Branches → Branch protection**) on your default branch → **Require status checks to pass** → add **`adlc/ci`** and set its source to the **`<prefix>-ci` App**. With the source pinned, a status of the same name from any other App or user, including you, doesn't count.
 
 The context appears in the picker only after it has been posted once, so run step 6 first. `/setup` can make this change for you with your own `gh` login (admin), never a bot.
 

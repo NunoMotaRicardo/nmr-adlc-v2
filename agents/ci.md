@@ -18,15 +18,14 @@ A brief: PR number (`#PR`), or a local ref for a text-only run, plus the repo ro
 
 ## 1. Config (default branch only)
 - Run `<this agent's directory>/../scripts/read-default-config.sh config` and parse **that output** as YAML. Any non-zero exit: stop and tell the user. Never read `ci.*` or `quality_gates.*` from a PR checkout or worktree.
+- **Only exception:** a local-ref run whose brief says `config: working-tree` (set only by the `ci-setup` dry run, which the user started) reads `.sdlc/sdlc-config.yml` from the working tree instead and skips the `provider` check. Such a run never posts anything to GitHub.
 - `ci.provider` is not `agent` → return `CI_NOT_AGENT` and stop.
 - Resolve: `slug` = `github.slug`; `engine` (`docker`), `image` (required, else `MISSING_SCOPE`), `setup` (optional), `network` (`setup-only`), `timeout_minutes` (`30`), `status_context` (`adlc/ci`).
 - Steps: each `gate: <key>` becomes the command `quality_gates.<key>` (unknown or empty key → `MISSING_SCOPE`); each `run: <cmd>` is used verbatim. No `steps` → every non-empty `quality_gates.*` in the order `format_check`, `lint`, `type_check`, `test`, `security`. No steps at all → post `success` with description `no CI steps configured` and stop.
 - Identity: `identities.ci`, else `identities.tester`, else the default `gh` user. Get the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd <ci|tester>` and run only what it prints, directly and not through a shell, as `GH_TOKEN="$(<printed command>)"` on every `gh` call. Non-zero exit → stop. Use plain `gh`, never a generic wrapper such as `ngh` (it overwrites `GH_TOKEN`).
 - `<engine> info` fails → stop and report that the container engine is unavailable; post nothing.
-- User mapping (`<user>`), so files written into the checkout stay owned by the host user:
-  - rootful Docker (`docker info --format '{{.SecurityOptions}}'` has no `rootless`): `--user "$(id -u):$(id -g)"`
-  - rootless Docker (`rootless` present): `--user 0:0` (container root is the unprivileged host user)
-  - Podman (`podman info --format '{{.Host.Security.Rootless}}'` is `true`): `--userns=keep-id --user "$(id -u):$(id -g)"`; rootful Podman: as rootful Docker
+- User mapping (`<user>`), so files written into the checkout stay owned by the host user: the output of `<this agent's directory>/../scripts/adlc-ci-engine flags <engine>` (rootful: `--user <uid>:<gid>`; rootless Docker: `--user 0:0`; rootless Podman: `--userns=keep-id --user <uid>:<gid>`). Non-zero exit → engine unavailable, as above.
+- Engine unavailable → also tell the caller to run the `ci-setup` skill.
 
 ## 2. Pin the SHA and check out
 ```bash

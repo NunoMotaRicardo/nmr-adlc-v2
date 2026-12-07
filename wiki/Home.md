@@ -67,10 +67,10 @@ flowchart LR
 |---|---|
 | **[Repository Configuration (`.sdlc/`)](Repository-Configuration)** | File-by-file guide to `sdlc-config.yml` (`role`, `folders`, `identities`, `auto_merge`), `CODEOWNERS`, and GitHub Issue/PR templates. |
 | **[Documentation & Specs](Documentation-and-Specs)** | How `plans`, `decisions`, `specs`, and `user_docs` separate hot agent context from cold permanent records. |
-| **[Agent CI Setup](Agent-CI)** | Optional `ci.provider: agent`: install Docker/Podman, choose or build the CI image, configure `ci.*`, the `ci` bot and the required `adlc/ci` status check. |
+| **[Agent CI Setup](Agent-CI)** | Optional `ci.provider: agent`: `/ci-setup`, install Docker/Podman, choose or build the CI image, configure `ci.*`, the `ci` bot and the required `adlc/ci` status check. |
 | **[Multi-Repo Mode](Multi-Repo-Mode)** | Separating a `project` repo from managed `target` repos (code, operations, IaC, docs) via `repos.yml` and `project_repo`. |
 
 ### Reference
 | Page | What you'll learn |
 |---|---|
-| **[Skills Reference](Skills-Reference)** | Quick lookup table for all 12 skills, 6 agents, 7 bot identities, and common prompts, plus how to [report plugin feedback](Skills-Reference#plugin-feedback-loop). |
+| **[Skills Reference](Skills-Reference)** | Quick lookup table for all 13 skills, 6 agents, 7 bot identities, and common prompts, plus how to [report plugin feedback](Skills-Reference#plugin-feedback-loop). |
