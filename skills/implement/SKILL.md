@@ -52,6 +52,7 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 
 ### 2. Worktree & Board Start
 - Board move → `in_progress` (skipped silently if `github.project` absent).
+- **Board moves are made by this `implement` skill** (the main-thread orchestrator), not by the `coder`, `tester` or `reviewer` agents; moves of the parent Request (`Review`, `Sign-Off`) belong to the `pm` skill/agent. Sub-issue transitions: start → `in_progress`, PR opened → `in_review`, merged → `done`. Organization-owned project: use the role bot's token (Apps get `Projects` access there). User-owned project: use the user's own `gh` session, for `gh project` commands only (see the `pm` agent's personal-account Projects fallback).
 - Ensure worktree parent directory is gitignored (`git check-ignore`); create isolated worktree:
   ```bash
   git worktree add <implement.worktree_path> -b <implement.branch> <default_branch>
@@ -85,7 +86,7 @@ Once the PR is merged:
 1. Remove worktree (`git worktree remove <implement.worktree_path> 2>/dev/null || true && git worktree prune`).
 2. Board move coding sub-issue → `done` and unblock any coding sub-issues whose `Depends On` just cleared.
 3. If this issue is a child of a PM Request and **all sibling coding sub-issues are now closed**, invoke `/pm` (`verify.md` or `agents/pm.md`) immediately to run the **Post-Delivery Acceptance Audit** → `Sign-Off` (non-blocking) or `Review` (blocking). `pm` then invokes `improve` to turn the `Suggested .sdlc/ updates` / `Suggested plugin improvements` lines from all reports into issues.
-4. **Final report (Completion Bar):** deliver the human **one** consolidated report — what shipped (paths, PR links), AC verification, gate results (each mandatory gate passed or escalated with evidence), docs/specs updated (or why not), open items/escalations, any **security-scan suggestion** (if the change touched authentication, authorization, data access, tenancy, secrets or external input: suggest `/security branch`), and any `Suggested .sdlc/ updates`. The sub-issue is not delivered until this is sent.
+4. **Final report (Completion Bar):** deliver the human **one** consolidated report — what shipped (paths, PR links), AC verification, gate results (each mandatory gate passed or escalated with evidence), docs/specs updated (or why not), open items/escalations, any **security-scan suggestion** (if the change touched authentication, authorization, data access, tenancy, secrets or external input: suggest `/security branch`), and any `Suggested .sdlc/ updates`. Before sending, re-read board status for the delivered sub-issues and fix any that lag the transitions above. The sub-issue is not delivered until this is sent.
 
 ## Rules
 - Never bypass failing CI, unresolved threads, or `.github/CODEOWNERS`.
