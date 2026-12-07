@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - `pm` acceptance audit (`verify.md` 1 and 1a) ticks each verified criterion `- [x]`, leaves unmet or not-yet-observable ones `- [ ]` and names them, re-reads the body before Sign-Off, and the Acceptance Report carries a "Boxes ticked: n/m" line.
 - Identity preambles of `pm`, `analyst`, `improve`, `pr-review` (skills) and `pm`, `coder`, `tester`, `reviewer`, `improver` (agents) say to use plain `gh` for role-bot calls and never a generic `gh` wrapper such as `ngh`, which overwrites `GH_TOKEN`; `setup` Bot identities notes the conflict and tells owners to add "role bots win over the generic wrapper wherever identities exist" to user-level instructions.
+- `coder` and `tester` set the git identity per command (`git -c user.name=... -c user.email=...` or the `GIT_AUTHOR_*`/`GIT_COMMITTER_*` variables) instead of plain `git config`, which in a linked worktree writes the shared repository config; they also document pushing as the role bot with a per-command credential helper and calling the helper script by its location when its name is not on PATH.
+- Installation and Setup permissions table gives the coder `Workflows: R/W`, `Actions: Read` and `Checks: Read` (tester gets the two reads) and notes that permission changes must be accepted on each App installation; `setup` Bot identities verify step probes the CI reads with each role's token (a 403 means missing; on a public repo a 200 proves nothing, so confirm on the App installation page); `implement`'s feasibility gate checks the Workflows permission for slices touching `.github/workflows/`.
 
 ## [0.6.0] - 2026-12-07
 
