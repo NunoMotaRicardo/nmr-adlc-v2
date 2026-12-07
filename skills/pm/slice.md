@@ -18,6 +18,7 @@ For each affected target repo:
   - **Capability / Scenario Split** (core happy path → edge cases / bulk / reversals)
   - **Interface & Provider Split** (contracts + abstract interface + mocks → live provider + integration tests)
 - File each coding sub-issue in the **target repo whose PR closes it** (`gh issue create --repo <target.slug>`) using the canonical `work-item.yml` headings (`Kind`, `Summary`, `Spec & Decision Refs`, `Scope`, `Acceptance Criteria`, `Tasks`, `Depends On`, `Size`). Label every sub-issue **`task`** (`--label task`) so the board's Tasks view lists it, and carry any `security` or `breaking-change` escalation label onto the coding sub-issues!
+- Before filing sub-issues, re-check the Request's edit state per `docs/sdlc-contract.md` -> *Untrusted Issue Gate* ("Re-check before acting"); on failure, stop.
 - Link every coding sub-issue to the parent Request via native GitHub sub-issues (cross-repo supported under the same owner/org):
   ```bash
   child_id=$(gh api repos/<target.slug>/issues/<child_num> --jq '.id')
