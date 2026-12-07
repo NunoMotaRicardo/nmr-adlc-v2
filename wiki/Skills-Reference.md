@@ -1,6 +1,6 @@
 # Skills & Agents Reference
 
-Quick lookup table for all **11 skills** (`skills/`), **5 dedicated agents** (`agents/`), and **6 optional GitHub App identities** in **adlc**.
+Quick lookup table for all **12 skills** (`skills/`), **6 dedicated agents** (`agents/`), and **7 optional GitHub App identities** in **adlc**.
 
 ---
 

@@ -129,6 +129,8 @@ Do **not** create separate GitHub Apps per AI tool (10 apps). Create **one set o
    - **Require review from Code Owners** → **ON** *(enforces human approval via `.github/CODEOWNERS` on sensitive paths like `.github/`, `.sdlc/`, `CLAUDE.md`, `auth/`, `deploy/`)*
    - **Block force pushes** & **Restrict deletions** → **ON**
 
+> **Agent CI instead of GitHub Actions?** Follow [Agent CI Setup](Agent-CI) (container engine, CI image, `ci` App, required `adlc/ci` check).
+
 ### Step 3 — GitHub Project v2 & Wiki One-Time Steps
 - **Project v2 (Personal vs. Org note):** GitHub grants GitHub Apps `Projects: R/W` only on **Organization-owned** Projects v2. On a personal-account Project v2, `pm` uses its bot identity for issues/sub-issues/comments and falls back to your authenticated user `gh` session (`gh auth refresh -s read:project -s write:project`) solely for `gh project item-add` / `item-edit`. Add a **`Sign-Off`** option to your board's `Status` field and map its ID to `github.project.statuses.sign_off`.
 - **GitHub Wiki mirroring:** Enable **Wikis** under **Settings → General → Features** and create one initial page manually so `<repo>.wiki.git` exists before `wiki-sync.yml` runs.

@@ -92,7 +92,7 @@ Propose `quality_gates.test`, `lint`, `format_check`, `type_check`, and `securit
 #### CI provider
 Ask `ci.provider`, recommending `github` when `.github/workflows/` already runs the gates, else asking:
 - **`github`** (default): write `ci: {provider: github}` or omit the block.
-- **`agent`** (the `ci` agent runs the gates in a local container and posts a commit status; see `docs/sdlc-contract.md` -> *Agent CI*). Say that it only runs on pushes the agents make (or `/ci <PR>`), and that it runs PR code on this machine inside a container. Then, one at a time:
+- **`agent`** (the `ci` agent runs the gates in a local container and posts a commit status; see `docs/sdlc-contract.md` -> *Agent CI*). Point the user to the wiki page **Agent CI Setup** (`wiki/Agent-CI.md` in the plugin) for engine install, image building and troubleshooting. Say that it only runs on pushes the agents make (or `/ci <PR>`), and that it runs PR code on this machine inside a container. Then, one at a time:
   1. `engine`: check `docker info`, else `podman info`; neither works → say agent CI cannot run here and offer `github` instead.
   2. `image`: propose an official toolchain image matching step 3's ecosystem and version files (e.g. `.nvmrc`, `.python-version`, `go.mod`), and recommend pinning it by digest (`<engine> pull <image>` then `<engine> image inspect --format '{{index .RepoDigests 0}}' <image>`). Tools missing from public images need a user-built image; say so, never build one yourself.
   3. `setup`: the `tooling.md` install command, adjusted so caches stay in the checkout (`HOME` is `/work/.ci-home`); `none` → omit.

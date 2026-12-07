@@ -23,6 +23,10 @@ A brief: PR number (`#PR`), or a local ref for a text-only run, plus the repo ro
 - Steps: each `gate: <key>` becomes the command `quality_gates.<key>` (unknown or empty key → `MISSING_SCOPE`); each `run: <cmd>` is used verbatim. No `steps` → every non-empty `quality_gates.*` in the order `format_check`, `lint`, `type_check`, `test`, `security`. No steps at all → post `success` with description `no CI steps configured` and stop.
 - Identity: `identities.ci`, else `identities.tester`, else the default `gh` user. Get the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd <ci|tester>` and run only what it prints, directly and not through a shell, as `GH_TOKEN="$(<printed command>)"` on every `gh` call. Non-zero exit → stop. Use plain `gh`, never a generic wrapper such as `ngh` (it overwrites `GH_TOKEN`).
 - `<engine> info` fails → stop and report that the container engine is unavailable; post nothing.
+- User mapping (`<user>`), so files written into the checkout stay owned by the host user:
+  - rootful Docker (`docker info --format '{{.SecurityOptions}}'` has no `rootless`): `--user "$(id -u):$(id -g)"`
+  - rootless Docker (`rootless` present): `--user 0:0` (container root is the unprivileged host user)
+  - Podman (`podman info --format '{{.Host.Security.Rootless}}'` is `true`): `--userns=keep-id --user "$(id -u):$(id -g)"`; rootful Podman: as rootful Docker
 
 ## 2. Pin the SHA and check out
 ```bash
@@ -42,7 +46,7 @@ Post `pending` first: `gh api -X POST repos/<slug>/statuses/<sha> -f state=pendi
 Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string), then run it with this exact shape (one container per command, `<name>` = `adlc-ci-<PR>-<sha7>-<i>`):
 ```bash
 timeout <timeout_minutes>m <engine> run --rm --name <name> --network <net> \
-  --user "$(id -u):$(id -g)" -e HOME=/work/.ci-home -e CI=true \
+  <user> -e HOME=/work/.ci-home -e CI=true \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 2048 \
   -v "$work/src:/work" -v "$work/cmds:/ci:ro" -w /work --entrypoint sh <image> /ci/<i>.sh > "$work/<i>.log" 2>&1
 ```

@@ -46,7 +46,7 @@ flowchart TD
 
 ## Agent CI (`ci.provider: agent`)
 
-Set `ci.provider: agent` in `.sdlc/sdlc-config.yml` to replace GitHub-hosted CI with the **`ci` agent** (`agents/ci.md`); the default `github` keeps GitHub Actions.
+Set `ci.provider: agent` in `.sdlc/sdlc-config.yml` to replace GitHub-hosted CI with the **`ci` agent** (`agents/ci.md`); the default `github` keeps GitHub Actions. Install and setup steps: **[Agent CI Setup](Agent-CI)**.
 
 - **What runs:** `ci.setup` once (with network), then each of `ci.steps` (`gate: <quality_gates key>` or `run: <command>`; default all gates) in a fresh `ci.image` container on Docker or Podman: host uid, all capabilities dropped, no engine socket, no network for the steps unless `network: on`, a per-command timeout, no secrets.
 - **On what:** a fresh local clone of the PR head SHA. The `ci` and `quality_gates` blocks are read from the **default branch**, so a PR cannot change its own CI.
