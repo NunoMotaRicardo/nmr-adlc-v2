@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+
 ### Added
 - `improve`: worked pre-filing scan example (invented values, one draft before and after, plus the `needs-scan` case) and a closing friction-check line.
 - `setup` creates the `accepted` label (all roles; only a maintainer applies it) and, when `plugin-feedback.yml` is installed, the `plugin-feedback`, `gap`, `bug` and `improvement` labels.
@@ -83,7 +85,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.2.0...v0.3.0
