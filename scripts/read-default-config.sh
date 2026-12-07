@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Read .sdlc/sdlc-config.yml from the origin default branch, never from a PR checkout.
+# Usage: read-default-config.sh config | token-cmd <role> | url-ok <url> <slug>
+# Prints the origin config text or the validated token_cmd; exits 1 with "STOP: ..." on any failure.
+# Procedure and rules: docs/sdlc-contract.md -> "Reading config from the default branch".
+set -u
+export LC_ALL=C
+
+stop() { echo "STOP: $*" >&2; exit 1; }
+
+url_ok() { # $1 url, $2 slug
+  case "$1" in
+    "https://github.com/$2" | "https://github.com/$2.git" | "git@github.com:$2" | "git@github.com:$2.git" | \
+      "ssh://git@github.com/$2" | "ssh://git@github.com/$2.git") return 0 ;;
+  esac
+  return 1
+}
+
+# Strict-subset parser (no YAML library): prints the normalised trusted blocks of stdin or exits 1.
+# Rejects tabs, CR, top-level lines that are not `key:`, the trusted keys anywhere but one plain top-level
+# occurrence, and inside trusted blocks anything but `key: scalar`/`- scalar` where scalar is plain or
+# simply quoted (no block scalars, flow style, anchors, aliases, tags, merge keys).
+strict_blocks() {
+  awk '
+  function fail(m) { print "STOP: unsupported config syntax: " m " (line " NR ")" > "/dev/stderr"; failed = 1; exit 1 }
+  function scalar(v,   q) {
+    if (v ~ /^"/) { if (v !~ /^"[^"\\]*"( +#.*)?$/) fail("quoted value"); sub(/^"/, "", v); sub(/"( +#.*)?$/, "", v); return "\"" v "\"" }
+    if (v ~ /^\047/) { if (v !~ /^\047[^\047]*\047( +#.*)?$/) fail("quoted value"); sub(/^\047/, "", v); sub(/\047( +#.*)?$/, "", v); return "\047" v "\047" }
+    if (v ~ /^[|>{\[&*!%@`?,\]}]/) fail("value style")
+    sub(/ +#.*$/, "", v); sub(/ +$/, "", v)
+    if (v == "" || v ~ /: / || v ~ /:$/ || v ~ /<</) fail("plain value")
+    return v
+  }
+  BEGIN { split("github identities self_improvement", t, " "); for (i in t) trusted[t[i]] = 1 }
+  /\t/ { fail("tab") }
+  /\r/ { fail("carriage return") }
+  /^[ ]*(#|$)/ { next }
+  /<</ && cur { fail("merge key") }
+  {
+    if ($0 ~ /(^|[^A-Za-z0-9_])(github|identities|self_improvement)["\047]?[ ]*:/ && $0 !~ /^(github|identities|self_improvement):/) fail("trusted key outside its top-level line")
+    if ($0 ~ /\?[ ]+(github|identities|self_improvement)/) fail("complex key")
+  }
+  /^[^ ]/ {
+    if ($0 !~ /^[A-Za-z_][A-Za-z0-9_]*:( |$)/) fail("top-level line")
+    key = $0; sub(/:.*/, "", key)
+    cur = (key in trusted)
+    if (cur) {
+      if (++seen[key] > 1) fail("duplicate " key)
+      if ($0 !~ /^[A-Za-z_]+:[ ]*(#.*)?$/) fail("inline value on " key)
+      print key ":"
+    }
+    next
+  }
+  cur {
+    line = $0; match(line, /^ +/); ind = substr(line, 1, RLENGTH); rest = substr(line, RLENGTH + 1)
+    if (rest ~ /^- /) { sub(/^- +/, "", rest); print ind "- " scalar(rest); next }
+    if (rest !~ /^[A-Za-z0-9_.-]+:( |$)/) fail("block line")
+    k = rest; sub(/:.*/, "", k); v = rest; sub(/^[^:]*: */, "", v)
+    if (v == "" || v ~ /^#/) print ind k ":"; else print ind k ": " scalar(v)
+  }'
+}
+
+extract_token_cmd() { # $1 role, stdin: validated config text
+  awk -v role="$1" '
+  /^identities:/ { i = 1; next }
+  /^[A-Za-z_]/ { i = 0 }
+  i && $0 ~ ("^  " role ":[ ]*(#.*)?$") { r = 1; n++; next }
+  i && /^  [^ #]/ { r = 0 }
+  i && r && /^    token_cmd:/ { v = $0; sub(/^    token_cmd: */, "", v); c++
+    if (v ~ /^"/) { if (v !~ /^"[^"\\]+"( +#.*)?$/) bad = 1; sub(/^"/, "", v); sub(/"( +#.*)?$/, "", v) }
+    else if (v ~ /^\047/) { if (v !~ /^\047[^\047]+\047( +#.*)?$/) bad = 1; sub(/^\047/, "", v); sub(/\047( +#.*)?$/, "", v) }
+    else { if (v ~ /#/ || v ~ /^[|>{\[&*!%@`?,\]}]/ || v == "") bad = 1; sub(/ +$/, "", v) }
+    out = v }
+  END { if (n != 1 || c != 1 || bad || out == "") exit 1; print out }'
+}
+
+[ "${1:-}" = url-ok ] && { url_ok "${2:-}" "${3:-}" && echo ok || stop "origin url does not match slug"; exit; }
+
+mode=${1:-}; role=${2:-}
+case "$mode" in config) ;; token-cmd) [[ $role =~ ^[a-z0-9_-]+$ ]] || stop "invalid role" ;; *) stop "usage: config | token-cmd <role>" ;; esac
+
+top=$(git rev-parse --show-toplevel) || stop "not a git repo"
+cd "$top" || stop "cd failed"
+wt=.sdlc/sdlc-config.yml
+[ -f "$wt" ] || stop "no working-tree config"
+
+w=$(strict_blocks < "$wt") || exit 1
+slug=$(printf '%s\n' "$w" | awk '/^  slug:/{v=$2; gsub(/["\047]/,"",v); print v}')
+[[ $slug =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || stop "github.slug missing or malformed"
+
+url=$(git remote get-url origin) || stop "no origin"
+if [ -n "${READ_DEFAULT_CONFIG_TEST_ORIGIN:-}" ]; then # test hook only: the fixture origin is a local path
+  [ "$url" = "$READ_DEFAULT_CONFIG_TEST_ORIGIN" ] || stop "origin url does not match test origin"
+else
+  url_ok "$url" "$slug" || stop "origin url does not match github.slug"
+fi
+
+ref=$(git symbolic-ref -q refs/remotes/origin/HEAD) || stop "origin/HEAD unset (run: git remote set-head origin -a)"
+b=${ref#refs/remotes/origin/}
+[[ $b =~ ^[A-Za-z0-9._/-]+$ && $b != -* ]] || stop "unsafe default branch name"
+
+sym=$(git ls-remote --symref origin HEAD) || stop "ls-remote failed"
+remote_b=$(printf '%s\n' "$sym" | awk '$1=="ref:" && $3=="HEAD"{sub(/^refs\/heads\//,"",$2); print $2}')
+remote_sha=$(printf '%s\n' "$sym" | awk '$1!="ref:" && $2=="HEAD"{print $1}')
+[ -n "$remote_b" ] && [ "$remote_b" = "$b" ] || stop "origin/HEAD differs from remote HEAD"
+
+git fetch -q origin -- "$b" || stop "fetch failed"
+[ "$(git rev-parse FETCH_HEAD)" = "$remote_sha" ] || stop "FETCH_HEAD differs from remote HEAD"
+cfg=$(git show FETCH_HEAD:.sdlc/sdlc-config.yml) && [ -n "$cfg" ] || stop "config unreadable or empty"
+
+a=$(printf '%s\n' "$cfg" | strict_blocks) || exit 1
+[ "$a" = "$w" ] || stop "github/identities/self_improvement differ from origin copy"
+oslug=$(printf '%s\n' "$a" | awk '/^  slug:/{v=$2; gsub(/["\047]/,"",v); print v}')
+[ "$oslug" = "$slug" ] || stop "slug differs"
+
+if [ "$mode" = config ]; then
+  printf '%s\n' "$cfg"
+else
+  printf '%s\n' "$cfg" | extract_token_cmd "$role" || stop "token_cmd for role not found or not a plain/simply quoted value"
+fi
