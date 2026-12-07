@@ -52,7 +52,7 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 
 ### 2. Worktree & Board Start
 - Board move → `in_progress` (skipped silently if `github.project` absent).
-- **Board moves are the orchestrator's** (not the coder's, tester's or reviewer's): start → `in_progress`, PR opened → `in_review`, merged → `done`. Organization-owned project: use the role bot's token (Apps get `Projects` access there). User-owned project: use the user's own `gh` session, for `gh project` commands only (see the `pm` agent's personal-account Projects fallback).
+- **Board moves are made by this `implement` skill** (the main-thread orchestrator), not by the `coder`, `tester` or `reviewer` agents; moves of the parent Request (`Review`, `Sign-Off`) belong to the `pm` skill/agent. Sub-issue transitions: start → `in_progress`, PR opened → `in_review`, merged → `done`. Organization-owned project: use the role bot's token (Apps get `Projects` access there). User-owned project: use the user's own `gh` session, for `gh project` commands only (see the `pm` agent's personal-account Projects fallback).
 - Ensure worktree parent directory is gitignored (`git check-ignore`); create isolated worktree:
   ```bash
   git worktree add <implement.worktree_path> -b <implement.branch> <default_branch>
