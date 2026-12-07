@@ -67,7 +67,7 @@ Problem: the setup skill skipped the tooling step.
 Evidence: observed in a consuming repo, run from a local checkout; no identifiers retained.
 ```
 
-**Evasion cases** (all invented; each aborts after normalisation): `g<zero-width space>hp_...` (format character stripped, then the token rule hits), `gh<Cyrillic р>_...` (non-ASCII next to a token character), `'ghp_' + '...'` (collapsed view), `Bearer%20<24 chars>` (percent-decoded), a base64 blob that decodes to `Bearer ...`, and a bare 36-character hex string with no `commit`/`sha` beside it. A bare 40-character hex after `commit` is redacted as an identifier. In `ask` mode a redaction is reported as `identifier/url, Evidence line 2` (class, section, line), never with the value.
+**Evasion cases** (all invented; each aborts after normalisation): `g<zero-width space>hp_...` (format character stripped, then the token rule hits), `gh<Cyrillic р>_...` (non-ASCII next to a token character), `'ghp_' + '...'` (collapsed view), `Bearer%20<24 chars>` (percent-decoded), a base64 blob that decodes to `Bearer ...`, and a bare 36-character hex string with no `commit`/`sha` beside it. A bare 40-character hex after `commit` is redacted as an identifier. In `ask` mode a redaction is reported as `identifier/url, Evidence, line 2, column 14` (class, section, line, column; plus the decoding layer if any), never with the value.
 
 **`needs-scan` case:** if the improver cannot tell whether a fragment such as `acme build box` is a project or host name, it keeps the fragment, sets `needs-scan`, and the draft is shown for confirmation (or printed), never auto-filed, even in `mode: auto`.
 
