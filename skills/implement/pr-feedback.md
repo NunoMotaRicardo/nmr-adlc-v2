@@ -37,4 +37,5 @@ Skip if nothing needs code. Otherwise delegate confirmed blocking (and small in-
 
 ## 5. Follow-Up Debt & Incremental Re-Review
 - For real, untracked, out-of-scope debt discovered during review, file an `improvement` PM Request (or offer in a single batched list if running interactively).
+- When `ci.provider: agent`, run **`ci` agent** (`agents/ci.md`) on the new head SHA first (`SKILL.md` step 4b).
 - Move implicated issue(s) back to `in_review` and spawn **`reviewer` agent** (`agents/reviewer.md`) in **incremental mode** (`last_reviewed_sha..HEAD`) to verify fixes and submit `APPROVE` (+ auto-merge if eligible).

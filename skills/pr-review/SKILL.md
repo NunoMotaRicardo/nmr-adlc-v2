@@ -22,6 +22,7 @@ You are a thin orchestrator that invokes the fresh-context **`reviewer` agent** 
 2. Verify the diff is non-empty (`git diff <fixed-point>...HEAD --stat`) and resolve any open PR for the branch (`gh pr list --head <branch>`).
 3. Delegate to **`agents/reviewer.md`** in a fresh subagent context (or run inline as an isolated phase re-reading `agents/reviewer.md` where subagents aren't supported), passing the PR number (or read-only mode if none), fixed point / `last_reviewed_sha`, and any spec pointer.
    - Note: when invoked manually via `/pr-review` outside `/implement`, pass **`auto_merge: off`** unless the user explicitly asked to merge on approval.
+   - On `CI_MISSING` (repo uses `ci.provider: agent` and the head SHA has no CI status): offer to run the `ci` skill on the PR, then re-run the review.
 4. Relay the review URL (or text report if read-only), inline comment count, per-severity finding counts (Critical / Warning / Info), and submitted event (`COMMENT`, `REQUEST_CHANGES`, or `APPROVE`).
 
 ## Local (no-PR) review mode

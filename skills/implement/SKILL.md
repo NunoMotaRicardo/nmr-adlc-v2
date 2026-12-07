@@ -14,6 +14,7 @@ You are the **autonomous delivery orchestrator** in the main thread. You drive o
 - **`coder`** → `<this skill's directory>/../../agents/coder.md`
 - **`tester`** → `<this skill's directory>/../../agents/tester.md`
 - **`reviewer`** → `<this skill's directory>/../../agents/reviewer.md`
+- **`ci`** → `<this skill's directory>/../../agents/ci.md` (only when `ci.provider: agent`)
 
 You orchestrate, gate, and escalate — you never write code, tests, or reviews directly.
 
@@ -32,6 +33,7 @@ Read `.sdlc/sdlc-config.yml` at the target repo root (`git rev-parse --show-topl
 - `folders.{specs,user_docs}`, `implement.{worktree_path,branch,max_changed_loc,require_plan_approval}`, `quality_gates.*`.
 - Optional `identities.{coder,tester,reviewer}` (each agent applies its own bot identity; omit to fall back to default `gh`/git user).
 - Optional `review.bots` and `review.auto_merge.{enabled,merge_method,escalate_labels}`.
+- Optional `ci.provider` (`github` default | `agent`), read from the default branch via `<this skill's directory>/../../scripts/read-default-config.sh config` (stop on failure).
 - Optional `model_hints.{deep,balanced,fast}`: if the host can choose models, spawn each agent at its tier (`coder` balanced, `tester` fast, `reviewer` balanced+, deep for `security`/contract PRs); otherwise ignore. Never hard-code model names.
 
 ## Brief Contract
@@ -69,9 +71,16 @@ Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, wor
 - `tester` reads ONLY Issue ACs + `<specs>/` + diff (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs the **full** gate suite, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
 - If `tester` reports **`DEFECT FOUND`** → relay failing test & spec violation to `coder` (max 3 fix rounds on the same gate, then stop and escalate with evidence: failing output + what was tried). Re-run only the failed gate and gates whose input changed.
 
+### 4b. CI — `ci` Agent *(only when `ci.provider: agent`)*
+After the last push of step 3 or 4, spawn fresh-context `ci` (`agents/ci.md`) with PR `#PR`. It posts the `ci.status_context` commit status on the head SHA.
+- **`CI_FAILURE`** → relay the failing steps and comment link to `coder` as a fix round (same 3-round cap as step 4), then re-run `ci`.
+- Re-run `ci` after **every** later push to the PR (pr-feedback fixes, tester commits): a status covers one SHA only.
+- Engine unavailable or `MISSING_SCOPE` → stop and escalate; never review or merge without a status.
+
 ### 5. Unified Two-Axis Review & Auto-Merge — `reviewer` Agent (max 3 rounds)
 Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR`:
 - **Round 1:** full diff (`<default_branch>...HEAD`).
+- `reviewer` returns **`CI_MISSING`** (agent CI, no status on the current head) → run step 4b, then re-spawn `reviewer` at the same round.
 - **Rounds 2–3:** **incremental re-review** (`<last_reviewed_sha>..HEAD` + open threads only) — saves context tokens!
 - `reviewer` publishes one real GitHub PR review under `identities.reviewer` (`REQUEST_CHANGES` or `APPROVE`).
 - **If `REQUEST_CHANGES` (rounds 1–2)** or external bots in `review.bots` post open comments → run `pr-feedback.md` (triage → `coder` fixes with regression test → `tester` verifies if behavior-critical → reply & resolve threads) and re-run `reviewer` at round + 1 with `last_reviewed_sha`.

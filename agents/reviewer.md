@@ -40,6 +40,7 @@ Use `--show-toplevel` as the root for every file read. Before trusting any line 
 - **Spec source (priority order):** explicit issue/spec pointer → PR `Closes #N` / commit `#N` (`gh issue view <N>`) → matching `<specs>/*.md` or linked decision record in `project_repo`. The Spec axis is **mandatory whenever Acceptance Criteria exist**. If none can be resolved, do **not** silently skip it: raise a visible **Warning (axis: Spec, type `underspecified`)** — "no Acceptance Criteria found; Spec axis not verifiable" — and review Standards only.
 - **Standards sources:** `CLAUDE.md`/`AGENTS.md` conventions & non-negotiables, `<specs>/*.md` (normative contracts & layering rules), `.sdlc/repo-structure.md`, and `.sdlc/quality-gates.md`.
 - **CI vs. Judgement:** Assume CI gates lint, format, types, SAST, and tests (verify PR check status via `gh pr checks <PR>` when a PR exists; run `quality_gates.*` locally only if reviewing without CI). Spend your review on correctness, contracts, design, and spec fidelity.
+- **Agent CI:** read `ci.provider` and `ci.status_context` (default `adlc/ci`) from the default branch via `<this agent's directory>/../scripts/read-default-config.sh config` (stop on failure; never from the PR checkout). If `agent`, CI is green only when the newest status for that context on the PR's **current** `headRefOid` (`gh api repos/<slug>/commits/<sha>/statuses`) is `success` and its `creator` is the CI identity (`identities.ci`, else `identities.tester`, else the default `gh` user; match login as in `docs/sdlc-contract.md` -> *Untrusted Issue Gate*). No such status, or still `pending` → return **`CI_MISSING`** before reviewing (standalone `pr-review`: say "run `/ci <PR>`"). `failure` counts as failing CI. Any other failing check on the PR still blocks.
 - **Fowler Code Smell Baseline** (*judgement calls only; repo standards always override*): Mysterious Name, Duplicated Code, Feature Envy, Data Clumps, Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change, Speculative Generality, Message Chains, Middle Man, Refused Bequest.
 
 ## Step 3 — Two-Axis Audit (Keep Axes Strictly Separate)
@@ -67,7 +68,7 @@ Findings are listed per axis (Standards, Spec) with their severity; end with the
 
 Build the pending review JSON with `jq` (handling quotes/backticks safely; if a 422 rejects an anchor, fold that comment into the unanchored body and retry) and submit with one atomic event:
 - **`REQUEST_CHANGES`** — if there is ≥ 1 **Critical** finding (hard Standards violation, `missing`/`wrong` Spec finding, or failing CI checks).
-- **`APPROVE`** — **only** when there are **zero Critical** findings on both axes, CI checks are green (or pending with no failures), and `identities.reviewer` is a **distinct** GitHub identity from the PR author. *(If running without a separate reviewer bot identity — i.e., same actor as PR author — submit **`COMMENT`** instead, since GitHub forbids self-approval, and note that human approval is required.)*
+- **`APPROVE`** — **only** when there are **zero Critical** findings on both axes, CI checks are green (or pending with no failures; with agent CI the status must be `success`, never pending), and `identities.reviewer` is a **distinct** GitHub identity from the PR author. *(If running without a separate reviewer bot identity — i.e., same actor as PR author — submit **`COMMENT`** instead, since GitHub forbids self-approval, and note that human approval is required.)*
 
 Verify the submitted review body via `gh api repos/<slug>/pulls/<PR>/reviews/<id> --jq '.body'` before reporting.
 
@@ -87,7 +88,7 @@ Check `review.auto_merge.enabled` in `.sdlc/sdlc-config.yml` **only after submit
   ```bash
   gh pr merge <PR> --<merge_method> --auto --delete-branch
   ```
-  (or without `--auto` if all required checks are already green). Return `MERGED` (or `AUTO_MERGE_ENABLED`) with the commit SHA and review URL.
+  (or without `--auto` if all required checks are already green). With `ci.provider: agent`, use `--auto` only when `ci.status_context` is a required status check on `<default_branch>`; otherwise merge only after confirming the agent status is `success` on the current head SHA. Return `MERGED` (or `AUTO_MERGE_ENABLED`) with the commit SHA and review URL.
 
 ## Hard Rules
 - Never modify code, commit, or push to the PR branch.

@@ -20,6 +20,7 @@
 - [Repository Configuration (.sdlc)](Repository-Configuration)
 - [Documentation & Specs](Documentation-and-Specs)
 - [Multi-Repo Mode](Multi-Repo-Mode)
+- [Agent CI Setup](Agent-CI)
 
 ---
 

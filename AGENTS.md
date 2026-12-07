@@ -13,7 +13,7 @@ Tool-neutral skills for the full dev lifecycle (brainstorm → research → plan
 ## Layout
 ```
 skills/<name>/             one skill each (+ supporting briefs next to SKILL.md)
-agents/<name>.md           dedicated fresh-context agent definitions (pm, coder, tester, reviewer)
+agents/<name>.md           dedicated fresh-context agent definitions (pm, coder, tester, reviewer, improver, ci)
 templates/sdlc/            templates the `setup` skill copies into a target repo's .sdlc/
 templates/github/          GitHub Issue Form and PR templates copied into .github/ by role
 docs/sdlc-contract.md      reference for the .sdlc contract
@@ -23,7 +23,7 @@ assets/                    plugin icons (icon.svg, logo.png)
 .codex-plugin/             Codex manifest
 .cursor-plugin/            Cursor manifest
 gemini-extension.json      Gemini CLI manifest
-scripts/                   check-versions.sh, release.sh, adlc-bot-token, read-default-config.sh, test-read-default-config.sh
+scripts/                   check-versions.sh, release.sh, adlc-bot-token, read-default-config.sh, test-read-default-config.sh, adlc-ci-engine, test-adlc-ci-engine.sh
 wiki/                      documentation, mirrored to the GitHub wiki
 ```
 

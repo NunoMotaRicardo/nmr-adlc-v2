@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# Prepare and check the container engine used by agent CI (ci.provider: agent). Linux only.
+#
+# Usage:
+#   adlc-ci-engine check   [docker|podman]   Report what is ready and what is missing (no root, no changes).
+#   adlc-ci-engine install                   Install rootless Podman and the subordinate ID ranges it needs.
+#                                            Needs sudo: run it yourself in a terminal, never from an agent.
+#   adlc-ci-engine verify  [docker|podman] [image]
+#                                            Run a throwaway container with agent CI's exact flags and check
+#                                            that files written to the mount stay owned by you and that
+#                                            --network none really has no network.
+#   adlc-ci-engine flags   docker|podman     Print the user-mapping flags agent CI uses for this engine mode.
+#
+# check output: one line per item, "OK <item> <detail>", "MISSING <item> <how to fix>" or
+# "INFO <item> <detail>"; exit 0 when the engine is usable, 1 otherwise.
+# Engine choice when not given: podman if installed, else docker.
+set -u
+export LC_ALL=C
+
+die() { echo "error: $*" >&2; exit 2; }
+ok() { echo "OK $*"; }
+missing() { echo "MISSING $*"; fails=$((fails + 1)); }
+info() { echo "INFO $*"; }
+fails=0
+
+pick_engine() { # $1 optional explicit engine
+  case "${1:-}" in
+    docker | podman) echo "$1" ;;
+    "") if command -v podman >/dev/null 2>&1; then echo podman; elif command -v docker >/dev/null 2>&1; then echo docker; else echo podman; fi ;;
+    *) die "engine must be docker or podman" ;;
+  esac
+}
+
+# rootful | rootless | unavailable
+engine_mode() { # $1 engine
+  case "$1" in
+    podman)
+      local r; r=$(podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null) || { echo unavailable; return; }
+      [ "$r" = true ] && echo rootless || echo rootful ;;
+    docker)
+      local s; s=$(docker info --format '{{.SecurityOptions}}' 2>/dev/null) || { echo unavailable; return; }
+      case "$s" in *rootless*) echo rootless ;; *) echo rootful ;; esac ;;
+  esac
+}
+
+user_flags() { # $1 engine, $2 mode
+  case "$1:$2" in
+    docker:rootless) echo "--user 0:0" ;;
+    podman:rootless) echo "--userns=keep-id --user $(id -u):$(id -g)" ;;
+    *:rootful) echo "--user $(id -u):$(id -g)" ;;
+    *) return 1 ;;
+  esac
+}
+
+pkg_manager() {
+  local m; for m in pacman apt-get dnf zypper apk; do command -v "$m" >/dev/null 2>&1 && { echo "$m"; return; }; done
+  echo none
+}
+
+subids_ok() { # subordinate uid and gid ranges for the current user
+  local u; u=$(id -un)
+  grep -qE "^($u|$(id -u)):" /etc/subuid 2>/dev/null && grep -qE "^($u|$(id -u)):" /etc/subgid 2>/dev/null
+}
+
+cmd_check() {
+  local engine mode
+  [ "$(uname -s)" = Linux ] || { missing os "not Linux: install Docker Desktop, OrbStack, Colima or Podman Desktop (see the wiki page Agent CI Setup)"; exit 1; }
+  ok os "$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-Linux}")"
+  info pkg_manager "$(pkg_manager)"
+  engine=$(pick_engine "${1:-}")
+  info engine "$engine"
+  if ! command -v "$engine" >/dev/null 2>&1; then
+    if [ "$engine" = podman ]; then missing engine_installed "run in your terminal: $0 install"
+    else missing engine_installed "install Docker (prefer rootless mode: docs.docker.com/engine/security/rootless) or use podman: $0 install"; fi
+    exit 1
+  fi
+  ok engine_installed "$("$engine" --version 2>/dev/null | head -1)"
+  if [ "$engine" = podman ] && ! subids_ok; then
+    missing subids "no /etc/subuid or /etc/subgid range for $(id -un); run in your terminal: $0 install"
+  elif [ "$engine" = podman ]; then
+    ok subids "$(grep -E "^($(id -un)|$(id -u)):" /etc/subuid | head -1)"
+  fi
+  mode=$(engine_mode "$engine")
+  case "$mode" in
+    unavailable)
+      if [ "$engine" = docker ]; then missing engine_reachable "'docker info' fails: start the daemon (systemctl --user start docker for rootless, sudo systemctl start docker for rootful) or check DOCKER_HOST"
+      else missing engine_reachable "'podman info' fails: try 'podman system migrate', then re-run check"; fi
+      exit 1 ;;
+    rootful)
+      ok engine_reachable "$engine rootful"
+      [ "$engine" = docker ] && info warning "rootful Docker: the docker group is root-equivalent; rootless Podman or Docker is safer" ;;
+    rootless) ok engine_reachable "$engine rootless" ;;
+  esac
+  ok user_flags "$(user_flags "$engine" "$mode")"
+  [ "$fails" -eq 0 ]
+}
+
+cmd_install() {
+  [ "$(uname -s)" = Linux ] || die "Linux only; on macOS/Windows use Docker Desktop, OrbStack, Colima or Podman Desktop"
+  [ -t 0 ] && [ -t 1 ] || die "run this yourself in an interactive terminal (it uses sudo); agents must not run it"
+  [ "$(id -u)" -ne 0 ] || die "run as your normal user, not root (rootless Podman is per user)"
+  command -v sudo >/dev/null 2>&1 || die "sudo not found"
+  local pm user plan=()
+  pm=$(pkg_manager); user=$(id -un)
+  if ! command -v podman >/dev/null 2>&1; then
+    case "$pm" in
+      pacman) plan+=("pacman -S --needed --noconfirm podman") ;;
+      apt-get) plan+=("apt-get update" "apt-get install -y podman uidmap") ;;
+      dnf) plan+=("dnf install -y podman") ;;
+      zypper) plan+=("zypper --non-interactive install podman") ;;
+      apk) plan+=("apk add podman") ;;
+      *) die "unknown package manager: install podman by hand (podman.io/docs/installation), then re-run" ;;
+    esac
+  fi
+  subids_ok || plan+=("usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $user")
+  if [ ${#plan[@]} -eq 0 ]; then
+    echo "Nothing to install: podman and subordinate ID ranges are present."
+  else
+    echo "These commands will run with sudo:"
+    printf '  sudo %s\n' "${plan[@]}"
+    read -r -p "Proceed? [y/N] " a
+    [ "$a" = y ] || [ "$a" = Y ] || { echo "Aborted; nothing changed."; exit 1; }
+    local c
+    for c in "${plan[@]}"; do
+      echo "+ sudo $c"
+      # shellcheck disable=SC2086  # fixed command strings defined above, split on purpose
+      sudo $c || die "failed: sudo $c"
+    done
+  fi
+  echo "+ podman system migrate"
+  podman system migrate >/dev/null 2>&1 || true
+  echo
+  echo "Never adds you to the docker group. Now run: $0 verify podman"
+}
+
+cmd_verify() {
+  local engine image mode flags out
+  engine=$(pick_engine "${1:-}"); image=${2:-docker.io/library/busybox:stable}
+  mode=$(engine_mode "$engine")
+  [ "$mode" != unavailable ] || { echo "MISSING engine_reachable run: $0 check $engine"; exit 1; }
+  flags=$(user_flags "$engine" "$mode")
+  dir=$(mktemp -d) || die "mktemp failed"   # global: the EXIT trap runs after this function returns
+  trap 'rm -rf "$dir" 2>/dev/null' EXIT
+  mkdir -p "$dir/src" "$dir/cmds"
+  printf '%s\n' 'echo ok > /work/probe' 'mkdir -p "$HOME" && echo ok > "$HOME/probe"' \
+    '(wget -q -T 3 -O /dev/null http://example.com || curl -s -m 3 -o /dev/null http://example.com) 2>/dev/null && echo NET_UP || echo NET_DOWN' \
+    > "$dir/cmds/1.sh"
+  # shellcheck disable=SC2086  # $flags is a fixed flag list from user_flags
+  out=$(timeout 5m "$engine" run --rm --network none $flags -e HOME=/work/.ci-home -e CI=true \
+    --cap-drop ALL --security-opt no-new-privileges --pids-limit 2048 \
+    -v "$dir/src:/work" -v "$dir/cmds:/ci:ro" -w /work --entrypoint sh "$image" /ci/1.sh 2>&1)
+  local rc=$?
+  [ $rc -eq 0 ] || { echo "MISSING container_run exit $rc: $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"; exit 1; }
+  ok container_run "$engine $mode, image $image"
+  if [ -f "$dir/src/probe" ] && [ "$(stat -c %u "$dir/src/probe")" = "$(id -u)" ] && [ "$(stat -c %u "$dir/src/.ci-home/probe")" = "$(id -u)" ]; then
+    ok file_ownership "files written in the container are owned by $(id -un)"
+  else
+    missing file_ownership "files written in the container are not owned by you; report this with: $0 check $engine"
+  fi
+  case "$out" in
+    *NET_DOWN*) ok network_none "steps can be run offline" ;;
+    *NET_UP*) missing network_none "--network none still reached the internet" ;;
+  esac
+  [ "$fails" -eq 0 ]
+}
+
+cmd_flags() {
+  local engine mode
+  engine=$(pick_engine "${1:-}"); [ -n "${1:-}" ] || die "usage: flags docker|podman"
+  mode=$(engine_mode "$engine")
+  user_flags "$engine" "$mode" || { echo "error: $engine is unavailable" >&2; exit 1; }
+}
+
+case "${1:-}:${2:-}" in check:* | verify:* | flags:*) case "${2:-}" in "" | docker | podman) ;; *) die "engine must be docker or podman" ;; esac ;; esac
+
+case "${1:-}" in
+  check) shift; cmd_check "$@" ;;
+  install) shift; cmd_install "$@" ;;
+  verify) shift; cmd_verify "$@" ;;
+  flags) shift; cmd_flags "$@" ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

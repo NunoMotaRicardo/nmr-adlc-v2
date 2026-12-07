@@ -64,6 +64,7 @@ In GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App*
 | `<prefix>-pm[bot]` | `Issues: R/W`, `Pull requests: Read`, `Contents: Read` | `project` + all `target` repos |
 | `<prefix>-coder[bot]` | `Contents: R/W`, `Pull requests: R/W`, `Issues: R/W`, `Workflows: R/W` *(to push `.github/workflows/` changes)*, `Actions: Read`, `Checks: Read` *(to read CI results)* | `target` repos (and `project` if needed) |
 | `<prefix>-tester[bot]` | `Contents: R/W`, `Pull requests: R/W`, `Issues: Read` *(to read the issue's Acceptance Criteria)*, `Actions: Read`, `Checks: Read` *(to read CI results)* | `target` repos |
+| `<prefix>-ci[bot]` *(only for `ci.provider: agent`; recommended over the tester fallback, see [Agent CI Setup](Agent-CI#4-the-ci-bot-recommended))* | `Commit statuses: R/W`, `Pull requests: R/W` *(head SHA, results comment)*, nothing else | repos using agent CI |
 | `<prefix>-reviewer[bot]` | `Pull requests: R/W`, `Contents: R/W` *(for merge API)*, `Checks: Read`, `Actions: Read` *(to read CI job logs)*, `Commit statuses: Read` | `target` repos (and `project`) |
 
 After changing an App's permissions, the owner must also accept the updated permissions on each App installation (GitHub: **Settings → Applications → Installed GitHub Apps → Review request**); until then the installation token keeps the old permissions.
@@ -127,6 +128,8 @@ Do **not** create separate GitHub Apps per AI tool (10 apps). Create **one set o
    - **Require status checks to pass** → **ON** *(select your CI gate jobs so red CI can never merge)*
    - **Require review from Code Owners** → **ON** *(enforces human approval via `.github/CODEOWNERS` on sensitive paths like `.github/`, `.sdlc/`, `CLAUDE.md`, `auth/`, `deploy/`)*
    - **Block force pushes** & **Restrict deletions** → **ON**
+
+> **Agent CI instead of GitHub Actions?** Follow [Agent CI Setup](Agent-CI) (container engine, CI image, `ci` App, required `adlc/ci` check).
 
 ### Step 3 — GitHub Project v2 & Wiki One-Time Steps
 - **Project v2 (Personal vs. Org note):** GitHub grants GitHub Apps `Projects: R/W` only on **Organization-owned** Projects v2. On a personal-account Project v2, `pm` uses its bot identity for issues/sub-issues/comments and falls back to your authenticated user `gh` session (`gh auth refresh -s read:project -s write:project`) solely for `gh project item-add` / `item-edit`. Add a **`Sign-Off`** option to your board's `Status` field and map its ID to `github.project.statuses.sign_off`.

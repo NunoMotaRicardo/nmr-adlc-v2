@@ -29,7 +29,7 @@ For each issue:
 ## 3. One PR, Unified Review & Merge
 1. Re-check (all four gate checks, fresh reads) per `docs/sdlc-contract.md` -> *Untrusted Issue Gate* -> "Re-check before acting" for every issue in the batch and its ancestors, immediately before opening the PR; on failure open nothing and apply `status:review`. Then open a single PR against `<default_branch>` with one `Closes #<N>` per landed issue, per-issue summaries, final quality-gate results, and a **Not included** section for any skipped/failed issue.
 2. Board move landed issues → `in_review`.
-3. Run **`reviewer` agent** (`agents/reviewer.md`, max 3 rounds; incremental `last_reviewed_sha..HEAD` on rounds 2–3). In `pr-feedback.md`, map each comment to its owning issue via `git blame` against per-issue SHAs.
+3. When `ci.provider: agent`, run **`ci` agent** (`agents/ci.md`) on the PR first, and again after every push (`SKILL.md` step 4b). Run **`reviewer` agent** (`agents/reviewer.md`, max 3 rounds; incremental `last_reviewed_sha..HEAD` on rounds 2–3). In `pr-feedback.md`, map each comment to its owning issue via `git blame` against per-issue SHAs.
 4. On `APPROVE`, `reviewer` applies the same `review.auto_merge` + `CODEOWNERS` + Escalation Triggers gate (note: `max_changed_loc` escalation checks per-issue estimates, not the sum of the batch).
 
 ## 4. Cleanup & Handoff to `pm`
