@@ -58,9 +58,9 @@ Evidence: seen in example-org/example-app#123 (see https://git.example.invalid/e
 | `/home/alice/work/example-app` | absolute path | redact to `a local checkout` |
 | `issue-123-fix` | branch name | remove |
 | `build01.example.invalid` | bare hostname | remove |
-| `ghp_EXAMPLE...` | token-like string | **abort**: never redact-and-keep a secret; show the user the offending text and drop the draft until the secret is rotated and removed |
+| `ghp_EXAMPLE...` | token-like string | redact, or abort the draft and show the user the offending text (this example aborts) |
 
-**After the scan** (the token hit aborts the draft; once the user removes the secret from the source text and the draft is regenerated, every other hit is redacted as above and the re-scan is clean):
+**After the scan:** in this example the token hit aborts the draft and the user sees the offending text. Had the token been redacted instead, every hit would be redacted as above and the re-scan would be clean, giving:
 ```
 Problem: the setup skill skipped the tooling step.
 Evidence: observed in a consuming repo, run from a local checkout; no identifiers retained.
