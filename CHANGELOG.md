@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `improve`: worked pre-filing scan example (invented values, one draft before and after, plus the `needs-scan` case) and a closing friction-check line.
+- `setup` creates the `accepted` label (all roles; only a maintainer applies it) and, when `plugin-feedback.yml` is installed, the `plugin-feedback`, `gap`, `bug` and `improvement` labels.
+
+### Changed
+- Untrusted Issue Gate: a `null` `lastEditedAt` means never edited (passes), while an error or unreadable response is undeterminable and fails closed.
+- Untrusted Issue Gate: ancestors are read with the parent-link command, and only the "No parent issue found" 404 means no parent; any other error fails closed.
+- Untrusted Issue Gate: ancestors in another repo meet the same trust bar (owner and role bots, otherwise `accepted` by that repo's maintainer).
+- Untrusted Issue Gate: trusted authors skip only the author check for that issue; ancestors are still checked.
+- `implement` points to the gate in every mode (single, parallel, batch) and on PR-feedback runs.
+
 ## [0.5.0] - 2026-12-06
 
 ### Added
