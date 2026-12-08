@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `implement` step 5 nests the reviewer-result bullets (`ESCALATED` without a review, `CI_MISSING`, `CI_RERUN`, `CI_RERUN_NEEDED`) under their lead-in line; formatting only, no rule changes.
+
 ## [0.7.1] - 2026-12-08
 
 ### Added
