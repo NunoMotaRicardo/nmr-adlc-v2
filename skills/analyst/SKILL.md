@@ -68,6 +68,12 @@ Every long-term initiative has **two synchronized surfaces**:
 6. **Hand off to `pm` (`file-request`):**
    - Confirm the scope with the user once before filing outward Requests (especially when opening multiple Requests from a plan).
    - File a structured Request issue (`request-<type>.yml` for `feature` / `improvement` / `security` / `platform` / `operational`, or `bug.yml` for `bug`; the form applies the type label) in the `project` (or `standalone`) repo, linking the plan item and any Decision Records under **Plan, Decision & Spec Refs**, and update the `plan` issue's `Spawned Decisions & PM Requests` list.
+   - Link each filed Request as a native sub-issue of the `plan` issue, so the hierarchy is plan → Request → coding sub-issue (cross-repo works under the same owner/org):
+     ```bash
+     req_id=$(gh api repos/<request.slug>/issues/<req_num> --jq '.id')
+     gh api repos/<plan.slug>/issues/<plan_num>/sub_issues -X POST -F sub_issue_id=$req_id
+     ```
+     The parent link only groups: keep `Depends On` for ordering between sibling Requests, and never let it block Request closure. If the link fails, say so; `pm` adds it at intake (*Plan Parent Check*).
 7. **Retire completed plans:** When every item's `Next step` is `None`, mark `Status: complete` in `0-plan_map.md`, `git mv <plans>/active/<NN>-<slug> <plans>/archive/<NN>-<slug>`, and close the GitHub `plan` issue (noting the archive path).
 
 ## Rules

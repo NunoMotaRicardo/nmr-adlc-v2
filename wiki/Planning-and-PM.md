@@ -20,7 +20,7 @@ Each initiative has a GitHub **`plan` issue** (`plan.yml`) paired with `<plans>/
 ### Next Steps & Outputs
 Each work item advances one step at a time (`brainstorm`, `research`, `prototype`, `diagnose`, `decide`, `record-decision`, `file-request`, `None`).
 - **`record-decision`** writes one unified immutable Decision Record in `<decisions>/YYYY-MM-DD-<slug>.md` (and optionally updates an evergreen present-tense functional doc in `<user_docs>/`). Skipped for trivial tweaks.
-- **`file-request`** opens structured PM Request issue(s) (`request-<type>.yml` or `bug.yml`) in the `project` (or `standalone`) repo for `/pm` to deliver.
+- **`file-request`** opens structured PM Request issue(s) (`request-<type>.yml` or `bug.yml`) in the `project` (or `standalone`) repo for `/pm` to deliver, and links each one as a native sub-issue of the `plan` issue (plan → Request → `task`). If that link is missing, `pm` adds it at intake.
 - **Retirement:** when every item reaches `None`, `analyst` runs `git mv <plans>/active/<NN>-<slug> <plans>/archive/<NN>-<slug>` and closes the GitHub `plan` issue.
 
 ---

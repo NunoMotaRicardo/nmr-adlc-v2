@@ -11,7 +11,7 @@ Everything in `SKILL.md` (agents, tiered pipeline, escalation gates, bot identit
 2. **Detect cycles** → stop and hand back to `/pm`.
 3. **Group into waves:**
    - **Wave 1:** all issues whose dependencies are already satisfied AND whose `Scope` touches disjoint files/modules.
-   - **Coupled / overlapping files:** if two otherwise-independent issues touch the same files or core module, serialize them into consecutive waves (or switch to `batch.md` if `/pm` chose a single combined PR).
+   - **Coupled / overlapping files:** if two otherwise-independent issues touch the same files or core module, serialize them into consecutive waves (or switch to `batch.md` if `/pm` chose a single combined PR). Exception: issues whose only overlap is appending to the same file (a changelog, an index) stay in the same wave; the resulting conflict is cheap to fix (§3).
    - **Subsequent waves:** issues waiting on Wave 1 issues to merge.
 4. Cross-repo independent issues (e.g., one in `repo-a` and one in `repo-b` with no dependency) can run in parallel across their respective repo checkouts simultaneously.
 
@@ -26,6 +26,7 @@ For each issue in the current wave, launch its own isolated worktree (`implement
 
 ## 3. Advance Waves & Handoff to `pm`
 - As each PR merges, remove its worktree, fast-forward `<default_branch>`, mark the coding issue `done`, and launch any next-wave issue whose dependencies are now clear.
+- After each merge, check open sibling PRs for conflicts (`gh pr view <PR> --json mergeable`). Siblings that only append to the same file (a changelog, an index) often conflict this way: have `coder` merge `<default_branch>` in, then run the reviewer's *Integration-Only Re-Approval* (`SKILL.md` step 5). This is why §0 does not serialize append-only overlaps.
 - Once every issue in the set finishes (merged or escalated), report the consolidated outcome (merged PRs vs. escalated PRs) and trigger `/pm` (`verify.md`):
   - All child issues merged → `pm` runs the **Post-Delivery Acceptance Audit** → `Sign-Off` or follow-ups.
   - Any issue escalated → `pm` moves the parent Request to **`Review`** (`status:review`) listing the exact escalated PR(s).

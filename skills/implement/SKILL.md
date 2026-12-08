@@ -80,10 +80,14 @@ After the last push of step 3 or 4, spawn fresh-context `ci` (`agents/ci.md`) wi
 ### 5. Unified Two-Axis Review & Auto-Merge — `reviewer` Agent (max 3 rounds)
 Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR`:
 - **Round 1:** full diff (`<default_branch>...HEAD`).
+- Handle every `reviewer` result per `docs/sdlc-contract.md` -> *Reviewer Results*; the non-review ones are:
+- `reviewer` returns **`ESCALATED` without a review** (a CI job unrelated to the diff is still red after one re-run) → stop; notify `/pm` to move the parent Request to **`Review`** (`status:review`) with the job link.
 - `reviewer` returns **`CI_MISSING`** (agent CI, no status on the current head) → run step 4b, then re-spawn `reviewer` at the same round.
+- `reviewer` returns **`CI_RERUN`** (it re-ran a failed job unrelated to the diff) → wait until the PR's checks finish (`gh pr checks <PR> --watch`), then re-spawn `reviewer` at the same round. **`CI_RERUN_NEEDED`** (no permission to re-run) → ask the user to re-run the linked job, and re-spawn `reviewer` once it has finished; do not wait silently.
 - **Rounds 2–3:** **incremental re-review** (`<last_reviewed_sha>..HEAD` + open threads only) — saves context tokens!
 - `reviewer` publishes one real GitHub PR review under `identities.reviewer` (`REQUEST_CHANGES` or `APPROVE`).
 - **If `REQUEST_CHANGES` (rounds 1–2)** or external bots in `review.bots` post open comments → run `pr-feedback.md` (triage → `coder` fixes with regression test → `tester` verifies if behavior-critical → reply & resolve threads) and re-run `reviewer` at round + 1 with `last_reviewed_sha`.
+- **Approval dismissed by an integration-only merge** (the coder merged `<default_branch>` in to resolve a conflict after approval, and branch protection dismissed the approval) → re-spawn `reviewer` with `last_reviewed_sha` = the approved SHA; it runs the *Integration-Only Re-Approval* and re-enables auto-merge. This does not count as a round.
 - **If Round 3 still fails** → **stop and escalate**: do not merge; notify `/pm` to move the parent Request to **`Review`** (`status:review`, blocking) with branch, PR link, and unresolved findings.
 - **If `APPROVE`:**
   - `reviewer` checks `review.auto_merge` and all Escalation Triggers (`CODEOWNERS`, `escalate_labels`, > `max_changed_loc`, breaking contract, unresolved threads).
