@@ -26,6 +26,7 @@ For each issue in the current wave, launch its own isolated worktree (`implement
 
 ## 3. Advance Waves & Handoff to `pm`
 - As each PR merges, remove its worktree, fast-forward `<default_branch>`, mark the coding issue `done`, and launch any next-wave issue whose dependencies are now clear.
+- After each merge, check open sibling PRs for conflicts (`gh pr view <PR> --json mergeable`). Siblings that only append to the same file (a changelog, an index) often conflict this way: have `coder` merge `<default_branch>` in, then run the reviewer's *Integration-Only Re-Approval* (`SKILL.md` step 5). This is cheap, so do not serialize issues in §0 just because they append to the same file.
 - Once every issue in the set finishes (merged or escalated), report the consolidated outcome (merged PRs vs. escalated PRs) and trigger `/pm` (`verify.md`):
   - All child issues merged → `pm` runs the **Post-Delivery Acceptance Audit** → `Sign-Off` or follow-ups.
   - Any issue escalated → `pm` moves the parent Request to **`Review`** (`status:review`) listing the exact escalated PR(s).

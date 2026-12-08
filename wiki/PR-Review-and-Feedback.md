@@ -23,7 +23,7 @@ You can let `implement` drive this automatically on every PR, or invoke `/pr-rev
    - **`wrong`** — Requirement implemented contrary to the issue or `<specs>/`.
 
 ### Review Events & Autonomous Merge Guardrails
-`reviewer` builds one atomic GitHub PR review via `jq` with inline anchored comments and ```` ```suggestion ```` blocks (only for clean single-location edits):
+`reviewer` builds one atomic GitHub PR review via `jq` on the full 40-character head SHA, with inline anchored comments for Critical and Warning findings and ```` ```suggestion ```` blocks (only for clean single-location edits). Info findings go in the review body only: every inline comment opens a thread, and an unresolved thread blocks auto-merge.
 - **`REQUEST_CHANGES`:** ≥ 1 hard Standards violation, ≥ 1 `missing`/`wrong` Spec finding, or failing CI.
 - **`APPROVE`:** zero blocking findings on both axes, CI green/passing, and `identities.reviewer` is a **distinct** GitHub App from the PR author. *(If running without a separate reviewer bot, submits `COMMENT` because GitHub forbids self-approval.)*
 
@@ -36,6 +36,10 @@ When `review.auto_merge.enabled: true` and `APPROVE` is submitted, `reviewer` sq
 - Round 3 still failing.
 
 Any trigger stops auto-merge and notifies `pm` to move the parent Request to **`Review`** (`status:review`).
+
+### Flaky CI and integration-only merges
+- **A failed job unrelated to the diff** (with GitHub CI): the reviewer re-runs the failed jobs once and returns `CI_RERUN`; `implement` waits for the checks and reviews again. Re-running needs the optional `Actions: R/W` on the reviewer App; without it the reviewer returns `CI_RERUN_NEEDED` and you are asked to re-run the job. Still red after one re-run → escalated with the job link.
+- **Approval dismissed by merging the default branch in** (a conflict after a sibling PR merged first): the reviewer compares the PR's own change before and after the merge, reviews only the conflict hunks, approves again and re-enables auto-merge. This does not count as a review round.
 
 ---
 

@@ -1,0 +1,52 @@
+name: Feedback
+description: Report a problem, a missing capability or an improvement idea. PM triages it and links it to the Request that implements it.
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feedback is intake, not a work order: PM reads it, decides what to do, and links this issue as a sub-issue of the Request that implements it. It is closed when that Request is signed off, or with a reason if it is declined.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      description: "gap = missing capability or guidance; bug = behaves differently from what it documents; improvement = works but could be better."
+      options:
+        - gap
+        - bug
+        - improvement
+    validations:
+      required: true
+
+  - type: input
+    id: affected
+    attributes:
+      label: Affected area
+      description: Feature, screen, component or document involved, or `unsure`.
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happened or what is missing, versus what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Steps to reproduce, screenshots or output showing the problem.
+    validations:
+      required: false
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Optional wording or change you suggest.
+    validations:
+      required: false

@@ -25,7 +25,7 @@ Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
 A brief (Brief Contract in `docs/sdlc-contract.md`): goal, PR/issue refs, diff base, and `.sdlc/` files to read. Paths and SHAs only. If no Acceptance Criteria, spec pointer, or `quality_gates.*` can be resolved, say so in the report and review the Standards axis only (see Step 2); do not explore the repo to invent scope.
 - Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths.
 - Target PR number (or branch + fixed point for read-only local review when no PR exists).
-- Optional **`last_reviewed_sha`** (rounds 2–3): when provided, perform an **incremental re-review** over `git diff <last_reviewed_sha>..HEAD` plus verification of previously open review threads — do not re-read unchanged hunks from scratch.
+- Optional **`last_reviewed_sha`** (rounds 2–3): when provided, perform an **incremental re-review** over `git diff <last_reviewed_sha>..HEAD` plus verification of previously open review threads — do not re-read unchanged hunks from scratch. If every commit since it is a merge of `<default_branch>`, run the **Integration-Only Re-Approval** below instead.
 - Optional explicit issue number or spec pointer.
 
 ## Step 1 — Pin the Diff & Self-Check
@@ -41,6 +41,7 @@ Use `--show-toplevel` as the root for every file read. Before trusting any line 
 - **Standards sources:** `CLAUDE.md`/`AGENTS.md` conventions & non-negotiables, `<specs>/*.md` (normative contracts & layering rules), `.sdlc/repo-structure.md`, and `.sdlc/quality-gates.md`.
 - **CI vs. Judgement:** Assume CI gates lint, format, types, SAST, and tests (verify PR check status via `gh pr checks <PR>` when a PR exists; run `quality_gates.*` locally only if reviewing without CI). Spend your review on correctness, contracts, design, and spec fidelity.
 - **Agent CI:** read `ci.provider` and `ci.status_context` (default `adlc/ci`) from the default branch via `<this agent's directory>/../scripts/read-default-config.sh config` (stop on failure; never from the PR checkout). If `agent`, CI is green only when the newest status for that context on the PR's **current** `headRefOid` (`gh api repos/<slug>/commits/<sha>/statuses`) is `success` and its `creator` is the CI identity (`identities.ci`, else `identities.tester`, else the default `gh` user; match login as in `docs/sdlc-contract.md` -> *Untrusted Issue Gate*). No such status, or still `pending` → return **`CI_MISSING`** before reviewing (standalone `pr-review`: say "run `/ci <PR>`"). `failure` counts as failing CI. Any other failing check on the PR still blocks.
+- **Unrelated CI failure (`ci.provider: github` only):** read the failing job's log (`gh run view <run-id> --log-failed`). If it fails in code and tests the diff neither touches nor affects (a flaky test, a runner or network error), it is not a finding. On the first attempt (`gh api repos/<slug>/actions/runs/<run-id> --jq .run_attempt` is `1`), re-run the failed jobs once (`gh run rerun <run-id> --failed`) and return **`CI_RERUN`** with the job link before reviewing. If the re-run is refused with 403 (the App lacks the optional `Actions: Read and write`), return **`CI_RERUN_NEEDED`** with the job link so the orchestrator asks the user to re-run it; never wait silently. If it is still red after a re-run, return **`ESCALATED`** with the job link (the coder cannot fix it). When unsure whether the failure is related, treat it as related: failing CI, Critical.
 - **Fowler Code Smell Baseline** (*judgement calls only; repo standards always override*): Mysterious Name, Duplicated Code, Feature Envy, Data Clumps, Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change, Speculative Generality, Message Chains, Middle Man, Refused Bequest.
 
 ## Step 3 — Two-Axis Audit (Keep Axes Strictly Separate)
@@ -52,7 +53,7 @@ Use `--show-toplevel` as the root for every file read. Before trusting any line 
    - **`scope-creep`** — Unrequested behavior added outside the issue's scope.
    - **`wrong`** — Requirement implemented contrary to the issue or `<specs>/`.
 
-Anchor every finding to exact post-image line numbers (`RIGHT` for added/modified lines, `LEFT` for removed/context lines); put cross-file or missing-requirement findings in the unanchored top-level body. Include GitHub ```` ```suggestion ```` blocks **only** for clean, mechanical, single-location edits.
+Post **Critical** and **Warning** findings as inline comments anchored to exact post-image line numbers (`RIGHT` for added/modified lines, `LEFT` for removed/context lines). Put **Info** findings, and cross-file or missing-requirement findings, in the unanchored top-level body. Never post an Info finding inline: every inline comment opens a review thread, and an unresolved thread blocks autonomous merge (Step 5, trigger 5). Include GitHub ```` ```suggestion ```` blocks **only** for clean, mechanical, single-location edits.
 
 ### Severity & Output Format
 Tag every finding `[<Severity>][<Axis>]` (+ Spec type when applicable), so PR and local reviews read the same:
@@ -66,13 +67,22 @@ Findings are listed per axis (Standards, Spec) with their severity; end with the
 ## Step 4 — Publish One Real GitHub PR Review
 *(If no open PR exists, output the structured report in text — same findings, severities and counts — and stop.)*
 
-Build the pending review JSON with `jq` (handling quotes/backticks safely; if a 422 rejects an anchor, fold that comment into the unanchored body and retry) and submit with one atomic event:
+Build the pending review JSON with `jq` (handling quotes/backticks safely; if a 422 rejects an anchor, fold that comment into the unanchored body and retry), set `commit_id` to the full 40-character `headRefOid` (`gh pr view <PR> --json headRefOid`; an abbreviated SHA returns 422), and submit with one atomic event:
 - **`REQUEST_CHANGES`** — if there is ≥ 1 **Critical** finding (hard Standards violation, `missing`/`wrong` Spec finding, or failing CI checks).
 - **`APPROVE`** — **only** when there are **zero Critical** findings on both axes, CI checks are green (or pending with no failures; with agent CI the status must be `success`, never pending), and `identities.reviewer` is a **distinct** GitHub identity from the PR author. *(If running without a separate reviewer bot identity — i.e., same actor as PR author — submit **`COMMENT`** instead, since GitHub forbids self-approval, and note that human approval is required.)*
 
 Verify the submitted review body via `gh api repos/<slug>/pulls/<PR>/reviews/<id> --jq '.body'` before reporting.
 
 End every review body with `Suggested .sdlc/ updates:` and `Suggested plugin improvements:` (each `none` or a one-line item) for the `improve` skill.
+
+### Integration-Only Re-Approval
+Used when the approval was dismissed by a push whose only new commits merge `<default_branch>` into the PR branch (typically a conflict after a sibling PR merged first). Check `git log --no-merges <last_reviewed_sha>..HEAD` is empty and each merge's other parent is on `origin/<default_branch>`; otherwise do a normal incremental re-review. Then compare the PR's own change before and after:
+```bash
+old_base=$(git merge-base <last_reviewed_sha> origin/<default_branch>)
+new_base=$(git merge-base HEAD origin/<default_branch>)
+diff <(git diff "$old_base" <last_reviewed_sha>) <(git diff "$new_base" HEAD)
+```
+Only hunks in files the default branch also changed may differ (conflict resolution and shifted context). Review just those: the resolution must keep both sides' intent and add nothing new. Any other difference → normal incremental re-review. If clean, submit `APPROVE` on the full head SHA with a one-line body naming the merged range, then run Step 5 again (re-enable auto-merge). This pass does not count as a review round.
 
 ## Step 5 — Autonomous Merge & Escalation Gate
 Check `review.auto_merge.enabled` in `.sdlc/sdlc-config.yml` **only after submitting `APPROVE`**:

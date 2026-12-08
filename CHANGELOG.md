@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `feedback` issue type: `feedback.yml` form and `feedback` label for `project` and `standalone` repos (`setup` installs them; the plugin repo's `plugin-feedback.yml` and `improve`'s plugin filings also carry `feedback`). Contract section *Feedback Intake*: feedback is intake, never sliced; `pm` triages it behind the Untrusted Issue Gate, implements it through a new or open Request (in its own words) and links each feedback issue as a native sub-issue of that Request, or declines it with a reason. The Acceptance Audit ignores feedback children when checking sub-issues are done, and at Sign-Off `pm` comments on and closes each one it covers. Board view *Feedback* (`label:feedback`).
+
+### Changed
+- `reviewer` posts Info findings in the review body only; inline comments are for Critical and Warning, since every inline thread blocks auto-merge until resolved.
+- `reviewer` submits reviews with the full 40-character head SHA (a short SHA returns 422) and has an *Integration-Only Re-Approval*: when the only commits since approval merge the default branch in, it compares the PR's own change before and after, reviews only the conflict hunks, approves again and re-enables auto-merge, without using a review round. `implement` and `pr-feedback` route this case to it; `parallel` mode checks sibling PRs for conflicts after each merge and no longer needs to serialize issues that only append to the same file.
+- `reviewer` re-runs, once, a failed GitHub CI job unrelated to the diff and returns `CI_RERUN`; without the new optional `Actions: R/W` reviewer permission it returns `CI_RERUN_NEEDED` so `implement` asks the user; still red after a re-run escalates. Documented in the setup permissions table and `setup`'s verify step.
+- `analyst` links each filed Request as a native sub-issue of its `plan` issue; `pm` adds the link at intake when it is missing (*Plan Parent Check*).
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
