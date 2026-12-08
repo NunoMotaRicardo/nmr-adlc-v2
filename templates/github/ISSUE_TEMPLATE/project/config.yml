@@ -1,5 +1,5 @@
 # Issue chooser config for a `role: project` (umbrella) repo.
-# PM Requests (request-<type>.yml, bug.yml), Feedback (feedback.yml), Analyst Plans (plan.yml), Ideas (idea.yml),
+# PM Requests (request-<type>.yml, bug.yml), Analyst Plans (plan.yml), Ideas (idea.yml),
 # and Research (research.yml) are opened here. Add one `contact_links` entry per
 # `role: target` repo from `.sdlc/repos.yml` for repo-local coding or operational issues.
 blank_issues_enabled: false

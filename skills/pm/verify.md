@@ -5,7 +5,7 @@ Verify that completed coding PRs fully satisfy their originating PM Request, mov
 ## 1. Post-Delivery Acceptance Audit (Request-Level)
 Triggered once all coding sub-issues of a Request are closed (PRs merged), or on demand:
 1. Read the original Request (`gh issue view <req#>`) — especially **Request Acceptance Criteria**.
-2. Inspect every child coding sub-issue and its merged PR diff(s) across all target repos. Children labelled `feedback` are not delivery sub-issues: skip them when checking that all sub-issues are done, but read them to confirm the shipped change addresses what they reported:
+2. Inspect every child coding sub-issue and its merged PR diff(s) across all target repos. Children labelled `plugin-feedback` are not delivery sub-issues: skip them when checking that all sub-issues are done, but read them to confirm the shipped change addresses what they reported:
    - Verify every Acceptance Criterion is demonstrably met by merged code + passing tests.
    - Verify normative `<specs>/` and user-facing `<user_docs>/` were updated in the PR(s) where applicable.
    - Verify cross-repo contract consistency (if one target repo altered a shared contract, did consuming repos adapt?).
@@ -18,7 +18,7 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged), or on
      - Post a concise **Acceptance Report** comment on the Request (merged PR links, verified ACs, updated specs/docs, any operational follow-up) including a `Boxes ticked: n/m` line (ticked criteria out of total).
      - Remove `status:review` if present, add label **`status:sign-off`**, and move board → **`sign_off`** (skipped silently if no board configured).
      - **Never close the Request issue** — leave closure to the user.
-     - Close the feedback children: comment on each open `feedback` sub-issue with the Request link and a one-line summary of what shipped, then close it as completed (`gh issue close <n> --reason completed`). If the shipped change does not cover one, say so in the Acceptance Report and leave it open for re-triage.
+     - Close the feedback children: comment on each open `plugin-feedback` sub-issue with the Request link and a one-line summary of what shipped, then close it as completed (`gh issue close <n> --reason completed`). If the shipped change does not cover one, say so in the Acceptance Report and leave it open for re-triage.
      - Run **Dependent Unblocking** below immediately.
      - Invoke the **`improve`** skill (when `self_improvement.mode` is not `off`) with the Request and its merged PRs so suggested `.sdlc/` updates and plugin improvements become issues. Include any resulting issue links in the Acceptance Report.
 

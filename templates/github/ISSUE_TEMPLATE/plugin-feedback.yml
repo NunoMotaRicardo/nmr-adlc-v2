@@ -1,6 +1,6 @@
 name: Plugin Feedback
 description: Report a gap, bug or improvement in the plugin's skills, agents or templates
-labels: ["plugin-feedback", "feedback"]
+labels: ["plugin-feedback"]
 body:
   - type: markdown
     attributes:

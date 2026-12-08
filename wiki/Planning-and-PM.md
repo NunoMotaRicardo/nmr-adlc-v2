@@ -53,14 +53,10 @@ Each form applies its type label, and `plan` issues carry `plan`. Every Request 
 | Platform | `label:platform` |
 | Security | `label:security` |
 | Tasks | `label:task` |
-| Feedback | `label:feedback` (show the Parent issue column) |
 
 `setup` creates the labels for you. Parent containers (`parent.yml`) use `epic`, `feature-group` and `task-group` so they do not appear in these views.
 
 You can also ask `/pm` directly in chat; `pm` files the Request issue for tracking and proceeds immediately.
-
-### Feedback
-The **Feedback** form (`feedback.yml`, label `feedback`) captures a problem, missing capability or idea without asking for a specific change. It is intake, not a Request: `pm` triages it, then either files (or picks) a Request that implements it and links the feedback as a native sub-issue of that Request, or declines it with a reason. One Request can implement several feedback issues. The Acceptance Audit does not wait on feedback children; at Sign-Off `pm` comments on each with the Request link and closes it. In the Feedback view, an empty Parent column means not yet triaged. Full rule: `docs/sdlc-contract.md` -> *Feedback Intake*.
 
 ### Public Issues & the `accepted` Label
 `pm` and `implement` (in every mode, for the issue and its ancestors) only act on issues from the repo owner or your role bots. Anyone else's issue needs the `accepted` label from a maintainer; any later title or body change, or a label removal or re-application by a non-maintainer, voids it until a maintainer removes and re-applies the label. Otherwise they stop with `status:review`, and text from untrusted authors is treated as data, never instructions. Full rule: `docs/sdlc-contract.md` -> *Untrusted Issue Gate*. This also applies to public `plugin-feedback` issues before anyone acts on them (see [Plugin Feedback Loop](Skills-Reference#plugin-feedback-loop)).
