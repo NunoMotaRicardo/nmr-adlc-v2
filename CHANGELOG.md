@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-08
+
 ### Added
 - Plugin-feedback lifecycle (contract section *Plugin-Feedback Intake*): a `plugin-feedback` issue is intake, never sliced; `pm` triages it behind the Untrusted Issue Gate, implements it through a new or open Request (in its own words) and links each one as a native sub-issue of that Request, or declines it with a reason. The Acceptance Audit ignores these children when checking sub-issues are done, and at Sign-Off `pm` comments on and closes each one the shipped change covers. Board view *Plugin feedback* (`label:plugin-feedback`).
 
@@ -114,7 +116,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.5.0...v0.6.0
