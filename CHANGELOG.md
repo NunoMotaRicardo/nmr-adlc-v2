@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-08
+
+### Changed
+- `implement` step 5 nests the reviewer-result bullets (`ESCALATED` without a review, `CI_MISSING`, `CI_RERUN`, `CI_RERUN_NEEDED`) under their lead-in line; formatting only, no rule changes.
+
 ## [0.7.1] - 2026-12-08
 
 ### Added
@@ -116,7 +121,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.0...v0.6.1
