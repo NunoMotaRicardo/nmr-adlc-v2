@@ -41,20 +41,10 @@ Requests arrive in the **`project` repo** (or `standalone` repo) from any source
 | **Platform** | `platform` | `request-platform.yml` — CI/CD, IaC/deployment, tooling, ops recipes |
 | **Operational** | `operational` | `request-operational.yml` — data backfill, maintenance, secret rotation (no code change). `pm` slices into `operational.yml` sub-issues that an operator executes (never `implement`), then audits their `Verification` checklist and runbook evidence instead of PR diffs |
 
-### Labels & board views
-Each form applies its type label, and `plan` issues carry `plan`. Every Request except a `plan` has native sub-issues labelled `task` (the implementation work). Create these views once in the Project board UI (the API cannot create views):
+### Labels & board view
+Each form applies its type label, and `plan` issues carry `plan`. Every Request except a `plan` has native sub-issues labelled `task` (the implementation work). One view is enough: create a **Board** layout view in the Project board UI (the API cannot create views), set the slice panel to **Labels** and **Group by** to **Parent issue**, and optionally filter out Done with `-status:Done`. Each label becomes its own slice and tasks group under their Request.
 
-| View | Filter |
-|---|---|
-| Plans | `label:plan` |
-| Features | `label:feature` |
-| Bugs | `label:bug` |
-| Improvements | `label:improvement` |
-| Platform | `label:platform` |
-| Security | `label:security` |
-| Tasks | `label:task` |
-
-`setup` creates the labels for you. Parent containers (`parent.yml`) use `epic`, `feature-group` and `task-group` so they do not appear in these views.
+`setup` creates the labels for you. Parent containers (`parent.yml`) use `epic`, `feature-group` and `task-group` so they never collide with these labels.
 
 You can also ask `/pm` directly in chat; `pm` files the Request issue for tracking and proceeds immediately.
 

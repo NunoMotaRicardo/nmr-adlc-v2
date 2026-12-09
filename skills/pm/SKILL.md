@@ -47,7 +47,7 @@ Read only the companion file matching the request:
 ## Direct Ask Intake (No Request Issue Yet)
 When the user asks `/pm` directly (e.g., *"add CSV export"* or *"fix timezone bug in sync"*):
 1. Classify the Request type (`feature`, `bug`, `improvement`, `security`, `platform`, or `operational` — an action on live systems/data needing no code change).
-2. File the Request issue in the `project` (or `standalone`) repo using the matching `request-<type>.yml` or `bug.yml` headings so it is tracked at the PM layer, and **apply the type label** (`feature`, `bug`, `improvement`, `security`, `platform`, `operational`) so the board's filtered views pick it up.
+2. File the Request issue in the `project` (or `standalone`) repo using the matching `request-<type>.yml` or `bug.yml` headings so it is tracked at the PM layer, and **apply the type label** (`feature`, `bug`, `improvement`, `security`, `platform`, `operational`) so the board's label slices pick it up.
 3. Proceed straight into `slice.md`.
 
 ## Plugin-Feedback Intake

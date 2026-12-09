@@ -150,7 +150,7 @@ Ask whether to install the canonical GitHub templates from `<this skill's direct
   Then copy `templates/github/pull_request_template.md` and **trim it to the repo**: drop the `specs/` line when `folders.specs` is `null`, the `user_docs` line when `folders.user_docs` is `null`, keep one Quality Gates row per configured `quality_gates.*` command (for `quality_gates: {}`, replace the table with a one-line note on what stands in for gates). Copy `templates/github/CODEOWNERS` (substituting `@<owner>` and confirming sensitive paths). For non-code `work-item.yml`, tell the user that `Size` LOC buckets approximate effort of changed lines (runbooks, YAML, docs) and `Spec & Decision Refs` may be `none` when `folders.specs` is `null`.
 - **`role: standalone`:** copy `templates/github/ISSUE_TEMPLATE/target/*` (with `operational.yml` optional) plus the `request-*.yml` forms, `plan.yml`, and optional `idea.yml` from `project/` into `.github/ISSUE_TEMPLATE/`, plus `pull_request_template.md` (trimmed as above) and `CODEOWNERS`.
 
-#### Type labels & board views
+#### Type labels & board view
 After installing forms, create the labels the forms apply, idempotently, with the repo's bot identity (existing labels are updated, never deleted):
 - **`project` / `standalone`:** `plan`, `feature`, `bug`, `improvement`, `platform`, `security`, `operational`, plus `idea`/`research` if those forms are installed.
 - **`target` / `standalone`:** `task` (and `operational` for `kind: operations|infra`).
@@ -159,7 +159,7 @@ After installing forms, create the labels the forms apply, idempotently, with th
 ```bash
 gh label create <name> --repo <slug> --color <hex> --description "<text>" --force
 ```
-If `github.project` is configured, print the **Type Labels & Board Views** table from `docs/sdlc-contract.md` (one view per label, plus Tasks) for the user to create in the board UI; Project views cannot be created through the API.
+If `github.project` is configured, print the one-view recommendation from **Type Labels & Board View** in `docs/sdlc-contract.md` (Board layout, slice panel by Labels, group by Parent issue, optional filter excluding Done) for the user to create in the board UI; Project views cannot be created through the API.
 
 ### 8. Sync `user_docs` to the GitHub Wiki & scaffold folders (optional)
 Skip wiki sync if `folders.user_docs` is `null`. Otherwise ask whether to mirror `folders.user_docs` to the GitHub Wiki (if an existing wiki-sync workflow is found, propose updating it rather than adding a second one):

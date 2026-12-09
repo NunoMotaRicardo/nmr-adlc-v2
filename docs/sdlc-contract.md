@@ -395,9 +395,9 @@ Templates live in `templates/github/` and are copied into a repo's `.github/` ac
 
 ---
 
-## Type Labels & Board Views
+## Type Labels & Board View
 
-Every issue the plugin files carries one **type label**, so a Project v2 board can be sliced into filtered views.
+Every issue the plugin files carries one **type label**, so a Project v2 board can be sliced by label.
 
 | Label | Applied to | Where |
 |---|---|---|
@@ -409,20 +409,9 @@ Every issue the plugin files carries one **type label**, so a Project v2 board c
 
 Requests (all types except `plan`) have `task` sub-issues and may have `plugin-feedback` sub-issues; `plan` issues have their Requests as sub-issues. Container labels in `parent.yml` are `epic`, `feature-group`, `task-group` so they never collide with the labels above.
 
-Recommended board views (GitHub offers no API to create views: create them once in the UI, each with the filter shown):
+Recommended board view: one **Board** layout view with the slice panel set to **Labels** and **Group by: Parent issue**, plus an optional filter excluding Done (`-status:Done`). Each label then appears as its own slice, and sub-issues group under their Request, so no extra views are needed. GitHub offers no API to create views: create it once in the UI.
 
-| View | Filter |
-|---|---|
-| Plans | `label:plan` |
-| Features | `label:feature` |
-| Bugs | `label:bug` |
-| Improvements | `label:improvement` |
-| Platform | `label:platform` |
-| Security | `label:security` |
-| Tasks | `label:task` (show the Parent issue column) |
-| Plugin feedback | `label:plugin-feedback` (plugin repo; show the Parent issue column: an empty parent means not yet triaged) |
-
-`setup` creates the labels idempotently (`gh label create --force`) in each repo and prints this table; `pm` applies the type label when it files a Request directly and `task` on every sub-issue it slices.
+`setup` creates the labels idempotently (`gh label create --force`) in each repo and prints the single-view recommendation; `pm` applies the type label when it files a Request directly and `task` on every sub-issue it slices.
 
 ### Plugin-Feedback Intake
 
