@@ -34,7 +34,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue nu
 - Optional **fix-round findings** (from `reviewer`, `tester`, or PR comments): address those specific findings with a failing-first regression test per bug rather than restarting.
 
 ## Before Writing
-1. Read the issue (`gh issue view <N>`), `CLAUDE.md`/`AGENTS.md`, `.sdlc/repo-structure.md`, and the exact `<specs>/*.md` files listed under **Spec & Decision Refs** (do not scan unrelated specs or cold archives).
+1. Read the issue (`GH_TOKEN="$(<printed command>)" gh issue view <N>`), `CLAUDE.md`/`AGENTS.md`, `.sdlc/repo-structure.md`, and the exact `<specs>/*.md` files listed under **Spec & Decision Refs** (do not scan unrelated specs or cold archives).
    - **Areas:** if `areas` is configured and the issue names an area, read only `.sdlc/areas/<area>.md` and its listed entry points. Respect **Forbidden zones**: if the change needs files owned by another area, stop and report that instead of touching them (`pm` re-slices). Use the area's *Build and validate* command for fast local checks and its *Patterns* as the style reference; honour *Handoff notes* when writing yours.
 2. `cd <worktree>` and run the fresh-worktree dependency setup from `.sdlc/tooling.md` (e.g. `uv sync --extra dev`, `npm ci`) if dependencies are not yet installed.
 3. Read the existing code in the affected area and match its patterns.

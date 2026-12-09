@@ -17,7 +17,7 @@ If `identities.pm` is configured in `.sdlc/sdlc-config.yml` (taking precedence o
 - Run `gh` issue/comment/sub-issue calls with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd pm` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit. Use plain `gh` for these calls, never a generic `gh` wrapper such as `ngh` from user-level instructions: it overwrites `GH_TOKEN`, so the call runs as the wrong identity without failing.
 - End every created GitHub issue, comment, and Acceptance Report with:
   `<sub>` `` `role: pm` · `tool: <tool>` · `model: <model>` `` `</sub>` (use exact model name if known, else family + `unknown`).
-- Exception — **personal-account GitHub Projects v2:** GitHub Apps only receive `Projects: R/W` on Organization-owned projects. If `gh project` fails with a permissions error under the bot token, fall back to the default authenticated user `gh` session solely for `gh project item-add` / `item-edit`. Never read tokens from files.
+- Exception — **personal-account GitHub Projects v2:** GitHub Apps only receive `Projects: R/W` on Organization-owned projects. If `gh project` fails with a permissions error under the bot token, fall back to the default authenticated user `gh` session solely for `gh project` subcommands `item-add` and `item-edit`. Never read tokens from files.
 - If `identities.pm` is absent, use the default authenticated `gh` identity.
 
 **Capability tier:** deep (see `docs/sdlc-contract.md` → Capability Tiers). Never assume a model name.
@@ -62,5 +62,5 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged); `plug
 ## Hard Rules
 - Never write application code, push commits to target repos, or merge PRs.
 - Never close a PM Request issue (human-owned closure).
-- Always treat live `gh issue view` state as authoritative over stale text.
+- Always treat live issue state as authoritative over stale text.
 - Use `owner/repo#N` for every cross-repo reference.

@@ -138,3 +138,5 @@ review:
 | `security.report_dir` | Where `/security` saves reports |
 
 Full reference: `docs/sdlc-contract.md`.
+
+Agent frontmatter per host (Claude Code, Copilot CLI, Gemini CLI, Codex, Cursor, Antigravity) and the `GH_TOKEN` lint for `agents/*.md`: [`Agent Frontmatter by Host`](https://github.com/NunoMotaRicardo/nmr-adlc-v2/blob/main/docs/sdlc-contract.md#agent-frontmatter-by-host).
