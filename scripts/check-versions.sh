@@ -144,4 +144,6 @@ fi
 "$(dirname "${BASH_SOURCE[0]}")/test-adlc-base-ci-state.sh" >/dev/null || { echo "ERROR: scripts/test-adlc-base-ci-state.sh failed" >&2; exit 1; }
 "$(dirname "${BASH_SOURCE[0]}")/check-wording.sh" || { echo "ERROR: scripts/check-wording.sh failed" >&2; exit 1; }
 "$(dirname "${BASH_SOURCE[0]}")/test-check-wording.sh" >/dev/null || { echo "ERROR: scripts/test-check-wording.sh failed" >&2; exit 1; }
+"$(dirname "${BASH_SOURCE[0]}")/check-agent-tokens.sh" || { echo "ERROR: scripts/check-agent-tokens.sh failed" >&2; exit 1; }
+"$(dirname "${BASH_SOURCE[0]}")/test-check-agent-tokens.sh" >/dev/null || { echo "ERROR: scripts/test-check-agent-tokens.sh failed" >&2; exit 1; }
 echo "versions OK ($ref)"

@@ -322,6 +322,22 @@ What `agents/reviewer.md` returns and how each caller handles it. `implement` (s
 | Stacked (optional) | Dependent chain in one repo wanting separate reviews or rollback; one PR per issue, each based on its parent's branch, merge-based (no rebase, no force-push), merged parent first; each PR is reviewed against its parent branch on every round | `stacked.md` |
 | PR feedback | An open PR's review comments | `pr-feedback.md` |
 
+## Agent Frontmatter by Host
+`agents/*.md` use one frontmatter (`name`, `description`, optional `tools`); hosts differ in what else they accept and in the `tools` syntax. Checked against each host's docs on 2026-12-09 (rows marked `unverified` could not be confirmed from an official source); unrecognised fields are ignored by Claude Code, so a typo fails silently.
+
+| Host | `tools` syntax | Frontmatter fields | Status |
+|---|---|---|---|
+| Claude Code | comma string (`Read, Grep, Bash`) or YAML list; omitted = inherit all | `name`, `description` (required); `tools`, `disallowedTools`, `model`, `permissionMode`, `maxTurns`, `skills`, `mcpServers`, `hooks`, `memory`, `background`, `omitClaudeMd`, `effort`, `isolation`, `color`, `initialPrompt`, `autoCompactWindow`, `experimental` | verified |
+| Copilot CLI | list or comma string; aliases `execute`/`read`/`edit`/`search`/`agent`/`web`/`todo` (case-insensitive, Claude names such as `Bash` map); `[]` = none, `["*"]` or omitted = all; unknown names ignored | `description` (required); `name`, `target`, `tools`, `model`, `disable-model-invocation`, `user-invocable`, `mcp-servers`, `metadata`; `infer` retired | unverified (GitHub docs describe the cloud agent profile only; CLI parity is assumed, not confirmed) |
+| Gemini CLI | YAML list; `*`, `mcp_*`, `mcp_<server>_*` wildcards; omitted = inherit all | `name`, `description` (required); `kind`, `tools`, `mcpServers`, `model`, `temperature`, `max_turns`, `timeout_mins` | verified |
+| Codex | no `tools` key; TOML file (`.codex/agents/<name>.toml`), capabilities cut with `features.*` keys | `name`, `description`, `developer_instructions` (required); `model`, `model_reasoning_effort`, `model_reasoning_summary`, `model_verbosity` | verified (TOML, not Markdown: needs conversion) |
+| Cursor | none; subagents inherit parent tools, `readonly: true` limits edits and state-changing shell | `name`, `description`, `model` (`inherit` or model ID), `readonly`, `is_background` (all optional) | unverified (cursor.com docs 308-redirect to a differently branded host, docs.grok.com, which refers to `.cursor/agents/`; its official ownership could not be confirmed) |
+| Antigravity | YAML list of exact tool names (default `[]`); a misspelled name may hang the subagent | `name`, `description` (required); `tools`, `mainAgent`, `subagent`, `model` (`inherit`/`flash`/`pro`), `commandExecutionPolicy`, `mcpServers`, `skills`/`plugins` | verified |
+
+`unverified` marks a row whose official source could not be confirmed (Copilot CLI and Cursor, reasons in the cell). Re-check a row before relying on it for a new field.
+
+Token lint: `scripts/check-agent-tokens.sh [dir]` (default `agents/`; fixtures in `scripts/test-check-agent-tokens.sh`; both run by `scripts/check-versions.sh`) fails with `file:line` when a `gh` command in a code span or fenced block lacks a per-command `GH_TOKEN=` prefix, or when `GH_TOKEN` is exported. A `gh` mention counts as a command only with a subcommand plus another token (`gh pr view`); bare `gh` or `gh api` is a name reference. It also scans `~~~` fences and multi-backtick spans, joins backslash continuations, skips `#` comment lines in blocks, and flags `export`/`declare -x`/`typeset -x` of `GH_TOKEN`. Known limitations: `;` `&&` `|` inside quoted strings still split segments, code spans cannot cross lines, and a `GH_TOKEN=` set on an earlier line does not cover a later command.
+
 ## Changelog Merge Strategy
 Sibling PRs that each add a line to `CHANGELOG.md` conflict textually even though the lines are independent. Consuming repos should commit a `.gitattributes` containing `CHANGELOG.md merge=union` (this repo does). The union driver keeps both sides' added lines instead of stopping on a conflict. Limits: it cannot remove duplicates, restore order, or fix blank-line artefacts (for example a blank line inside a list, or two entries landing in the wrong section). After any merge that touches `CHANGELOG.md`, `coder` still reviews the merged `[Unreleased]` list before pushing. The attribute is honoured by `git merge`; the GitHub web "Update branch" and merge buttons do not apply it, so merge locally.
 
@@ -396,9 +412,9 @@ Templates live in `templates/github/` and are copied into a repo's `.github/` ac
 
 ---
 
-## Type Labels & Board Views
+## Type Labels & Board View
 
-Every issue the plugin files carries one **type label**, so a Project v2 board can be sliced into filtered views.
+Every issue the plugin files carries one **type label**, so a Project v2 board can be sliced by label.
 
 | Label | Applied to | Where |
 |---|---|---|
@@ -410,20 +426,9 @@ Every issue the plugin files carries one **type label**, so a Project v2 board c
 
 Requests (all types except `plan`) have `task` sub-issues and may have `plugin-feedback` sub-issues; `plan` issues have their Requests as sub-issues. Container labels in `parent.yml` are `epic`, `feature-group`, `task-group` so they never collide with the labels above.
 
-Recommended board views (GitHub offers no API to create views: create them once in the UI, each with the filter shown):
+Recommended board view: one **Board** layout view with the slice panel set to **Labels** and **Group by: Parent issue**, plus an optional filter excluding Done (`-status:Done`). Each label then appears as its own slice, and sub-issues group under their Request, so no extra views are needed. GitHub offers no API to create views: create it once in the UI.
 
-| View | Filter |
-|---|---|
-| Plans | `label:plan` |
-| Features | `label:feature` |
-| Bugs | `label:bug` |
-| Improvements | `label:improvement` |
-| Platform | `label:platform` |
-| Security | `label:security` |
-| Tasks | `label:task` (show the Parent issue column) |
-| Plugin feedback | `label:plugin-feedback` (plugin repo; show the Parent issue column: an empty parent means not yet triaged) |
-
-`setup` creates the labels idempotently (`gh label create --force`) in each repo and prints this table; `pm` applies the type label when it files a Request directly and `task` on every sub-issue it slices.
+`setup` creates the labels idempotently (`gh label create --force`) in each repo and prints the single-view recommendation; `pm` applies the type label when it files a Request directly and `task` on every sub-issue it slices.
 
 ### Plugin-Feedback Intake
 

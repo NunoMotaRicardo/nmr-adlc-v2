@@ -5,7 +5,7 @@ body:
     id: parent_type
     attributes:
       label: Type
-      description: Apply the matching label (`epic`, `feature-group`, or `task-group`; never `feature` or `task`, which the board views reserve for PM Requests and implementation tasks). Parents stay in Backlog, never Ready.
+      description: Apply the matching label (`epic`, `feature-group`, or `task-group`; never `feature` or `task`, which are reserved for PM Requests and implementation tasks). Parents stay in Backlog, never Ready.
       options:
         - Feature (time-bounded capability)
         - Epic (ongoing capability area)
