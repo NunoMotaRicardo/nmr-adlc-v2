@@ -37,7 +37,7 @@ Read `.sdlc/sdlc-config.yml` at the target repo root (`git rev-parse --show-topl
 - Optional `model_hints.{deep,balanced,fast}`: if the host can choose models, spawn each agent at its tier (`coder` balanced, `tester` fast, `reviewer` balanced+, deep for `security`/contract PRs); otherwise ignore. Never hard-code model names.
 
 ## Brief Contract
-Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract & Token Economy*: **Goal** (one sentence), **Ref** (issue/PR/worktree/branch/base), **Files in scope**, **Config** (`.sdlc/` files to read), **Done-when** (gate commands + report format). Pass **references, never contents**. Agents return `MISSING_SCOPE` instead of exploring; on `MISSING_SCOPE` from `coder`, escalate to `/pm` (parent Request → `Review`).
+Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract & Token Economy*: **Goal** (one sentence), **Ref** (issue/PR/worktree/branch/base), **Files in scope**, **Config** (`.sdlc/` files to read), **Done-when** (gate commands + report format). Pass **references, never contents**. When step 1b recorded known base failures (`on_red_base: flag`, or the user said go on red), add them (gate, link) to the `coder`, `tester` and `reviewer` briefs as external failures. Agents return `MISSING_SCOPE` instead of exploring; on `MISSING_SCOPE` from `coder`, escalate to `/pm` (parent Request → `Review`).
 
 ## Single-Issue Autonomous Loop
 
