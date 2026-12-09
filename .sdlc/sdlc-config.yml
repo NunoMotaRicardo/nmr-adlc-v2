@@ -146,7 +146,7 @@ implement:
 # [OPTIONAL] Self-improvement loop (`improve` skill). Suggestions from agent reports become issues:
 # local ones in this repo, plugin ones in the plugin repo.
 self_improvement:
-  mode: ask                       # ask (show plugin issue drafts first) | auto | off
+  mode: auto                      # ask (show plugin issue drafts first) | auto | off
   plugin_repo: "NunoMotaRicardo/nmr-adlc-v2"
   local_label: "self-improvement"
   plugin_label: "plugin-feedback"
