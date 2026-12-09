@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `pm` criteria rules: a criterion citing a limit states the value or the document that does; a criterion about an existing test, guard or linter claims only what it inspects. A Request failing either rule is ambiguous and is raised on the Request before slicing.
+
 ### Changed
 - One size rule everywhere: `implement.max_changed_loc` counts changed lines including tests and specs (slice, `pm`, `implement`, `reviewer`, config template, contract, work-item Size). `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits; XS/S/M stay absolute bands.
 
