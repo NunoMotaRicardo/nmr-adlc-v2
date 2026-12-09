@@ -141,4 +141,6 @@ if [[ -n "$tag" ]]; then
 fi
 "$(dirname "${BASH_SOURCE[0]}")/test-read-default-config.sh" >/dev/null || { echo "ERROR: scripts/test-read-default-config.sh failed" >&2; exit 1; }
 "$(dirname "${BASH_SOURCE[0]}")/test-adlc-ci-engine.sh" >/dev/null || { echo "ERROR: scripts/test-adlc-ci-engine.sh failed" >&2; exit 1; }
+"$(dirname "${BASH_SOURCE[0]}")/check-wording.sh" || { echo "ERROR: scripts/check-wording.sh failed" >&2; exit 1; }
+"$(dirname "${BASH_SOURCE[0]}")/test-check-wording.sh" >/dev/null || { echo "ERROR: scripts/test-check-wording.sh failed" >&2; exit 1; }
 echo "versions OK ($ref)"

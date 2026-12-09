@@ -17,14 +17,14 @@ Use **`analyst`** only when an idea is diffuse, long-term, or needs exploration 
 **`pm`** is the layer you actually watch day-to-day (in the `project` repo in multi-repo mode, or the sole repo in `standalone` mode):
 - Accepts **6 Request types**: `feature`, `bug`, `improvement`, `security`, `platform`, and `operational` (from you, `analyst`, an operator skill, or automated audits).
 - For undiagnosed `bug` Requests (blank `Mechanism`), dispatches `diagnose` first.
-- Slices each Request into vertical target-repo coding sub-issues (≤ `max_changed_loc`), links them as native cross-repo sub-issues, picks **parallel multi-worktree fan-out** (default) or **sequential single-PR `batch`**, and launches Layer 3 **immediately** — pausing only if you checked the Slicing Gate or scope is ambiguous.
+- Slices each Request into vertical target-repo coding sub-issues (changed lines including tests and specs, sized to about 60% of `max_changed_loc` to leave headroom for `tester` and `reviewer` commits), links them as native cross-repo sub-issues, picks **parallel multi-worktree fan-out** (default) or **sequential single-PR `batch`**, and launches Layer 3 **immediately** — pausing only if you checked the Slicing Gate or scope is ambiguous.
 - Once all child coding PRs merge, `pm` runs a **Post-Delivery Acceptance Audit** against the Request's Acceptance Criteria and moves the Request to one of two terminal PM states:
   - **`Review` (`status:review` — blocking):** something needs your attention (escalated PR, ambiguity, unresolved gap). Blocks downstream dependents.
   - **`Sign-Off` (`status:sign-off` — non-blocking):** `pm` verified everything shipped cleanly. **Does not block downstream dependents** — they unblock to `Ready` immediately while the Request waits for you to acknowledge and close it.
 - **Only you close PM Requests.**
 
 ### Layer 3 — Autonomous Delivery Loop (`implement` → `coder` + `tester` + `reviewer`)
-Runs per coding sub-issue in isolated git worktrees with three dedicated fresh-context agents and separate GitHub App identities:
+Runs per coding sub-issue in isolated git worktrees with three dedicated fresh-context agents and separate GitHub App identities. Before briefing any agent it reads the base branch's CI state; what a red base does is set by `implement.on_red_base` (`stop` default, or `flag`).
 1. **`coder` agent (`identities.coder`):** Tracer-bullet TDD, lean `# why` docstrings, atomic modular `<specs>/` + `<user_docs>/` updates, fast local gates, opens PR.
 2. **`tester` agent (`identities.tester`, for `S`/`M` issues):** Fresh context reading only Issue ACs + `<specs>/` + diff; writes adversarial/edge-case/integration tests to try to break the implementation, runs the full gate suite, pushes test commits, and posts a Test Verification Report on the PR. *(Skipped on tiny `XS` chores/docs.)*
 3. **`reviewer` agent (`identities.reviewer`, max 3 rounds):** Fresh-context unified two-axis (**Standards + Spec**) review directly on the PR (incremental `last_reviewed_sha..HEAD` on rounds 2–3). Submits `REQUEST_CHANGES` (looping back to `coder`/`tester`) or real GitHub **`APPROVE`**.

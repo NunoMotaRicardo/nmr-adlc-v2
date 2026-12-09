@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows
 - `coder` searches the specs folder (or the repo's documented contract files when `folders.specs` is `null`) for every public constant, enum value or job/phase name it adds or renames before opening the PR, and updates each hit or lists it as checked in the PR body; `implement`'s coder step includes it.
 - One size rule everywhere: `implement.max_changed_loc` counts changed lines including tests and specs (slice, `pm`, `implement`, `reviewer`, config template, contract, work-item Size). `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits; XS/S/M stay absolute bands.
 - `coder` Gates & Hand-Off is a list of labelled bullets (Gates, Contract-name search, Commit, Gate already red on the base, Report, Handoff notes, Suggested updates) in the same order and with the same rules, so sibling PRs no longer collide on step numbers; no step-number cross-references remain.
+- Size wording drift guard: `scripts/check-wording.sh` (run by `scripts/check-versions.sh`, with fixture test `scripts/test-check-wording.sh`) fails on the stale phrase "(tests included)" and on a missing "including tests and specs" in the files that state the size rule. The config comment and the `Workflow-Overview` and `Planning-and-PM` wiki pages now use the canonical wording and state the 60% headroom; the wiki also covers `implement.max_changed_loc` and `on_red_base`.
 
 ## [0.7.2] - 2026-12-08
 
