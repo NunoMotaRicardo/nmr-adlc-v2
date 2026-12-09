@@ -3,7 +3,7 @@
 # Usage: adlc-base-ci-state [--role <role>] <branch-or-sha> <owner/repo>
 # Reads ci.provider (github default | agent) and ci.status_context from the default-branch config.
 # With --role, each gh call gets that role's token as a per-command GH_TOKEN (never exported).
-# Mapping and callers: docs/sdlc-contract.md -> "Base CI State Helper".
+# Mapping and callers: docs/sdlc-contract.md -> Agent CI, "Base CI state helper" bullet.
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 usage() { echo "usage: adlc-base-ci-state [--role <role>] <branch-or-sha> <owner/repo>" >&2; exit 2; }
@@ -13,8 +13,8 @@ role=""
 if [ "${1:-}" = "--role" ]; then [ $# -ge 2 ] || usage; role=$2; shift 2; fi
 [ $# -eq 2 ] || usage
 ref=$1; slug=$2
-[[ $ref =~ ^[A-Za-z0-9._/-]+$ && $ref != -* ]] || { echo "adlc-base-ci-state: invalid ref" >&2; exit 2; }
-[[ $slug =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || { echo "adlc-base-ci-state: invalid slug" >&2; exit 2; }
+[[ $ref =~ ^[A-Za-z0-9._/-]+$ && $ref != -* && $ref != /* && $ref != *..* ]] || { echo "adlc-base-ci-state: invalid ref" >&2; exit 2; }
+[[ $slug =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ && $slug != *..* ]] || { echo "adlc-base-ci-state: invalid slug" >&2; exit 2; }
 [ -z "$role" ] || [[ $role =~ ^[a-z0-9][a-z0-9_-]*$ ]] || { echo "adlc-base-ci-state: invalid role" >&2; exit 2; }
 
 cfg=$("$here/read-default-config.sh" config) || fail "cannot read default-branch config"
@@ -45,8 +45,12 @@ runs = json.loads(sys.argv[1]).get("check_runs", [])
 st = json.loads(sys.argv[2])
 bad = {"failure", "timed_out", "cancelled", "action_required", "startup_failure", "stale"}
 statuses = st.get("statuses", [])
+# Only the first page (100) is read: a visible failure wins, but more runs than were read can never be pass.
+truncated = json.loads(sys.argv[1]).get("total_count", len(runs)) > len(runs) or st.get("total_count", len(statuses)) > len(statuses)
 if any(r.get("conclusion") in bad for r in runs) or (st.get("state") in ("failure", "error") and statuses):
     print("fail")
+elif truncated:
+    print("pending")
 elif any(r.get("status") != "completed" for r in runs) or (statuses and st.get("state") == "pending"):
     print("pending")
 elif runs or statuses:

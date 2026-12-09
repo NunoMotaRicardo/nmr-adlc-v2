@@ -42,6 +42,8 @@ gh_case success '{"check_runs":[{"status":"completed","conclusion":"success"},{"
 gh_case "failure" '{"check_runs":[{"status":"completed","conclusion":"success"},{"status":"completed","conclusion":"failure"}]}' "$none" fail
 gh_case "status failure" '{"check_runs":[]}' '{"state":"failure","statuses":[{"state":"failure"}]}' fail
 gh_case pending '{"check_runs":[{"status":"in_progress","conclusion":null}]}' "$none" pending
+gh_case "101 runs, 100 read, all green is not pass" "{\"total_count\":101,\"check_runs\":[$(python3 -c 'print(",".join(["{\"status\":\"completed\",\"conclusion\":\"success\"}"]*100))')]}" "$none" pending
+gh_case "truncated page with a visible failure" '{"total_count":101,"check_runs":[{"status":"completed","conclusion":"failure"}]}' "$none" fail
 gh_case "no runs" '{"check_runs":[]}' "$none" none
 
 printf 'identities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n  status_context: "adlc/ci"\n' > "$t/cfg"
@@ -63,7 +65,7 @@ expect "role token used per call" "tok-coder" "$(sort -u "$t/fix/tokens" | tr '\
 : > "$t/fix/tokens"; env -u GH_TOKEN PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" main o/r >/dev/null 2>&1
 expect "no role leaves GH_TOKEN unset" "unset" "$(sort -u "$t/fix/tokens" | tr '\n' ' ' | sed 's/ $//')"
 
-for args in "" "main" "--role" "main bad" "-x o/r" "--role Bad main o/r" "main o/r extra"; do
+for args in "" "main" "--role" "main bad" "-x o/r" "--role Bad main o/r" "main o/r extra" "../x o/r" "/main o/r" "a/../b o/r" "main ../r" "main o/.."; do
   # shellcheck disable=SC2086
   out=$(run $args); rc=0; PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" $args >/dev/null 2>&1 || rc=$?
   expect "bad usage [$args] exits non-zero" 1 "$([ "$rc" -ne 0 ] && echo 1 || echo 0)"
