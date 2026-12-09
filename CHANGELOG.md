@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- One size rule everywhere: `implement.max_changed_loc` counts changed lines including tests and specs (slice, `pm`, `implement`, `reviewer`, config template, contract, work-item Size). `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits; XS/S/M stay absolute bands.
+
 ## [0.7.2] - 2026-12-08
 
 ### Changed

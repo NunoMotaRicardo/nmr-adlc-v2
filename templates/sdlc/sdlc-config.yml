@@ -150,7 +150,8 @@ implement:
   # Relative to repo root; add its parent (e.g. `.worktrees/`) to .gitignore.
   worktree_path: ".worktrees/issue-{issue}"
   branch: "issue-{issue}-{slug}"
-  # Feasibility gate ceiling: one vertical slice must fit within this many changed lines (tests included).
+  # Feasibility gate ceiling: one vertical slice must fit within this many changed lines including tests and specs. `pm` sizes each slice to about 60% of it,
+  # leaving headroom for tester and reviewer commits.
   max_changed_loc: 500
   # [OPTIONAL] medium | high | never (default never). Slices at or above this Complexity need the
   # `plan-approved` label before `implement` starts.

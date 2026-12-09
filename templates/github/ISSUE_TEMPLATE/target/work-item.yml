@@ -77,7 +77,7 @@ body:
     id: size
     attributes:
       label: Size
-      description: Estimated changed lines including tests (must stay within `implement.max_changed_loc`). For runbooks, YAML or docs, count changed lines of those files.
+      description: Estimated changed lines including tests and specs (about 60% of `implement.max_changed_loc` at most, leaving headroom for tester and reviewer commits). For runbooks, YAML or docs, count changed lines of those files.
       options:
         - "XS (<= 100 LOC)"
         - "S (<= 250 LOC)"
