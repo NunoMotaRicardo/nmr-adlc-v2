@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- `coder`, `tester` and `reviewer` state that the role token is set in the same tool call as each `gh` / `git push` (every call starts a fresh shell), and that the first comment, review or commit author is read back before continuing; the contract carries the same sentence.
+
 - `coder` confirms a gate that already fails on the base fails identically there, reports it separately and does not fix it inside the issue; `implement` passes known base failures into `coder`, `tester` and `reviewer` briefs, and `tester` and `reviewer` treat them as external (still verifying they are identical on the PR).
 
 ### Added
