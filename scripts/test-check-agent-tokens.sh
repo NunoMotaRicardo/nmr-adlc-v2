@@ -91,5 +91,50 @@ FOO=1 GH_TOKEN=a gh pr view 1
 ```'
 expect twoprefix_ok 0
 
+mk export_multi 'Run `export FOO=1 GH_TOKEN=abc` first.'
+expect export_multi 1 "exported"
+
+mk declare_x '```bash
+declare -x GH_TOKEN=abc
+```'
+expect declare_x 1 "exported"
+
+mk tilde_fence '~~~bash
+gh pr view 1
+~~~'
+expect tilde_fence 1 "a.md:2:"
+
+mk double_backtick 'Run ``gh pr view 1`` now.'
+expect double_backtick 1 "a.md:1:"
+
+mk double_backtick_ok 'Run ``GH_TOKEN=a gh pr view 1`` and ``a ` b`` now.'
+expect double_backtick_ok 0
+
+mk prefix_boundary 'Run `NOT_GH_TOKEN=a gh pr view 1`.'
+expect prefix_boundary 1 "a.md:1:"
+
+mk flag_first 'Run `gh --repo x pr view 1`.'
+expect flag_first 1 "a.md:1:"
+
+mk flag_first_ok 'Run `GH_TOKEN=a gh --repo x pr view 1`.'
+expect flag_first_ok 0
+
+mk continuation_ok '```bash
+GH_TOKEN=a \
+  gh pr view 1
+```'
+expect continuation_ok 0
+
+mk continuation_missing '```bash
+echo hi \
+  && gh pr view 1
+```'
+expect continuation_missing 1 "a.md:2:"
+
+mk comment_line '```bash
+# gh pr view 1
+```'
+expect comment_line 0
+
 "$S" /nonexistent >/dev/null 2>&1; [[ $? -eq 2 ]] && echo "ok   bad dir" || { echo "FAIL bad dir"; fail=1; }
 exit $fail
