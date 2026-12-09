@@ -22,7 +22,7 @@ For each issue in the current wave, launch its own isolated worktree (`implement
 - One issue escalating or failing round 3 **never blocks independent sibling issues** in the same wave.
 - Only downstream issues in later waves that `Depend On` the failed/escalated issue remain paused; independent waves continue to completion.
 
-- Each issue's PR is opened only after the re-check in `docs/sdlc-contract.md` -> *Untrusted Issue Gate* -> "Re-check before acting" (all four checks, fresh reads); a failure stops that issue only.
+- Each issue's PR is opened only after the re-check in `docs/sdlc-contract.md` -> *Untrusted Issue Gate* -> "Re-check before acting" (all four checks, fresh reads); a failure stops that issue only. Take only the first line of the `gh pr create` output as the PR URL (`| head -n1`).
 
 ## 3. Advance Waves & Handoff to `pm`
 - As each PR merges, remove its worktree, fast-forward `<default_branch>`, mark the coding issue `done`, and launch any next-wave issue whose dependencies are now clear.

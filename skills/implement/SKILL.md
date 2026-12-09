@@ -55,10 +55,9 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 
 ### 1b. Base CI Check
 Before briefing any agent, read CI state of the `<default_branch>` head (once per run, in every mode) and record it (SHA, state, failing gates with links) for the briefs and the final report:
-- `ci.provider: agent`: newest status for `ci.status_context` (default `adlc/ci`) on the head SHA (`gh api repos/<slug>/commits/<sha>/statuses`) whose creator is the CI identity (matched as in the reviewer's Agent CI check).
-- `ci.provider: github` (default): the head's check runs and statuses (`gh api repos/<slug>/commits/<sha>/check-runs`, `.../status`).
-- **Green:** continue. **Red:** `implement.on_red_base` `stop` (default) → stop, report the failing gates with a link, continue only when the user explicitly says go; `flag` → continue and pass the failures as known base failures in every agent brief (step 3 onward).
-- **Missing or pending** is unknown, not green: ask the user whether to go ahead, whatever `on_red_base` says.
+- Run `<this skill's directory>/../../scripts/adlc-base-ci-state --role <role> <default_branch> <slug>` (`<role>` is the orchestrator's token role, e.g. `pm`; omit `--role` to use default `gh` auth). It reads `ci.provider` from the default branch and prints `pass`, `fail`, `pending` or `none`; a non-zero exit stops the run with its message.
+- `pass`: continue. `fail`: `implement.on_red_base` `stop` (default) → stop, report the failing gates with a link (on `fail`, look them up in the head's check runs or statuses), continue only when the user explicitly says go; `flag` → continue and pass the failures as known base failures in every agent brief (step 3 onward).
+- `pending` or `none` is unknown, not green: ask the user whether to go ahead, whatever `on_red_base` says.
 
 ### 2. Worktree & Board Start
 - Board move → `in_progress` (skipped silently if `github.project` absent).
@@ -97,7 +96,7 @@ Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR`:
 - **Rounds 2–3:** **incremental re-review** (`<last_reviewed_sha>..HEAD` + open threads only) — saves context tokens!
 - `reviewer` publishes one real GitHub PR review under `identities.reviewer` (`REQUEST_CHANGES` or `APPROVE`).
 - **If `REQUEST_CHANGES` (rounds 1–2)** or external bots in `review.bots` post open comments → run `pr-feedback.md` (triage → `coder` fixes with regression test → `tester` verifies if behavior-critical → reply & resolve threads) and re-run `reviewer` at round + 1 with `last_reviewed_sha`.
-- **Approval dismissed by an integration-only merge** (the coder merged `<default_branch>` in to resolve a conflict after approval, and branch protection dismissed the approval) → re-spawn `reviewer` with `last_reviewed_sha` = the approved SHA (plus `stacked_parent_sha` for a retargeted stacked PR, `stacked.md`); it runs the *Integration-Only Re-Approval* and re-enables auto-merge. This does not count as a round.
+- **Approval dismissed by an integration-only merge** (the coder merged `<default_branch>` in to resolve a conflict after approval, and branch protection dismissed the approval) → re-spawn `reviewer` with `last_reviewed_sha` = the approved SHA (plus `stacked_parent_sha` for a retargeted stacked PR, `stacked.md`; range as in `agents/reviewer.md` Inputs); it runs the *Integration-Only Re-Approval* and re-enables auto-merge. This does not count as a round.
 - **If Round 3 still fails** → **stop and escalate**: do not merge; notify `/pm` to move the parent Request to **`Review`** (`status:review`, blocking) with branch, PR link, and unresolved findings.
 - **If `APPROVE`:**
   - `reviewer` checks `review.auto_merge` and all Escalation Triggers (`CODEOWNERS`, `escalate_labels`, > `max_changed_loc`, breaking contract, unresolved threads).

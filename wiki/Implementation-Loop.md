@@ -50,6 +50,7 @@ Set `ci.provider: agent` in `.sdlc/sdlc-config.yml` to replace GitHub-hosted CI 
 
 - **What runs:** `ci.setup` once (with network), then each of `ci.steps` (`gate: <quality_gates key>` or `run: <command>`; default all gates) in a fresh `ci.image` container on Docker or Podman: host uid, all capabilities dropped, no engine socket, no network for the steps unless `network: on`, a per-command timeout, no secrets.
 - **On what:** a fresh local clone of the PR head SHA. The `ci` and `quality_gates` blocks are read from the **default branch**, so a PR cannot change its own CI.
+- **Reading the state:** `implement` step 1b (base branch head) and `reviewer` (PR head) both call `scripts/adlc-base-ci-state`, which prints `pass`, `fail`, `pending` or `none` for either `ci.provider`, so neither keeps its own per-provider procedure.
 - **Result:** a commit status (default context `adlc/ci`) plus a PR comment with per-step results and failing log tails. Make the context a required status check so GitHub enforces it; `reviewer` refuses to approve or merge without a `success` from the CI identity on the current head SHA.
 - **When:** `implement` runs it after the coder/tester pushes and after every fix push. Pushes the agents did not make need `/ci <PR>`.
 - **Example:**
@@ -76,7 +77,7 @@ When `pm` slices 2+ **independent** coding sub-issues (no `Depends On` edges and
 When `pm` (or you) decides that tightly coupled sequential sub-issues in the **same repo** review better together, `batch.md` runs them in dependency order inside one shared worktree (one commit per issue, `coder` + scoped `tester` at each boundary, failure preservation on `batch-failed-<issue>`), opening one combined PR for unified `reviewer` verification.
 
 ### Stacked PRs (`stacked.md` — Optional)
-For a dependent chain in one repo where separate reviews or rollback per step are wanted, `stacked.md` opens one PR per issue, each based on its parent's branch. Merge-based (no rebase, no force-push); the parent merges first, then the child is retargeted to the default branch with it merged in. Each PR gets its own `tester`, `ci` and `reviewer` run against its own diff. Never used for independent-but-overlapping slices (batched instead).
+For a dependent chain in one repo where separate reviews or rollback per step are wanted, `stacked.md` opens one PR per issue, each based on its parent's branch. Merge-based (no rebase, no force-push); the parent head SHA is recorded before the parent merges, then the child is retargeted to the default branch with it merged in. Each PR gets its own `tester`, `ci` and `reviewer` run against its own diff. Never used for independent-but-overlapping slices (batched instead).
 
 ---
 
