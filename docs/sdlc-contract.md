@@ -158,6 +158,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `self_improvement.{local_label,plugin_label}` | Optional | Labels (default `self-improvement`, `plugin-feedback`) |
 | `self_improvement.max_issues_per_session` | Optional | Cap on issues filed per `improve` run, local and plugin combined (default `3`); items over the cap are printed as drafts, not filed |
 | `implement.require_plan_approval` | Optional | `medium` \| `high` \| `never` (default `never`): slices at or above this complexity need the `plan-approved` label before `implement` starts |
+| `implement.on_red_base` | Optional | `stop` (default) \| `flag`: base branch head CI red before work starts. `stop` halts until the user says go; `flag` continues and passes the failures as known base failures in every agent brief. Missing or pending base CI is unknown and asks the user whatever the setting (`implement` step 1b) |
 | `review.documentation_standard` | Optional | `lean` (default: types say what, comments say why; runtime interface contracts such as MCP tool descriptions are exempt) |
 | `security.report_dir` | Optional | Folder where the `security` skill saves reports (default `docs/security`) |
 | `review.bots` | Optional | External automated PR reviewer logins whose comments are triaged |

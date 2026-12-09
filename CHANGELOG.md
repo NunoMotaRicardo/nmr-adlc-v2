@@ -7,7 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- `coder` confirms a gate that already fails on the base fails identically there, reports it separately and does not fix it inside the issue; `implement` passes known base failures into `coder`, `tester` and `reviewer` briefs, and `tester` and `reviewer` treat them as external (still verifying they are identical on the PR).
 - `ci` agent: the ci `GH_TOKEN` is set per `gh` command and never exported, so `git fetch` uses local git credentials; declares its shell tool (`tools: [Bash]`) in frontmatter; `ci` skill and `implement` step 4b document the inline / command-capable-subagent fallback when plugin agents load read-only.
+
+### Added
+- `implement.on_red_base` (`stop` default | `flag`): `implement` reads the base branch head's CI state before briefing agents (new step 1b, per `ci.provider`). Red stops until the user says go, or continues with the failures in every brief under `flag`; missing or pending is unknown and asks the user whatever the setting.
 
 ## [0.7.2] - 2026-12-08
 
