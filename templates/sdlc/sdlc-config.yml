@@ -155,6 +155,10 @@ implement:
   # [OPTIONAL] medium | high | never (default never). Slices at or above this Complexity need the
   # `plan-approved` label before `implement` starts.
   require_plan_approval: never
+  # [OPTIONAL] stop | flag (default stop). When the base branch head's CI is red before work starts:
+  # `stop` halts until the user says go; `flag` continues and lists the failures in every agent brief.
+  # Missing or pending base CI always asks the user.
+  on_red_base: stop
 
 # [OPTIONAL] On-demand SAST skill (`security`). Never a gate; reports are read-only findings.
 # security:

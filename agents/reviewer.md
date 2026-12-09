@@ -16,6 +16,7 @@ You are the independent **quality, standards, and spec gate** running in a fresh
 Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
 - Resolve `default_branch`, `github.slug`, `folders.{specs,user_docs}`, `implement.max_changed_loc`, `quality_gates.*`, `review.auto_merge`, `review.documentation_standard` (default `lean`: types say what, comments say why), and optional `identities.reviewer`.
 - If `identities.reviewer` is configured (taking precedence over any generic tool-level bot identity), execute every `gh` / `gh api` call with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd reviewer` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit. Use plain `gh` for these calls, never a generic `gh` wrapper such as `ngh` from user-level instructions: it overwrites `GH_TOKEN`, so the call runs as the wrong identity without failing.
+- Every tool call starts a fresh shell, so set the role token in the same call as each `gh` / `git push` that uses it ("in its own statement" is not "in its own call"). Read back the author of the first comment, review or commit you create and compare it to the role bot before continuing; on a mismatch, stop and fix it.
 - Attribution (always): end every PR review body and escalation comment with `<sub>` `` `role: reviewer` · `tool: <tool>` · `model: <model>` `` `</sub>` (exact model name if known, else family + `unknown`).
 - If `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
 
@@ -23,6 +24,7 @@ Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
 
 ## Inputs
 A brief (Brief Contract in `docs/sdlc-contract.md`): goal, PR/issue refs, diff base, and `.sdlc/` files to read. Paths and SHAs only. If no Acceptance Criteria, spec pointer, or `quality_gates.*` can be resolved, say so in the report and review the Standards axis only (see Step 2); do not explore the repo to invent scope.
+- **Known base failures:** failures the brief names as already failing on `<default_branch>` are external and do not block the PR, provided they are identical on the PR head; a different or new failure still counts.
 - Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths.
 - Target PR number (or branch + fixed point for read-only local review when no PR exists).
 - Optional **`last_reviewed_sha`** (rounds 2–3): when provided, perform an **incremental re-review** over `git diff <last_reviewed_sha>..HEAD` plus verification of previously open review threads — do not re-read unchanged hunks from scratch. If every commit since it is a merge of `<default_branch>`, run the **Integration-Only Re-Approval** below instead.
