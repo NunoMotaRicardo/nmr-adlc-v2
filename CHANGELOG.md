@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-09
+
 ### Added
 - Agent frontmatter host table (contract section *Agent Frontmatter by Host*: Claude Code, Copilot CLI, Gemini CLI, Codex, Cursor, Antigravity; `tools` syntax and fields, checked against host docs on 2026-12-09; the Copilot CLI and Cursor rows are marked `unverified`) and `scripts/check-agent-tokens.sh` (with fixture test `scripts/test-check-agent-tokens.sh`, both run by `scripts/check-versions.sh`): fails with file and line when an `agents/*.md` `gh` command lacks a per-command `GH_TOKEN=` prefix or `GH_TOKEN` is exported. Existing agent files were fixed to pass. Known limitations (also in the contract): separators inside quoted strings, code spans across lines, and a token set on an earlier line are not understood.
 - `pm` criteria rules: a criterion citing a limit states the value or the document that does; a criterion about an existing test, guard or linter claims only what it inspects. A Request failing either rule is ambiguous and is raised on the Request before slicing.
@@ -142,7 +144,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.6.1...v0.7.0
