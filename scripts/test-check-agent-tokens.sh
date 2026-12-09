@@ -49,5 +49,47 @@ expect export_block 1 "a.md:2:"
 mk prose 'Use plain gh for these calls, never a generic `gh` wrapper such as `ngh`; the `gh api` call. Never export GH_TOKEN in prose.'
 expect prose 0
 
+mk subshell_missing '```bash
+sha=$(gh pr view 1 --json headRefOid)
+```'
+expect subshell_missing 1 "a.md:2:"
+
+mk subshell_ok '```bash
+sha=$(GH_TOKEN="$(<cmd>)" gh pr view 1 --json headRefOid)
+```'
+expect subshell_ok 0
+
+mk env_wrapper_ok 'Run `env GH_TOKEN=x gh pr view 1`.'
+expect env_wrapper_ok 0
+
+mk env_wrapper_missing 'Run `env FOO=x gh pr view 1`.'
+expect env_wrapper_missing 1 "a.md:1:"
+
+mk pipe_missing '```bash
+echo x | gh pr comment 1 --body hi
+```'
+expect pipe_missing 1 "a.md:2:"
+
+mk pipe_ok '```bash
+echo x | GH_TOKEN=a gh pr comment 1 --body hi
+```'
+expect pipe_ok 0
+
+mk indented_fence '- step
+  ```bash
+  gh pr view 1
+  ```'
+expect indented_fence 1 "a.md:3:"
+
+mk export_bare_name '```bash
+export  GH_TOKEN
+```'
+expect export_bare_name 1 "exported"
+
+mk twoprefix_ok '```bash
+FOO=1 GH_TOKEN=a gh pr view 1
+```'
+expect twoprefix_ok 0
+
 "$S" /nonexistent >/dev/null 2>&1; [[ $? -eq 2 ]] && echo "ok   bad dir" || { echo "FAIL bad dir"; fail=1; }
 exit $fail
