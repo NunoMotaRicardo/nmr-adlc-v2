@@ -82,6 +82,7 @@ Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, wor
 After the last push of step 3 or 4, spawn fresh-context `ci` (`agents/ci.md`) with PR `#PR`. It posts the `ci.status_context` commit status on the head SHA.
 - **`CI_FAILURE`** → relay the failing steps and comment link to `coder` as a fix round (same 3-round cap as step 4), then re-run `ci`.
 - Re-run `ci` after **every** later push to the PR (pr-feedback fixes, tester commits): a status covers one SHA only.
+- Host loads plugin agents read-only, or `ci` returns `CI_NO_SHELL` → run the `ci` procedure (`agents/ci.md`) inline or in a command-capable subagent with the same brief; do not skip the status.
 - Engine unavailable or `MISSING_SCOPE` → stop and escalate; never review or merge without a status.
 
 ### 5. Unified Two-Axis Review & Auto-Merge — `reviewer` Agent (max 3 rounds)
