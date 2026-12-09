@@ -23,7 +23,7 @@ assets/                    plugin icons (icon.svg, logo.png)
 .codex-plugin/             Codex manifest
 .cursor-plugin/            Cursor manifest
 gemini-extension.json      Gemini CLI manifest
-scripts/                   check-versions.sh, release.sh, adlc-bot-token, read-default-config.sh, test-read-default-config.sh, adlc-ci-engine, test-adlc-ci-engine.sh, check-wording.sh, test-check-wording.sh
+scripts/                   check-versions.sh, release.sh, adlc-bot-token, read-default-config.sh, test-read-default-config.sh, adlc-ci-engine, test-adlc-ci-engine.sh, check-wording.sh, test-check-wording.sh, check-agent-tokens.sh, test-check-agent-tokens.sh
 wiki/                      documentation, mirrored to the GitHub wiki
 ```
 

@@ -38,7 +38,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), 
 
 ## Method
 1. **Read the spec & diff:**
-   - `gh issue view <N>` — Acceptance Criteria and Spec & Decision Refs.
+   - `GH_TOKEN="$(<printed command>)" gh issue view <N>` — Acceptance Criteria and Spec & Decision Refs.
    - Read the referenced `<specs>/*.md` invariants and `.sdlc/repo-structure.md` (test suite location & conventions).
    - Inspect `git diff <base>..HEAD` to see what changed and what tests the coder already added.
 2. **Design adversarial tests** targeting gaps the coder's happy-path tests commonly miss. **Required minimum per new/changed behaviour: a happy path AND a failure path** (dependency throws / returns nothing / invalid input). Also:
