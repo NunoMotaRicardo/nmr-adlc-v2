@@ -5,7 +5,7 @@ description: >
   local clone, runs the repo's configured CI steps (read from the default branch) in a
   throwaway, capability-dropped container, and posts a commit status plus a PR results
   comment under its own bot identity. Never edits code, pushes, reviews or merges.
-tools: [Bash, run_shell_command]
+tools: [Bash]
 ---
 
 # CI Agent
@@ -79,7 +79,7 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> --network <net> \
 - Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL; `CI_NO_SHELL` when no shell tool is available (nothing posted).
 
 ## Tool declaration
-The frontmatter `tools:` line declares the command-execution tool: `Bash` (Claude Code; Copilot CLI accepts it as an alias of `execute`) and `run_shell_command` (Gemini CLI). A host ignores names it does not know. Hosts whose agent format has no tool allowlist inherit the session's shell. If the host loaded this agent read-only or without a shell, return `CI_NO_SHELL` so the caller runs the procedure inline or in a command-capable subagent (see the `ci` skill).
+The frontmatter `tools:` line declares the command-execution tool: `Bash` (the Claude Code form; Copilot CLI documents it as an alias of `execute`). Other hosts are not yet verified: a host is expected to ignore a name it does not know or to inherit the session's shell, but that is unverified, so they rely on the `CI_NO_SHELL` fallback below. If the host loaded this agent read-only or without a shell, return `CI_NO_SHELL` so the caller runs the procedure inline or in a command-capable subagent (see the `ci` skill).
 
 ## Hard Rules
 - Never edit, commit or push code, approve, review or merge.
