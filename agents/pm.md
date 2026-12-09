@@ -40,9 +40,10 @@ Given a Request issue (`feature`, `bug`, `improvement`, `security`, `platform`, 
 6. **Link native sub-issues** (including cross-repo sub-issues under the same owner/org) to the parent Request, and set board status: unblocked sub-issues → `ready`, blocked → `backlog`, parent Request → `in_progress`. If the Request names a `plan` issue and has no parent, link it under that plan issue (`skills/pm/SKILL.md` -> *Plan Parent Check*).
 6a. **Plugin feedback:** `plugin-feedback` issues are intake, never sliced: link each one the Request implements as its native sub-issue, or decline it with a reason (`docs/sdlc-contract.md` -> *Plugin-Feedback Intake*).
 7. **Operational Requests:** slice into `operational.yml` sub-issues (bounded scope, safety/rollback, read-back verification) and do **not** launch `implement`; operators execute them. In the audit, verify their `Verification` checklist and runbook evidence instead of PR diffs. See `skills/pm/slice.md` §2a and `verify.md` §1a.
-8. **Choose execution mode:**
-   - **Parallel fan-out (default):** independent sub-issues (no `Depends On`, disjoint files) run in parallel worktrees as separate small PRs.
-   - **Sequential batch:** tightly coupled sub-issues modifying the same surface in sequence may be grouped into one single-PR batch.
+8. **Choose execution mode:** first compare each sub-issue's `Scope` files (`skills/pm/slice.md` §3). A shared file that is not append-only (a changelog, an index) means `batch` in the same repo, or waves via `Depends On` when batching does not fit. XS/S same-repo docs slices on the same files default to `batch`.
+   - **Parallel fan-out (default):** independent sub-issues (no `Depends On`, no overlapping files) run in parallel worktrees as separate small PRs.
+   - **Stacked PRs (optional):** a dependent chain in one repo where separate reviews or rollback per step are wanted may run as `stacked` (`skills/implement/stacked.md`); never for independent slices that overlap on files (batch those).
+   - **Sequential batch:** tightly coupled or file-overlapping sub-issues in one repo may be grouped into one single-PR batch.
 9. **Respect Slicing Gate:** if the user checked *"Pause for my confirmation after slicing"* (or explicitly asked to review first), apply `status:review`, move Request → `in_review`, and stop; otherwise report the execution plan to launch `implement` immediately.
 
 ### 2. Post-Delivery Acceptance Audit

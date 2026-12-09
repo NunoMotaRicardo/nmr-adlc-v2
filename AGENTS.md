@@ -23,13 +23,14 @@ assets/                    plugin icons (icon.svg, logo.png)
 .codex-plugin/             Codex manifest
 .cursor-plugin/            Cursor manifest
 gemini-extension.json      Gemini CLI manifest
-scripts/                   check-versions.sh, release.sh, adlc-bot-token, read-default-config.sh, test-read-default-config.sh, adlc-ci-engine, test-adlc-ci-engine.sh
+scripts/                   check-versions.sh, release.sh, adlc-bot-token, read-default-config.sh, test-read-default-config.sh, adlc-ci-engine, test-adlc-ci-engine.sh, check-wording.sh, test-check-wording.sh
 wiki/                      documentation, mirrored to the GitHub wiki
 ```
 
 ## Conventions
 - A config key used by a skill must appear in `templates/sdlc/sdlc-config.yml` and `docs/sdlc-contract.md`. Keep them in sync.
 - All five manifests carry the same name and SemVer version; never hand-edit versions — add a `CHANGELOG.md` entry under `## [Unreleased]` and run `scripts/release.sh X.Y.Z` (it does not push). Do not add a root `plugin.json` (it shadows `.antigravity-plugin/plugin.json`).
+- Wording that must stay identical across files (the size rule: "including tests and specs", never "(tests included)") is guarded by `scripts/check-wording.sh`, which `scripts/check-versions.sh` runs; add a phrase there when a rule is repeated in several files.
 - Before release, run `scripts/check-versions.sh` and grep for leaked project-specific names and IDs.
 
 ## Wiki

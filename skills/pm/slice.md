@@ -35,9 +35,12 @@ If the Request type is `operational` (or an item is a pure live-system action):
 - **Do not hand operational sub-issues to `/implement`** (`coder` never writes to production stores). Report them as `ready` for a human/operator to execute, apply `status:review` only if scope or authorization is unclear, and stop. Mixed Requests launch `/implement` for the coding sub-issues only.
 
 ## 3. Choose Execution Strategy (Parallel vs. Batch)
-Decide how `/implement` should run the sliced sub-issues:
-- **Parallel fan-out (default):** Independent sub-issues (no `Depends On` edges and disjoint files/modules) run in **separate parallel worktrees** opening small, fast-to-merge PRs.
-- **Sequential single-PR batch:** Choose `batch` when 2+ sub-issues in the **same repo** are tightly coupled sequentially on the same module/feature and review cleaner as one combined PR. (Never mix different repos in one batch.)
+Decide how `/implement` should run the sliced sub-issues. First compare every sub-issue's `Scope` files with the others' (a file listed in two sub-issues overlaps; so does a shared core module):
+- **Overlap check:** two sub-issues that share a file other than an append-only one (a changelog, an index) are not independent, whatever their `Depends On` says. Same repo: choose `batch`. Different repos cannot share files, so no overlap arises. If they cannot be batched (one is much larger, or they review better apart), order them in waves with `Depends On`. Append-only overlap does not count: those conflicts are cheap to fix (`skills/implement/parallel.md` §3).
+- **Small docs default:** XS/S sub-issues in the same repo that edit the same docs files (skills, agents, wiki, contract) default to `batch`, even when each could stand alone.
+- **Parallel fan-out (default):** Independent sub-issues (no `Depends On` edges and no overlapping files/modules after the check above) run in **separate parallel worktrees** opening small, fast-to-merge PRs.
+- **Stacked PRs (optional):** a dependent chain in one repo, when the Request or user wants separate reviews or independent rollback per step, may use `stacked` (one PR per issue, each based on its parent's branch; `skills/implement/stacked.md`). Never choose it for independent slices that overlap on files: batch those. Without that request, a dependent chain stays `batch`.
+- **Sequential single-PR batch:** Choose `batch` when 2+ sub-issues in the **same repo** are tightly coupled sequentially on the same module/feature, overlap on files as above, or review cleaner as one combined PR. (Never mix different repos in one batch.)
 
 ## 3a. Rate Complexity & Plan Approval
 Set `Complexity` on every coding sub-issue: **Low** = one area, no contract/schema change; **Medium** = several files/areas or an existing contract changes; **High** = new capability, schema/contract change across areas, or security-relevant. Any schema, shared-contract or security-relevant change is **at least Medium**.
@@ -45,4 +48,4 @@ When `implement.require_plan_approval` is `medium` (or `high`) and a sub-issue's
 
 ## 4. Launch or Gate
 - **Pause only if requested:** If the Request's *"Pause for my confirmation after slicing"* box is checked — or the user explicitly asked to review slices first — report the sliced sub-issues and chosen strategy, apply `status:review`, move Request → `in_review`, and **stop**.
-- **Otherwise start immediately:** Hand the sliced sub-issues and execution strategy (`single`, `parallel`, or `batch`) straight to `/implement`.
+- **Otherwise start immediately:** Hand the sliced sub-issues and execution strategy (`single`, `parallel`, `batch`, or optionally `stacked`) straight to `/implement`.
