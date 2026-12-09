@@ -22,9 +22,9 @@ cat > "$t/bin/gh" <<'SH'
 #!/bin/sh
 echo "${GH_TOKEN:-unset}" >> "$T_FIX/tokens"
 case "$2" in
-  *check-runs*) cat "$T_FIX/runs.json" ;;
-  *statuses*) cat "$T_FIX/statuses.json" ;;
-  */status) cat "$T_FIX/status.json" ;;
+  *check-runs*) [ -e "$T_FIX/err-runs" ] && { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; cat "$T_FIX/runs.json" ;;
+  *statuses*) [ -e "$T_FIX/err-statuses" ] && { echo "gh: HTTP 500" >&2; exit 1; }; cat "$T_FIX/statuses.json" ;;
+  */status) [ -e "$T_FIX/err-status" ] && { echo "gh: HTTP 500" >&2; exit 1; }; cat "$T_FIX/status.json" ;;
   user) echo "default-user" ;;
 esac
 SH
@@ -71,4 +71,47 @@ for args in "" "main" "--role" "main bad" "-x o/r" "--role Bad main o/r" "main o
 done
 printf 'ci:\n  provider: bogus\n' > "$t/cfg"
 expect "unknown provider prints nothing" "" "$(run main o/r)"
+
+# Adversarial edge cases (tester): conclusion mapping, mixed states, API errors must never read as pass.
+printf 'ci:\n  provider: github\n' > "$t/cfg"
+echo '{"state":"pending","statuses":[]}' > "$t/fix/status.json"
+gh_case "neutral+skipped only" '{"check_runs":[{"status":"completed","conclusion":"neutral"},{"status":"completed","conclusion":"skipped"}]}' "$none" pass
+gh_case "cancelled run" '{"check_runs":[{"status":"completed","conclusion":"success"},{"status":"completed","conclusion":"cancelled"}]}' "$none" fail
+gh_case "timed_out run" '{"check_runs":[{"status":"completed","conclusion":"timed_out"}]}' "$none" fail
+gh_case "queued run" '{"check_runs":[{"status":"queued","conclusion":null}]}' "$none" pending
+gh_case "failure beats in_progress" '{"check_runs":[{"status":"in_progress","conclusion":null},{"status":"completed","conclusion":"failure"}]}' "$none" fail
+gh_case "runs pass, combined status pending" '{"check_runs":[{"status":"completed","conclusion":"success"}]}' '{"state":"pending","statuses":[{"state":"pending"}]}' pending
+gh_case "runs pass, combined status success" '{"check_runs":[{"status":"completed","conclusion":"success"}]}' '{"state":"success","statuses":[{"state":"success"}]}' pass
+gh_case "status success only" '{"check_runs":[]}' '{"state":"success","statuses":[{"state":"success"}]}' pass
+gh_case "status error" '{"check_runs":[]}' '{"state":"error","statuses":[{"state":"error"}]}' fail
+gh_case "runs fail, status success" '{"check_runs":[{"status":"completed","conclusion":"failure"}]}' '{"state":"success","statuses":[{"state":"success"}]}' fail
+gh_case "garbage json prints nothing" 'not json' "$none" ""
+for e in runs status; do
+  : > "$t/fix/err-$e"; gh_case "API error on $e prints nothing" '{"check_runs":[{"status":"completed","conclusion":"success"}]}' '{"state":"success","statuses":[{"state":"success"}]}' ""
+  rc=0; PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" main o/r >/dev/null 2>&1 || rc=$?
+  expect "API error on $e exits non-zero" 1 "$([ "$rc" -ne 0 ] && echo 1 || echo 0)"; rm "$t/fix/err-$e"
+done
+
+printf 'identities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n' > "$t/cfg"
+ag_case "default context adlc/ci" "$(st success 2026-01-01T00:00:00Z)" pass
+ag_case "error state" "$(st error 2026-01-01T00:00:00Z)" fail
+ag_case "login without [bot] suffix matches" "$(st success 2026-01-01T00:00:00Z ci-bot)" pass
+ag_case "newer foreign pending does not mask own success" '[{"context":"adlc/ci","state":"pending","created_at":"2026-03-01T00:00:00Z","creator":{"login":"mallory"}},{"context":"adlc/ci","state":"success","created_at":"2026-01-01T00:00:00Z","creator":{"login":"ci-bot[bot]"}}]' pass
+ag_case "older success, newer failure" '[{"context":"adlc/ci","state":"success","created_at":"2026-01-01T00:00:00Z","creator":{"login":"ci-bot[bot]"}},{"context":"adlc/ci","state":"failure","created_at":"2026-02-01T00:00:00Z","creator":{"login":"ci-bot[bot]"}}]' fail
+ag_case "null creator" '[{"context":"adlc/ci","state":"success","created_at":"2026-01-01T00:00:00Z","creator":null}]' none
+: > "$t/fix/err-statuses"; ag_case "API error prints nothing" "$(st success 2026-01-01T00:00:00Z)" ""; rm "$t/fix/err-statuses"
+printf 'identities:\n  tester:\n    git_name: "t-bot[bot]"\nci:\n  provider: agent\n' > "$t/cfg"
+ag_case "falls back to tester identity" "$(st success 2026-01-01T00:00:00Z t-bot[bot])" pass
+ag_case "tester fallback rejects ci-bot" "$(st success 2026-01-01T00:00:00Z ci-bot[bot])" none
+printf 'ci:\n  provider: agent\n' > "$t/cfg"
+ag_case "default gh user fallback" "$(st success 2026-01-01T00:00:00Z default-user)" pass
+printf 'ci:\n  provider: agent\n  status_context: "a;b"\n' > "$t/cfg"
+expect "unsafe status_context prints nothing" "" "$(run main o/r)"
+printf 'role: standalone\n' > "$t/cfg"; echo '{"check_runs":[]}' > "$t/fix/runs.json"; echo "$none" > "$t/fix/status.json"
+expect "no ci block defaults to github (none)" "none" "$(run main o/r)"
+# Token never leaks to the environment of the caller or of children other than the gh call.
+printf 'ci:\n  provider: github\n' > "$t/cfg"
+envout=$(PATH="$t/bin:$PATH" bash -c '"$1" --role coder main o/r >/dev/null 2>&1; env | grep -c "tok-coder"' _ "$t/scripts/adlc-base-ci-state")
+expect "token not exported to caller env" "0" "$envout"
+rc=0; out=$(PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" --role coder main o/r 2>&1 >/dev/null | grep -c "tok-coder"); expect "token not echoed to stderr" "0" "$out"
 exit $fail
