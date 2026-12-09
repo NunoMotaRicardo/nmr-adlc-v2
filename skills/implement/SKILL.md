@@ -62,7 +62,7 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 
 ### 3. Implement — `coder` Agent
 Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, branch, and `Spec & Decision Refs`.
-- `coder` runs TDD, updates modular `<specs>/` and `<user_docs>/`, runs all `quality_gates.*`, commits, and pushes under `identities.coder`.
+- `coder` runs TDD, updates modular `<specs>/` and `<user_docs>/`, searches `<specs>/` (or the repo's documented contract files when `folders.specs` is `null`) for every public constant, enum value or job/phase name it adds or renames and updates each hit or lists it as checked in the PR body, runs all `quality_gates.*`, commits, and pushes under `identities.coder`.
 - Immediately before opening the PR, re-check all four gate checks per `docs/sdlc-contract.md` -> *Untrusted Issue Gate* ("Re-check before acting": fresh reads for the issue and its ancestors; trusted-author issues skip only their own author check); on failure, do not open the PR, apply `status:review` and stop.
 - Check off completed `- [x]` Tasks on `#N` (`gh issue edit <N>`), open the PR against `<default_branch>` (`Closes #<N>`, summary, contract/docs checklist, quality-gate results), and move board → `in_review`.
 

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `coder` searches the specs folder (or the repo's documented contract files when `folders.specs` is `null`) for every public constant, enum value or job/phase name it adds or renames before opening the PR, and updates each hit or lists it as checked in the PR body; `implement`'s coder step includes it.
+
 ## [0.7.2] - 2026-12-08
 
 ### Changed
