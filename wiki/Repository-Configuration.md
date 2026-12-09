@@ -132,6 +132,7 @@ review:
 | `self_improvement.max_issues_per_session` | Cap on new issues filed per `improve` run, local and plugin combined (default `3`); extras are printed as drafts |
 | `identities.improver` | Optional bot identity for `improve` (falls back to `pm`) |
 | `implement.require_plan_approval` | `medium` \| `high` \| `never` — needs the `plan-approved` label |
+| `implement.on_red_base` | `stop` (default) \| `flag`: what `implement` does when the base branch's CI is red; missing or pending always asks |
 | `review.documentation_standard` | `lean` (default); runtime interface contracts (MCP tool descriptions, CLI help) are exempt |
 | `security.report_dir` | Where `/security` saves reports |
 

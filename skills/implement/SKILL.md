@@ -30,14 +30,14 @@ You orchestrate, gate, and escalate — you never write code, tests, or reviews 
 ## Configuration
 Read `.sdlc/sdlc-config.yml` at the target repo root (`git rev-parse --show-toplevel`) — if missing, **stop** and tell the user to run `setup`:
 - `default_branch`, `github.{owner,repository,slug}`, optional `github.project.*`, optional `project_repo.*`.
-- `folders.{specs,user_docs}`, `implement.{worktree_path,branch,max_changed_loc,require_plan_approval}`, `quality_gates.*`.
+- `folders.{specs,user_docs}`, `implement.{worktree_path,branch,max_changed_loc,require_plan_approval,on_red_base}`, `quality_gates.*`.
 - Optional `identities.{coder,tester,reviewer}` (each agent applies its own bot identity; omit to fall back to default `gh`/git user).
 - Optional `review.bots` and `review.auto_merge.{enabled,merge_method,escalate_labels}`.
 - Optional `ci.provider` (`github` default | `agent`), read from the default branch via `<this skill's directory>/../../scripts/read-default-config.sh config` (stop on failure).
 - Optional `model_hints.{deep,balanced,fast}`: if the host can choose models, spawn each agent at its tier (`coder` balanced, `tester` fast, `reviewer` balanced+, deep for `security`/contract PRs); otherwise ignore. Never hard-code model names.
 
 ## Brief Contract
-Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract & Token Economy*: **Goal** (one sentence), **Ref** (issue/PR/worktree/branch/base), **Files in scope**, **Config** (`.sdlc/` files to read), **Done-when** (gate commands + report format). Pass **references, never contents**. Agents return `MISSING_SCOPE` instead of exploring; on `MISSING_SCOPE` from `coder`, escalate to `/pm` (parent Request → `Review`).
+Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract & Token Economy*: **Goal** (one sentence), **Ref** (issue/PR/worktree/branch/base), **Files in scope**, **Config** (`.sdlc/` files to read), **Done-when** (gate commands + report format). Pass **references, never contents**. When step 1b recorded known base failures (`on_red_base: flag`, or the user said go on red), add them (gate, link) to the `coder`, `tester` and `reviewer` briefs as external failures. Agents return `MISSING_SCOPE` instead of exploring; on `MISSING_SCOPE` from `coder`, escalate to `/pm` (parent Request → `Review`).
 
 ## Single-Issue Autonomous Loop
 
@@ -51,6 +51,13 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 - Determine pipeline tier from `Size` / scope:
   - **`XS` (≤100 LOC, chores/docs/trivial fix):** `coder` → `reviewer` (skip separate `tester` spin-up; `coder` runs full gates).
   - **`S` / `M` (features, bugs, security, behavior changes):** `coder` → `tester` → `reviewer`.
+
+### 1b. Base CI Check
+Before briefing any agent, read CI state of the `<default_branch>` head (once per run, in every mode) and record it (SHA, state, failing gates with links) for the briefs and the final report:
+- `ci.provider: agent`: newest status for `ci.status_context` (default `adlc/ci`) on the head SHA (`gh api repos/<slug>/commits/<sha>/statuses`) whose creator is the CI identity (matched as in the reviewer's Agent CI check).
+- `ci.provider: github` (default): the head's check runs and statuses (`gh api repos/<slug>/commits/<sha>/check-runs`, `.../status`).
+- **Green:** continue. **Red:** `implement.on_red_base` `stop` (default) → stop, report the failing gates with a link, continue only when the user explicitly says go; `flag` → continue and pass the failures as known base failures in every agent brief (step 3 onward).
+- **Missing or pending** is unknown, not green: ask the user whether to go ahead, whatever `on_red_base` says.
 
 ### 2. Worktree & Board Start
 - Board move → `in_progress` (skipped silently if `github.project` absent).

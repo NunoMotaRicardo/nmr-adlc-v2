@@ -60,6 +60,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue nu
 ## Gates & Hand-Off
 1. Run every configured command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`, `security`) verbatim from `.sdlc/sdlc-config.yml`. All must pass. An explicit empty `quality_gates: {}` (docs/ops/infra repo) means no code gates: say so in the report instead of returning `MISSING_SCOPE`.
 2. In single-issue mode (or on feedback fix rounds), commit with a descriptive message explaining *what* changed and *why* (never "address PR comments"), never force-push or rebase an already-opened PR branch, and push.
+2b. **Gate already red on the base:** confirm it fails identically on `<default_branch>` (run it there or cite the base CI run), report it separately from your change, and do not fix it inside this issue. Known base failures named in the brief are external; still confirm they are identical here.
 3. Report: files changed, unit tests added, `specs/` & `user_docs` updated (or why none), exact gate outputs, commit SHA, and any blocker or contract ambiguity (surface blockers rather than guessing).
 4. Add a `Handoff notes:` line (signatures and what to mock only — never reasoning) for `tester`.
 5. End the report with `Suggested .sdlc/ updates:` (none, or a new command/convention/layer/area/tooling step discovered) and `Suggested plugin improvements:` (none, or a skill/agent/template gap you hit). Both are inputs to the `improve` skill; never edit `.sdlc/` or plugin files yourself for them.
