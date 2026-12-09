@@ -310,6 +310,9 @@ What `agents/reviewer.md` returns and how each caller handles it. `implement` (s
 | `CI_RERUN` | Reviewer re-ran a failed job unrelated to the diff | Wait for checks (`gh pr checks <PR> --watch`), re-spawn at the same round | Tell the user; re-run the review once checks finish |
 | `CI_RERUN_NEEDED` | Same, but the reviewer App lacks `Actions: R/W` | Ask the user to re-run the linked job, then re-spawn | Same |
 
+## Changelog Merge Strategy
+Sibling PRs that each add a line to `CHANGELOG.md` conflict textually even though the lines are independent. Consuming repos should commit a `.gitattributes` containing `CHANGELOG.md merge=union` (this repo does). The union driver keeps both sides' added lines instead of stopping on a conflict. Limits: it cannot remove duplicates, restore order, or fix blank-line artefacts (for example a blank line inside a list, or two entries landing in the wrong section). After any merge that touches `CHANGELOG.md`, `coder` still reviews the merged `[Unreleased]` list before pushing. The attribute is honoured by `git merge`; the GitHub web "Update branch" and merge buttons do not apply it, so merge locally.
+
 ## Self-Improvement Loop
 
 Every agent report ends with `Suggested .sdlc/ updates:` and `Suggested plugin improvements:` (`none` or one-line items). After a Request's Acceptance Audit, `pm` invokes the `improve` skill, which delegates to the `improver` agent:
