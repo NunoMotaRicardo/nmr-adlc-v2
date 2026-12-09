@@ -8,8 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - `pm` criteria rules: a criterion citing a limit states the value or the document that does; a criterion about an existing test, guard or linter claims only what it inspects. A Request failing either rule is ambiguous and is raised on the Request before slicing.
+- `implement.on_red_base` (`stop` default | `flag`): `implement` reads the base branch head's CI state before briefing agents (new step 1b, per `ci.provider`). Red stops until the user says go, or continues with the failures in every brief under `flag`; missing or pending is unknown and asks the user whatever the setting.
 
 ### Changed
+- `coder`, `tester` and `reviewer` state that the role token is set in the same tool call as each `gh` / `git push` (every call starts a fresh shell), and that the first comment, review or commit author is read back before continuing; the contract carries the same sentence.
+- `coder` confirms a gate that already fails on the base fails identically there, reports it separately and does not fix it inside the issue; `implement` passes known base failures into `coder`, `tester` and `reviewer` briefs, and `tester` and `reviewer` treat them as external (still verifying they are identical on the PR).
+- `ci` agent: the ci `GH_TOKEN` is set per `gh` command and never exported, so `git fetch` uses local git credentials; declares its shell tool (`tools: [Bash]`) in frontmatter; `ci` skill and `implement` step 4b document the inline / command-capable-subagent fallback when plugin agents load read-only.
 - One size rule everywhere: `implement.max_changed_loc` counts changed lines including tests and specs (slice, `pm`, `implement`, `reviewer`, config template, contract, work-item Size). `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits; XS/S/M stay absolute bands.
 
 ## [0.7.2] - 2026-12-08

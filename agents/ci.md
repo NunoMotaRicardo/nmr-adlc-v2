@@ -5,6 +5,7 @@ description: >
   local clone, runs the repo's configured CI steps (read from the default branch) in a
   throwaway, capability-dropped container, and posts a commit status plus a PR results
   comment under its own bot identity. Never edits code, pushes, reviews or merges.
+tools: [Bash]
 ---
 
 # CI Agent
@@ -22,14 +23,16 @@ A brief: PR number (`#PR`), or a local ref for a text-only run, plus the repo ro
 - `ci.provider` is not `agent` → return `CI_NOT_AGENT` and stop.
 - Resolve: `slug` = `github.slug`; `engine` (`docker`), `image` (required, else `MISSING_SCOPE`), `setup` (optional), `network` (`setup-only`), `timeout_minutes` (`30`), `status_context` (`adlc/ci`).
 - Steps: each `gate: <key>` becomes the command `quality_gates.<key>` (unknown or empty key → `MISSING_SCOPE`); each `run: <cmd>` is used verbatim. No `steps` → every non-empty `quality_gates.*` in the order `format_check`, `lint`, `type_check`, `test`, `security`. No steps at all → post `success` with description `no CI steps configured` and stop.
-- Identity: `identities.ci`, else `identities.tester`, else the default `gh` user. Get the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd <ci|tester>` and run only what it prints, directly and not through a shell, as `GH_TOKEN="$(<printed command>)"` on every `gh` call. Non-zero exit → stop. Use plain `gh`, never a generic wrapper such as `ngh` (it overwrites `GH_TOKEN`).
+- Identity: `identities.ci`, else `identities.tester`, else the default `gh` user. Get the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd <ci|tester>` and run only what it prints, directly and not through a shell, as `GH_TOKEN="$(<printed command>)"` set **per `gh` command** (prefix each `gh` call; never `export` it or set it for the whole shell). Non-zero exit → stop. Use plain `gh`, never a generic wrapper such as `ngh` (it overwrites `GH_TOKEN`).
 - `<engine> info` fails → stop and report that the container engine is unavailable; post nothing.
 - User mapping (`<user>`), so files written into the checkout stay owned by the host user: the output of `<this agent's directory>/../scripts/adlc-ci-engine flags <engine>` (rootful: `--user <uid>:<gid>`; rootless Docker: `--user 0:0`; rootless Podman: `--userns=keep-id --user <uid>:<gid>`). Non-zero exit → engine unavailable, as above.
 - Engine unavailable → also tell the caller to run the `ci-setup` skill.
 
 ## 2. Pin the SHA and check out
+The ci token goes only on `gh` commands. Never export `GH_TOKEN` for this section: `git fetch`/`git clone` must use the local git credentials, and an exported App token would replace them and can fail on repos it cannot read.
+
 ```bash
-sha=$(gh pr view <PR> --repo <slug> --json headRefOid -q .headRefOid)
+sha=$(GH_TOKEN="$(<printed command>)" gh pr view <PR> --repo <slug> --json headRefOid -q .headRefOid)
 git fetch -q "$(git config --get remote.origin.url)" "+refs/pull/<PR>/head:refs/adlc-ci/<PR>"   # URL already validated by read-default-config.sh
 [ "$(git rev-parse refs/adlc-ci/<PR>)" = "$sha" ]   # differs: re-read headRefOid once, else stop
 work=$(mktemp -d)
@@ -40,7 +43,7 @@ git -C "$work/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "$work/src" che
 - Local-ref run (no PR): clone the same way and check out that ref's SHA; skip every GitHub write below and report in text.
 
 ## 3. Run
-Post `pending` first: `gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
+Post `pending` first: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
 
 Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string), then run it with this exact shape (one container per command, `<name>` = `adlc-ci-<PR>-<sha7>-<i>`):
 ```bash
@@ -70,10 +73,13 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> --network <net> \
 
   <sub>`role: ci` · `tool: <tool>` · `model: <model>`</sub>
   ~~~
-- Final status: `gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars).
-- Read the status back (`gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
+- Final status: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars).
+- Read the status back (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
 - Clean up: `rm -rf "$work"` and `git update-ref -d refs/adlc-ci/<PR>`.
-- Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL.
+- Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL; `CI_NO_SHELL` when no shell tool is available (nothing posted).
+
+## Tool declaration
+The frontmatter `tools:` line declares the command-execution tool: `Bash` (the Claude Code form; Copilot CLI documents it as an alias of `execute`). Other hosts are not yet verified: a host is expected to ignore a name it does not know or to inherit the session's shell, but that is unverified, so they rely on the `CI_NO_SHELL` fallback below. If the host loaded this agent read-only or without a shell, return `CI_NO_SHELL` so the caller runs the procedure inline or in a command-capable subagent (see the `ci` skill).
 
 ## Hard Rules
 - Never edit, commit or push code, approve, review or merge.
