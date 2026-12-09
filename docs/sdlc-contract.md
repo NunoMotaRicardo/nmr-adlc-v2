@@ -303,12 +303,23 @@ What `agents/reviewer.md` returns and how each caller handles it. `implement` (s
 
 | Result | Meaning | `implement` | `pr-review` |
 |---|---|---|---|
-| `APPROVE`, `REQUEST_CHANGES`, `COMMENT` | Review posted | `APPROVE` → merge gate; `REQUEST_CHANGES` → `pr-feedback.md`, next round | Relay the review |
+| `APPROVE`, `REQUEST_CHANGES`, `COMMENT` | Review posted | `APPROVE` → merge gate (a stacked PR whose base is not the default branch is held, `stacked.md`); `REQUEST_CHANGES` → `pr-feedback.md`, next round | Relay the review |
 | `MERGED`, `AUTO_MERGE_ENABLED` | Approved and merged, or GitHub auto-merge on | Step 6 | Relay |
 | `ESCALATED` | An escalation trigger fired after approval, or a CI job unrelated to the diff is still red after one re-run (no review posted) | Stop; `pm` moves the Request to `Review` with the reason and job link | Relay the reason and job link; stop |
 | `CI_MISSING` | Agent CI status missing or pending on the head SHA | Run the `ci` agent (step 4b), re-spawn at the same round | Offer `/ci <PR>`, then re-run the review |
 | `CI_RERUN` | Reviewer re-ran a failed job unrelated to the diff | Wait for checks (`gh pr checks <PR> --watch`), re-spawn at the same round | Tell the user; re-run the review once checks finish |
 | `CI_RERUN_NEEDED` | Same, but the reviewer App lacks `Actions: R/W` | Ask the user to re-run the linked job, then re-spawn | Same |
+
+## Execution Modes
+`implement` runs a set of coding issues in one of these modes (`pm` or the user chooses; `skills/pm/slice.md` §3 holds the selection rule):
+
+| Mode | Use | Companion |
+|---|---|---|
+| Single | One issue | `skills/implement/SKILL.md` |
+| Parallel fan-out (default) | Independent issues with no overlapping files (append-only overlap such as a changelog allowed) | `parallel.md` |
+| Batch | Tightly coupled or file-overlapping issues in one repo, one PR | `batch.md` |
+| Stacked (optional) | Dependent chain in one repo wanting separate reviews or rollback; one PR per issue, each based on its parent's branch, merge-based (no rebase, no force-push), merged parent first | `stacked.md` |
+| PR feedback | An open PR's review comments | `pr-feedback.md` |
 
 ## Changelog Merge Strategy
 Sibling PRs that each add a line to `CHANGELOG.md` conflict textually even though the lines are independent. Consuming repos should commit a `.gitattributes` containing `CHANGELOG.md merge=union` (this repo does). The union driver keeps both sides' added lines instead of stopping on a conflict. Limits: it cannot remove duplicates, restore order, or fix blank-line artefacts (for example a blank line inside a list, or two entries landing in the wrong section). After any merge that touches `CHANGELOG.md`, `coder` still reviews the merged `[Unreleased]` list before pushing. The attribute is honoured by `git merge`; the GitHub web "Update branch" and merge buttons do not apply it, so merge locally.

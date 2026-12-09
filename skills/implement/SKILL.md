@@ -25,6 +25,7 @@ You orchestrate, gate, and escalate — you never write code, tests, or reviews 
 | One issue (`#42`) | Single issue | This file |
 | Multiple independent issues (no `Depends On` edges, disjoint files) — **default** | **Parallel multi-worktree fan-out** (separate worktrees + small PRs) | `parallel.md` |
 | Multiple tightly coupled sequential issues in one repo (chosen by `/pm` or requested as a batch) | **Sequential single-PR batch** (one shared worktree, one PR) | `batch.md` |
+| *Optional:* a dependent chain in one repo where separate reviews or rollback per step are wanted (chosen by `/pm` or the user; independent-but-overlapping slices are batched instead) | **Stacked PRs** (one worktree + PR per issue, each based on its parent's branch) | `stacked.md` |
 | An open PR number / review-comment triage | **PR feedback loop** | `pr-feedback.md` |
 
 ## Configuration

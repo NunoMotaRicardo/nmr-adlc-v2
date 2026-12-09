@@ -33,7 +33,7 @@ Skip if nothing needs code. Otherwise delegate confirmed blocking (and small in-
   - **Fixed:** commit SHA, what changed, regression test added.
   - **Declined / out-of-scope:** one concise paragraph (actual risk, why it doesn't apply now, what would make it worth revisiting; check existing issues to avoid duplicate debt).
 - Resolve every replied thread via GitHub GraphQL `resolveReviewThread`.
-- Check for merge conflicts against `<default_branch>` and resolve cleanly via merge commit if present (never rebase). If the PR was already approved and this merge is the only new commit, the re-review is the reviewer's *Integration-Only Re-Approval*, not a new round.
+- Check for merge conflicts against the PR's base (`baseRefName`: `<default_branch>`, or the parent branch of a stacked PR, `stacked.md`) and resolve cleanly via merge commit if present (never rebase). If the PR was already approved and this merge is the only new commit, the re-review is the reviewer's *Integration-Only Re-Approval*, not a new round. Merging a stacked PR's parent branch into it is an ordinary incremental re-review; the integration-only case applies after the retarget.
 
 ## 5. Follow-Up Debt & Incremental Re-Review
 - For real, untracked, out-of-scope debt discovered during review, file an `improvement` PM Request (or offer in a single batched list if running interactively).
