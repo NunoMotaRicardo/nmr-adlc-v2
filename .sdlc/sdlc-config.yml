@@ -113,6 +113,10 @@ identities:
 #   balanced: ""
 #   fast: ""
 
+# [OPTIONAL] CI provider. `github` (default): GitHub Actions posts the checks (`.github/workflows/ci.yml`).
+ci:
+  provider: github
+
 implement:
   # Per-issue worktree path and branch name. `{issue}` = issue number, `{slug}` = short kebab-case title.
   # Relative to repo root; add its parent (e.g. `.worktrees/`) to .gitignore.
@@ -123,6 +127,10 @@ implement:
   # [OPTIONAL] medium | high | never (default never). Slices at or above this Complexity need the
   # `plan-approved` label before `implement` starts.
   require_plan_approval: never
+  # [OPTIONAL] stop (default) | flag: what `implement` does when the base branch's CI is red before work starts.
+  # `stop` halts until the user says go; `flag` continues and lists the failures in every agent brief.
+  # Missing or pending base CI always asks the user.
+  on_red_base: stop
 
 # [OPTIONAL] On-demand SAST skill (`security`). Never a gate; reports are read-only findings.
 # security:
