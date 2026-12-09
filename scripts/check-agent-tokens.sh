@@ -21,7 +21,7 @@ for f in "$dir"/*.md; do
       n = split(text, segs, "\n")
       for (i = 1; i <= n; i++) {
         s = segs[i]
-        if (match(s, /(^|[^A-Za-z0-9_.\/-])gh[ \t]+[a-z-][a-z-]*[ \t]+[^ \t]/)) {
+        if (match(s, /(^|[^A-Za-z0-9_.\/-])gh[ \t]+[-A-Za-z][^ \t]*[ \t]+[^ \t]/)) {
           pre = substr(s, 1, RSTART)
           if (pre !~ /(^|[^A-Za-z0-9_])GH_TOKEN=/) {
             printf "%s:%d: gh command without per-command GH_TOKEN= prefix: %s\n", F, ln, s; bad = 1

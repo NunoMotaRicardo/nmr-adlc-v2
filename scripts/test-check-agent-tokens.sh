@@ -116,6 +116,12 @@ expect prefix_boundary 1 "a.md:1:"
 mk flag_first 'Run `gh --repo x pr view 1`.'
 expect flag_first 1 "a.md:1:"
 
+mk flag_short_upper 'Run `gh -R owner/repo pr view 1`.'
+expect flag_short_upper 1 "a.md:1:"
+
+mk flag_short_upper_ok 'Run `GH_TOKEN=a gh -R owner/repo pr view 1`.'
+expect flag_short_upper_ok 0
+
 mk flag_first_ok 'Run `GH_TOKEN=a gh --repo x pr view 1`.'
 expect flag_first_ok 0
 
