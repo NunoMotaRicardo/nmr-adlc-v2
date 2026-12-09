@@ -43,7 +43,7 @@ git -C "$work/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "$work/src" che
 - Local-ref run (no PR): clone the same way and check out that ref's SHA; skip every GitHub write below and report in text.
 
 ## 3. Run
-Post `pending` first: `gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
+Post `pending` first: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
 
 Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string), then run it with this exact shape (one container per command, `<name>` = `adlc-ci-<PR>-<sha7>-<i>`):
 ```bash
@@ -73,10 +73,10 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> --network <net> \
 
   <sub>`role: ci` · `tool: <tool>` · `model: <model>`</sub>
   ~~~
-- Final status: `gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars).
-- Read the status back (`gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
+- Final status: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars).
+- Read the status back (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
 - Clean up: `rm -rf "$work"` and `git update-ref -d refs/adlc-ci/<PR>`.
-- Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL.
+- Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL; `CI_NO_SHELL` when no shell tool is available (nothing posted).
 
 ## Tool declaration
 The frontmatter `tools:` line declares the command-execution tool: `Bash` (Claude Code; Copilot CLI accepts it as an alias of `execute`) and `run_shell_command` (Gemini CLI). A host ignores names it does not know. Hosts whose agent format has no tool allowlist inherit the session's shell. If the host loaded this agent read-only or without a shell, return `CI_NO_SHELL` so the caller runs the procedure inline or in a command-capable subagent (see the `ci` skill).

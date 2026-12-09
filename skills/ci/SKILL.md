@@ -18,7 +18,7 @@ You are a thin orchestrator for the fresh-context **`ci` agent** (`<this skill's
 1. `.sdlc/sdlc-config.yml` missing → stop and tell the user to run `setup`. Read `ci.provider` via `<this skill's directory>/../../scripts/read-default-config.sh config` (stop on failure). Not `agent` → say CI runs on GitHub for this repo and show `gh pr checks <PR>` instead; stop.
 2. PR whose author is not a trusted author (repo owner or a configured `identities.*` bot; `docs/sdlc-contract.md` -> *Untrusted Issue Gate*): tell the user the PR runs untrusted code on this machine, inside the container, show its head SHA and author, and continue only on their explicit yes for that SHA. Pass "user confirmed `<sha>`" in the brief.
 3. Spawn `ci` with the PR number (or ref) and repo root. **Fallback:** if the host loads plugin agents read-only (no shell tool available to `ci`) or `ci` returns `CI_NO_SHELL`, run `agents/ci.md` inline in this session, or hand it to a command-capable subagent (for example a general-purpose one) with the same brief. Keep the same rules: per-command `GH_TOKEN`, pinned SHA, container only.
-4. Relay the result in one or two lines: status and failing steps with the comment link, or `NEEDS_CONFIRMATION` / `MISSING_SCOPE` / engine unavailable with what to fix (run the `ci-setup` skill, which checks the engine and fills `ci.*`).
+4. Relay the result in one or two lines: status and failing steps with the comment link, or `NEEDS_CONFIRMATION` / `MISSING_SCOPE` / `CI_NO_SHELL` (use the fallback in step 3) / engine unavailable with what to fix (run the `ci-setup` skill, which checks the engine and fills `ci.*`).
 
 ## Rules
 - Never fix failures here; fixes go through `implement` (`pr-feedback.md`) or the PR author.
