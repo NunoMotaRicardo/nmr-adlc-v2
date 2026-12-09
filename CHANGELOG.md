@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `ci` agent: the ci `GH_TOKEN` is set per `gh` command and never exported, so `git fetch` uses local git credentials; declares its shell tool in frontmatter; `ci` skill and `implement` step 4b document the inline / command-capable-subagent fallback when plugin agents load read-only.
+
 ## [0.7.2] - 2026-12-08
 
 ### Changed
