@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows
 - One size rule everywhere: `implement.max_changed_loc` counts changed lines including tests and specs (slice, `pm`, `implement`, `reviewer`, config template, contract, work-item Size). `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits; XS/S/M stay absolute bands.
 - `coder` Gates & Hand-Off is a list of labelled bullets (Gates, Contract-name search, Commit, Gate already red on the base, Report, Handoff notes, Suggested updates) in the same order and with the same rules, so sibling PRs no longer collide on step numbers; no step-number cross-references remain.
 - Size wording drift guard: `scripts/check-wording.sh` (run by `scripts/check-versions.sh`, with fixture test `scripts/test-check-wording.sh`) fails (case-insensitive, whitespace- and line-wrap-tolerant) on the stale phrase "(tests included)" and on a missing "including tests and specs" in the files that state the size rule. The config comment and the `Workflow-Overview` and `Planning-and-PM` wiki pages now use the canonical wording and state the 60% headroom; the wiki also covers `implement.max_changed_loc` and `on_red_base`.
+- `setup` and the docs recommend one Board view (slice panel by Labels, group by Parent issue, optional filter excluding Done) instead of a table of per-label views; contract section renamed *Type Labels & Board View*. Label creation and meanings are unchanged.
 
 ## [0.7.2] - 2026-12-08
 
