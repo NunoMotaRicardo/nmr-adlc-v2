@@ -91,7 +91,7 @@ Check `review.auto_merge.enabled` in `.sdlc/sdlc-config.yml` **only after submit
 - If `auto_merge.enabled` is `false` or absent → stop and report the review URL.
 - If `auto_merge.enabled: true`, check **all Escalation Triggers** first:
   1. PR or linked issue carries any label in `review.auto_merge.escalate_labels` (default: `security`, `breaking-change`, `needs-human-review`).
-  2. Diff exceeds `implement.max_changed_loc` (unless explicitly waived on the issue).
+  2. Diff exceeds `implement.max_changed_loc` (changed lines including tests and specs; unless explicitly waived on the issue).
   3. PR introduces a breaking cross-repo contract change in `<specs>/`.
   4. GitHub reports a pending **Code Owner review** (`.github/CODEOWNERS` matched sensitive paths).
   5. Any unresolved review thread remains (including external bots in `review.bots`).
