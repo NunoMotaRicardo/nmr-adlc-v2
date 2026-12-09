@@ -58,13 +58,13 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue nu
 - **`<user_docs>/` (when not `null`):** update in the same PR when adding or changing user-visible CLI flags, config keys, endpoints, install steps, or UI flows. Skip for internal-only changes and note why in your report.
 
 ## Gates & Hand-Off
-1. Run every configured command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`, `security`) verbatim from `.sdlc/sdlc-config.yml`. All must pass. An explicit empty `quality_gates: {}` (docs/ops/infra repo) means no code gates: say so in the report instead of returning `MISSING_SCOPE`.
-2. **Contract-name search:** before the commit that opens the PR, search `<specs>/` (and any contract docs the repo names, e.g. in `.sdlc/repo-structure.md`) for every public constant, enum value, and job, step or phase name you add or rename. Update each hit in the same PR, or list the searched names and hits as checked in the PR body. When `folders.specs` is `null`, search the repo's documented contract files instead.
-3. In single-issue mode (or on feedback fix rounds), commit with a descriptive message explaining *what* changed and *why* (never "address PR comments"), never force-push or rebase an already-opened PR branch, and push.
-3b. **Gate already red on the base:** confirm it fails identically on `<default_branch>` (run it there or cite the base CI run), report it separately from your change, and do not fix it inside this issue. Known base failures named in the brief are external; still confirm they are identical here.
-4. Report: files changed, unit tests added, `specs/` & `user_docs` updated (or why none), exact gate outputs, commit SHA, and any blocker or contract ambiguity (surface blockers rather than guessing).
-5. Add a `Handoff notes:` line (signatures and what to mock only — never reasoning) for `tester`.
-6. End the report with `Suggested .sdlc/ updates:` (none, or a new command/convention/layer/area/tooling step discovered) and `Suggested plugin improvements:` (none, or a skill/agent/template gap you hit). Both are inputs to the `improve` skill; never edit `.sdlc/` or plugin files yourself for them.
+- **Gates:** run every configured command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`, `security`) verbatim from `.sdlc/sdlc-config.yml`. All must pass. An explicit empty `quality_gates: {}` (docs/ops/infra repo) means no code gates: say so in the report instead of returning `MISSING_SCOPE`.
+- **Contract-name search:** before the commit that opens the PR, search `<specs>/` (and any contract docs the repo names, e.g. in `.sdlc/repo-structure.md`) for every public constant, enum value, and job, step or phase name you add or rename. Update each hit in the same PR, or list the searched names and hits as checked in the PR body. When `folders.specs` is `null`, search the repo's documented contract files instead.
+- **Commit:** in single-issue mode (or on feedback fix rounds), commit with a descriptive message explaining *what* changed and *why* (never "address PR comments"), never force-push or rebase an already-opened PR branch, and push.
+- **Gate already red on the base:** confirm it fails identically on `<default_branch>` (run it there or cite the base CI run), report it separately from your change, and do not fix it inside this issue. Known base failures named in the brief are external; still confirm they are identical here.
+- **Report:** files changed, unit tests added, `specs/` & `user_docs` updated (or why none), exact gate outputs, commit SHA, and any blocker or contract ambiguity (surface blockers rather than guessing).
+- **Handoff notes:** add a `Handoff notes:` line (signatures and what to mock only — never reasoning) for `tester`.
+- **Suggested updates:** end the report with `Suggested .sdlc/ updates:` (none, or a new command/convention/layer/area/tooling step discovered) and `Suggested plugin improvements:` (none, or a skill/agent/template gap you hit). Both are inputs to the `improve` skill; never edit `.sdlc/` or plugin files yourself for them.
 
 ## Hard Rules
 - Never approve or merge a PR.

@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 - `ci` agent: the ci `GH_TOKEN` is set per `gh` command and never exported, so `git fetch` uses local git credentials; declares its shell tool (`tools: [Bash]`) in frontmatter; `ci` skill and `implement` step 4b document the inline / command-capable-subagent fallback when plugin agents load read-only.
 - `coder` searches the specs folder (or the repo's documented contract files when `folders.specs` is `null`) for every public constant, enum value or job/phase name it adds or renames before opening the PR, and updates each hit or lists it as checked in the PR body; `implement`'s coder step includes it.
 - One size rule everywhere: `implement.max_changed_loc` counts changed lines including tests and specs (slice, `pm`, `implement`, `reviewer`, config template, contract, work-item Size). `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits; XS/S/M stay absolute bands.
+- `coder` Gates & Hand-Off is a list of labelled bullets (Gates, Contract-name search, Commit, Gate already red on the base, Report, Handoff notes, Suggested updates) in the same order and with the same rules, so sibling PRs no longer collide on step numbers; no step-number cross-references remain.
 
 ## [0.7.2] - 2026-12-08
 
