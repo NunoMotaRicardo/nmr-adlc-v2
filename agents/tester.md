@@ -30,6 +30,7 @@ Read `.sdlc/sdlc-config.yml` at the worktree root:
 A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), PR number (if already open), worktree path, diff base (`default_branch`, or previous commit SHA in batch mode), and `.sdlc/` files to read. Paths only.
 - **Stop on missing scope:** if the issue has no testable Acceptance Criteria or the `quality_gates` key is absent (an explicit `quality_gates: {}` is valid: report "no code gates"), return `MISSING_SCOPE` to `implement` and stop; do not explore.
 - Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths.
+- **Known base failures:** failures the brief names as already failing on `<default_branch>` are external: do not report them as defects, but verify they fail identically on the PR.
 - **Fix-cycle cap:** after 3 failed rounds on the same gate, stop and escalate with evidence (failing output + what was tried). Re-run only the failed gate and gates whose input changed.
 - Do **not** rely on the coder's summary as truth — verify everything from the issue, `<specs>/`, and code directly.
 - **Isolation:** you read only ACs, `<specs>/` and the diff — never the coder's reasoning. You **may** use the coder's `Handoff notes` (signatures, how to consume the code, what to mock) and nothing else from its report.
