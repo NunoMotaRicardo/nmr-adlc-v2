@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `implement.on_red_base` (`stop` default | `flag`): `implement` reads the base branch head's CI state before briefing agents (new step 1b, per `ci.provider`). Red stops until the user says go, or continues with the failures in every brief under `flag`; missing or pending is unknown and asks the user whatever the setting.
+
 ## [0.7.2] - 2026-12-08
 
 ### Changed
