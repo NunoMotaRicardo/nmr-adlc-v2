@@ -11,7 +11,7 @@ Everything in `SKILL.md` (agents, tiered pipeline, escalation gates, bot identit
 2. **Detect cycles** → stop and hand back to `/pm`.
 3. **Group into waves:**
    - **Wave 1:** all issues whose dependencies are already satisfied AND whose `Scope` touches disjoint files/modules.
-   - **Coupled / overlapping files:** if two otherwise-independent issues touch the same files or core module, serialize them into consecutive waves (or switch to `batch.md` if `/pm` chose a single combined PR). Exception: issues whose only overlap is appending to the same file (a changelog, an index) stay in the same wave; the resulting conflict is cheap to fix (§3).
+   - **Coupled / overlapping files:** compare each issue's `Scope` files before fanning out (same rule as `skills/pm/slice.md` §3). If two otherwise-independent issues share a file other than an append-only one, do not fan them out together: same repo and small docs slices (XS/S on the same files) go to `batch.md` (hand back to `/pm` if it chose `parallel`); otherwise serialize them into consecutive waves. Exception: issues whose only overlap is appending to the same file (a changelog, an index) stay in the same wave; the resulting conflict is cheap to fix (§3).
    - **Subsequent waves:** issues waiting on Wave 1 issues to merge.
 4. Cross-repo independent issues (e.g., one in `repo-a` and one in `repo-b` with no dependency) can run in parallel across their respective repo checkouts simultaneously.
 
