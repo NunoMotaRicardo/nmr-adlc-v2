@@ -1,0 +1,39 @@
+name: Analyst Plan / Initiative
+description: Optional upstream discovery initiative managed by the analyst skill (backed by plans/active/)
+labels: ["plan"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Initiative Goal
+      description: High-level goal or diffuse problem space to explore through brainstorm, research, prototype, or diagnose.
+    validations:
+      required: true
+
+  - type: input
+    id: plan_folder
+    attributes:
+      label: Plan Folder
+      description: Relative path under `<plans>/active/` once opened by the analyst skill.
+      placeholder: "plans/active/01-initiative-slug/"
+    validations:
+      required: false
+
+  - type: textarea
+    id: work_items
+    attributes:
+      label: Open Branches & Initial Questions
+      description: Initial hypotheses, unknowns, or constraints to investigate.
+    validations:
+      required: false
+
+  - type: textarea
+    id: outputs
+    attributes:
+      label: Spawned Decisions & PM Requests
+      description: Links to unified decisions (`decisions/`) and PM Request issues produced by this plan.
+      placeholder: |
+        - Decisions: ...
+        - PM Requests: ...
+    validations:
+      required: false
