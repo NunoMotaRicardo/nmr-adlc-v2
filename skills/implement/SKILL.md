@@ -55,10 +55,9 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 
 ### 1b. Base CI Check
 Before briefing any agent, read CI state of the `<default_branch>` head (once per run, in every mode) and record it (SHA, state, failing gates with links) for the briefs and the final report:
-- `ci.provider: agent`: newest status for `ci.status_context` (default `adlc/ci`) on the head SHA (`gh api repos/<slug>/commits/<sha>/statuses`) whose creator is the CI identity (matched as in the reviewer's Agent CI check).
-- `ci.provider: github` (default): the head's check runs and statuses (`gh api repos/<slug>/commits/<sha>/check-runs`, `.../status`).
-- **Green:** continue. **Red:** `implement.on_red_base` `stop` (default) → stop, report the failing gates with a link, continue only when the user explicitly says go; `flag` → continue and pass the failures as known base failures in every agent brief (step 3 onward).
-- **Missing or pending** is unknown, not green: ask the user whether to go ahead, whatever `on_red_base` says.
+- Run `<this skill's directory>/../../scripts/adlc-base-ci-state --role <role> <default_branch> <slug>` (`<role>` is the orchestrator's token role, e.g. `pm`; omit `--role` to use default `gh` auth). It reads `ci.provider` from the default branch and prints `pass`, `fail`, `pending` or `none`; a non-zero exit stops the run with its message.
+- `pass`: continue. `fail`: `implement.on_red_base` `stop` (default) → stop, report the failing gates with a link (on `fail`, look them up in the head's check runs or statuses), continue only when the user explicitly says go; `flag` → continue and pass the failures as known base failures in every agent brief (step 3 onward).
+- `pending` or `none` is unknown, not green: ask the user whether to go ahead, whatever `on_red_base` says.
 
 ### 2. Worktree & Board Start
 - Board move → `in_progress` (skipped silently if `github.project` absent).

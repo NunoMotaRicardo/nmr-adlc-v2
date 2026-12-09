@@ -16,7 +16,7 @@ You can let `implement` drive this automatically on every PR, or invoke `/pr-rev
 1. **Standards:**
    - **Hard violations:** breaches of `CLAUDE.md`/`AGENTS.md` non-negotiables, `<specs>/` invariants/layering, security/secret leaks, missing `<specs>/` or `<user_docs>/` updates, ceremonial docstring bloat duplicating types, or missing test coverage.
    - **Judgement calls:** Fowler's 12 code smells (*Mysterious Name*, *Duplicated Code*, *Feature Envy*, *Data Clumps*, *Primitive Obsession*, *Repeated Switches*, *Shotgun Surgery*, *Divergent Change*, *Speculative Generality*, *Message Chains*, *Middle Man*, *Refused Bequest*) — repo standards always override.
-   - Lint, format, types, SAST, and tests are verified via CI checks (`gh pr checks`) so `reviewer` spends its budget on design, contracts, and intent.
+   - Lint, format, types, SAST, and tests are verified via CI checks (state read with `scripts/adlc-base-ci-state`, which prints `pass`, `fail`, `pending` or `none` for either `ci.provider`) so `reviewer` spends its budget on design, contracts, and intent.
 2. **Spec:**
    - **`missing`** — Acceptance Criterion or spec requirement missing or partial.
    - **`scope-creep`** — Unrequested behavior outside the issue's scope.

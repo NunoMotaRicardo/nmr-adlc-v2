@@ -50,6 +50,7 @@ Set `ci.provider: agent` in `.sdlc/sdlc-config.yml` to replace GitHub-hosted CI 
 
 - **What runs:** `ci.setup` once (with network), then each of `ci.steps` (`gate: <quality_gates key>` or `run: <command>`; default all gates) in a fresh `ci.image` container on Docker or Podman: host uid, all capabilities dropped, no engine socket, no network for the steps unless `network: on`, a per-command timeout, no secrets.
 - **On what:** a fresh local clone of the PR head SHA. The `ci` and `quality_gates` blocks are read from the **default branch**, so a PR cannot change its own CI.
+- **Reading the state:** `implement` step 1b (base branch head) and `reviewer` (PR head) both call `scripts/adlc-base-ci-state`, which prints `pass`, `fail`, `pending` or `none` for either `ci.provider`, so neither keeps its own per-provider procedure.
 - **Result:** a commit status (default context `adlc/ci`) plus a PR comment with per-step results and failing log tails. Make the context a required status check so GitHub enforces it; `reviewer` refuses to approve or merge without a `success` from the CI identity on the current head SHA.
 - **When:** `implement` runs it after the coder/tester pushes and after every fix push. Pushes the agents did not make need `/ci <PR>`.
 - **Example:**

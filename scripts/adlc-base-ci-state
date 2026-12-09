@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Print the CI state of a commit (normally the base branch head): pass | fail | pending | none.
+# Usage: adlc-base-ci-state [--role <role>] <branch-or-sha> <owner/repo>
+# Reads ci.provider (github default | agent) and ci.status_context from the default-branch config.
+# With --role, each gh call gets that role's token as a per-command GH_TOKEN (never exported).
+# Mapping and callers: docs/sdlc-contract.md -> "Base CI State Helper".
+set -u
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+usage() { echo "usage: adlc-base-ci-state [--role <role>] <branch-or-sha> <owner/repo>" >&2; exit 2; }
+fail() { echo "adlc-base-ci-state: $*" >&2; exit 1; }
+
+role=""
+if [ "${1:-}" = "--role" ]; then [ $# -ge 2 ] || usage; role=$2; shift 2; fi
+[ $# -eq 2 ] || usage
+ref=$1; slug=$2
+[[ $ref =~ ^[A-Za-z0-9._/-]+$ && $ref != -* ]] || { echo "adlc-base-ci-state: invalid ref" >&2; exit 2; }
+[[ $slug =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || { echo "adlc-base-ci-state: invalid slug" >&2; exit 2; }
+[ -z "$role" ] || [[ $role =~ ^[a-z0-9][a-z0-9_-]*$ ]] || { echo "adlc-base-ci-state: invalid role" >&2; exit 2; }
+
+cfg=$("$here/read-default-config.sh" config) || fail "cannot read default-branch config"
+val() { # $1 block, $2 key -> scalar of `  key:` under top-level block
+  printf '%s\n' "$cfg" | awk -v b="$1" -v k="$2" '
+    $0 ~ "^"b":" {g=1; next} /^[^ #]/ {g=0}
+    g && $1==k":" {v=$2; gsub(/["\047]/,"",v); print v; exit}'
+}
+provider=$(val ci provider); provider=${provider:-github}
+context=$(val ci status_context); context=${context:-adlc/ci}
+[[ $context =~ ^[A-Za-z0-9._/-]+$ ]] || fail "unsafe ci.status_context"
+
+tok=""
+if [ -n "$role" ]; then
+  tc=$("$here/read-default-config.sh" token-cmd "$role") || fail "no token_cmd for role"
+  # shellcheck disable=SC2086  # allowlisted "adlc-bot-token <role>"; run directly, never via a shell
+  tok=$($tc) || fail "token command failed"
+fi
+api() { if [ -n "$tok" ]; then GH_TOKEN="$tok" gh api "$@"; else gh api "$@"; fi; }
+
+case "$provider" in
+  github)
+    runs=$(api "repos/$slug/commits/$ref/check-runs?per_page=100") || fail "check-runs read failed"
+    st=$(api "repos/$slug/commits/$ref/status") || fail "status read failed"
+    python3 -I - "$runs" "$st" <<'PY'
+import json, sys
+runs = json.loads(sys.argv[1]).get("check_runs", [])
+st = json.loads(sys.argv[2])
+bad = {"failure", "timed_out", "cancelled", "action_required", "startup_failure", "stale"}
+statuses = st.get("statuses", [])
+if any(r.get("conclusion") in bad for r in runs) or (st.get("state") in ("failure", "error") and statuses):
+    print("fail")
+elif any(r.get("status") != "completed" for r in runs) or (statuses and st.get("state") == "pending"):
+    print("pending")
+elif runs or statuses:
+    print("pass")
+else:
+    print("none")
+PY
+    ;;
+  agent)
+    # CI identity as in agents/reviewer.md: identities.ci, else identities.tester, else the default gh user.
+    ident=""
+    for r in ci tester; do
+      ident=$(printf '%s\n' "$cfg" | awk -v r="$r" '
+        /^identities:/ {g=1; next} /^[^ #]/ {g=0}
+        g && $0 ~ "^  "r":" {inr=1; next} g && /^  [^ ]/ {inr=0}
+        g && inr && $1=="git_name:" {v=$2; gsub(/["\047]/,"",v); print v; exit}')
+      [ -z "$ident" ] || break
+    done
+    [ -n "$ident" ] || ident=$(api user --jq .login 2>/dev/null) || ident=""
+    sts=$(api "repos/$slug/commits/$ref/statuses?per_page=100") || fail "statuses read failed"
+    python3 -I - "$sts" "$context" "$ident" <<'PY'
+import json, sys
+sts, ctx, ident = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+norm = lambda s: (s or "").lower().removesuffix("[bot]")
+mine = [s for s in sts if s.get("context") == ctx and ident and norm((s.get("creator") or {}).get("login")) == norm(ident)]
+# The API lists newest first; sort anyway so the newest wins.
+mine.sort(key=lambda s: s.get("created_at", ""), reverse=True)
+state = mine[0].get("state") if mine else None
+print({"success": "pass", "failure": "fail", "error": "fail", "pending": "pending"}.get(state, "none"))
+PY
+    ;;
+  *) fail "unknown ci.provider '$provider'" ;;
+esac
