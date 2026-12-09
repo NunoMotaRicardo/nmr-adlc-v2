@@ -64,8 +64,9 @@ You can also ask `/pm` directly in chat; `pm` files the Request issue for tracki
 ### Slicing & Launching Delivery (`slice.md`)
 1. **Audit & diagnose:** Reads linked `<decisions>/`, `<plans>/`, and target repo `.sdlc/repo-structure.md` + `<specs>/`. Dispatches `/diagnose` first for undiagnosed bugs. If scope is ambiguous, posts questions, applies `status:review`, moves board → **`in_review` (`Review`)**, and stops.
 2. **Vertical slices sized by changed lines including tests and specs:** about 60% of `max_changed_loc` per slice (300 at the default 500), leaving headroom for `tester` and `reviewer` commits; the ceiling applies to the final diff. Files coding sub-issues (`work-item.yml`) in the **target repo whose PR closes them**, splitting oversized work via Data-First, Capability/Scenario, or Interface/Provider strategies, and links them as native cross-repo GitHub sub-issues under the parent Request.
-3. **Parallel vs. Batch choice:**
-   - **Parallel fan-out (default):** independent sub-issues (no `Depends On`, disjoint files) run in parallel worktrees as separate small PRs.
+3. **Parallel vs. Batch choice:** `pm` first compares each sub-issue's `Scope` files; a shared non-append-only file means batch (same repo) or waves, and XS/S same-repo docs slices on the same files default to batch.
+   - **Parallel fan-out (default):** independent sub-issues (no `Depends On`, no overlapping files) run in parallel worktrees as separate small PRs.
+   - **Stacked PRs (optional):** a dependent chain in one repo wanting separate reviews or rollback runs as `stacked` (one PR per issue, each based on its parent's branch); never for independent-but-overlapping slices.
    - **Sequential batch:** `pm` selects single-PR `batch` when same-repo sub-issues are tightly coupled sequentially.
 4. **Immediate launch:** Starts `/implement` **immediately** unless you checked *"Pause for my confirmation after slicing"* (or explicitly asked to review slices first).
 

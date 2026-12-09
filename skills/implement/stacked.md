@@ -24,19 +24,21 @@ Everything in `SKILL.md` (agents, tiered pipeline, escalation gates, bot identit
 
 ## 3. Per-PR Pipeline
 Each PR runs its own `coder` -> `tester` (`S`/`M`) -> `ci` (when `ci.provider: agent`) -> `reviewer`:
-- `tester` and `reviewer` get the **parent branch as diff base** and review only that PR's change. Pass `last_reviewed_sha` and other SHAs as full 40-character SHAs.
+- `tester` and `reviewer` get the **parent branch as diff base on every round** (not only round 1) and review only that PR's change, `git diff <parent_branch>...HEAD`. On rounds 2-3 they read only what differs from `<parent_branch>...<last_reviewed_sha>`, never the raw `<last_reviewed_sha>..HEAD` range, which also holds parent commits merged in. Pass `last_reviewed_sha` and other SHAs as full 40-character SHAs.
 - A child can be reviewed and approved while its base is the parent branch. It is **never merged** into a parent branch: `reviewer` returns `APPROVE` and does not merge or enable auto-merge (`agents/reviewer.md` Step 5). Merging is done on `<default_branch>` only, parent first.
 - With `ci.provider: github`, workflows filtered to `<default_branch>` may not run on a PR based on a parent branch; treat missing checks as unknown (`CI_MISSING` handling) until retarget.
 
 ## 4. Merge Order, Retarget & Squash
 Merge strictly parent first. After a parent PR merges (keep its branch until its children are retargeted; the reviewer omits `--delete-branch` when open PRs are based on it):
-1. Retarget the next child: `gh pr edit <child_PR> --base <default_branch>`.
+0. Before the parent merges, record its final head SHA as `stacked_parent_sha` for each child.
+1. Retarget the next child: `gh pr edit <child_PR> --base <default_branch>`. If the repo auto-deletes head branches on merge, GitHub retargets the children itself and this step is a no-op (check `baseRefName`); the parent branch cannot be kept, which is why the SHA was recorded in step 0.
 2. `coder` merges `origin/<default_branch>` into the child branch and pushes. Squash merges replay the parent's change as one new commit, so the child's history still holds the parent's commits and identical edits on both sides usually resolve cleanly. `coder` reviews the result: `git diff origin/<default_branch>...HEAD` must show only the child's own change; fix anything else.
 3. Run `ci` on the new head, then spawn `reviewer` with `last_reviewed_sha` (full SHA) and `stacked_parent_sha` (the parent head last merged into the child). This is the *Integration-Only Re-Approval* (`agents/reviewer.md`); it does not use a review round. On `APPROVE`, auto-merge or escalate as in `SKILL.md` step 5.
-4. Delete the merged parent branch, remove its worktree, repeat for the next child. The child's own `Closes #N` now takes effect on merge.
+4. Delete the merged parent branch (if still present), remove its worktree, repeat for the next child. The child's own `Closes #N` now takes effect on merge.
+5. Deeper stacks: once a child merges, its own child (the grandchild) repeats steps 0-4 with that child as the parent, and so on down the chain.
 
 ## 5. Parent Changes After Children Exist
-- A parent review fix or tester commit is routine: merge the parent into each child (§2) and re-run `ci`; each child re-reviews only commits since its `last_reviewed_sha`.
+- A parent review fix or tester commit is routine: merge the parent into each child (§2) and re-run `ci`; each child's re-review is scoped to its own diff against the parent branch (§3), so the parent's already-reviewed commits are not reviewed again. A merge of the parent is not integration-only: that case applies only after retarget.
 - **Escalate to `/pm`** (parent Request -> `Review` with PR links) and stop the affected children when: the parent PR escalates or fails round 3 (children stay open, unmerged, and are never retargeted); merging the parent into a child conflicts in a way `coder` cannot resolve or breaks that child's gates after 2 `coder` rounds; or the parent's final change alters an interface the child consumed so the child needs re-slicing.
 - Independent sibling stacks and issues are unaffected (same failure isolation as `parallel.md`).
 

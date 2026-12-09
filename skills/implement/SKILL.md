@@ -97,7 +97,7 @@ Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR`:
 - **Rounds 2–3:** **incremental re-review** (`<last_reviewed_sha>..HEAD` + open threads only) — saves context tokens!
 - `reviewer` publishes one real GitHub PR review under `identities.reviewer` (`REQUEST_CHANGES` or `APPROVE`).
 - **If `REQUEST_CHANGES` (rounds 1–2)** or external bots in `review.bots` post open comments → run `pr-feedback.md` (triage → `coder` fixes with regression test → `tester` verifies if behavior-critical → reply & resolve threads) and re-run `reviewer` at round + 1 with `last_reviewed_sha`.
-- **Approval dismissed by an integration-only merge** (the coder merged `<default_branch>` in to resolve a conflict after approval, and branch protection dismissed the approval) → re-spawn `reviewer` with `last_reviewed_sha` = the approved SHA; it runs the *Integration-Only Re-Approval* and re-enables auto-merge. This does not count as a round.
+- **Approval dismissed by an integration-only merge** (the coder merged `<default_branch>` in to resolve a conflict after approval, and branch protection dismissed the approval) → re-spawn `reviewer` with `last_reviewed_sha` = the approved SHA (plus `stacked_parent_sha` for a retargeted stacked PR, `stacked.md`); it runs the *Integration-Only Re-Approval* and re-enables auto-merge. This does not count as a round.
 - **If Round 3 still fails** → **stop and escalate**: do not merge; notify `/pm` to move the parent Request to **`Review`** (`status:review`, blocking) with branch, PR link, and unresolved findings.
 - **If `APPROVE`:**
   - `reviewer` checks `review.auto_merge` and all Escalation Triggers (`CODEOWNERS`, `escalate_labels`, > `max_changed_loc`, breaking contract, unresolved threads).

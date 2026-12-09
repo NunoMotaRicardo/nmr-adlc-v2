@@ -7,6 +7,10 @@ cd "$root" || exit 1
 phrase="including tests and specs"
 fail=0
 
+# Lowercased, whitespace runs (including line breaks) collapsed to one space, so a wrapped or
+# re-cased phrase still matches.
+norm() { tr '[:upper:]' '[:lower:]' < "$1" | tr -s '[:space:]' ' '; }
+
 # Files that state the size rule (listed by the #112 change); each must carry the canonical phrase.
 required=(
   skills/implement/SKILL.md
@@ -23,7 +27,7 @@ required=(
 for f in "${required[@]}"; do
   if [[ ! -f "$f" ]]; then
     echo "ERROR: $f: missing (cannot check for '$phrase')" >&2; fail=1
-  elif ! grep -qF "$phrase" "$f"; then
+  elif ! norm "$f" | grep -qF "$phrase"; then
     echo "ERROR: $f: canonical phrase '$phrase' is missing" >&2; fail=1
   fi
 done
@@ -31,10 +35,10 @@ done
 dirs=()
 for d in skills agents docs templates wiki .sdlc; do [[ -d "$d" ]] && dirs+=("$d"); done
 if ((${#dirs[@]})); then
-  hits=$(grep -rnF "(tests included)" "${dirs[@]}" 2>/dev/null)
-  if [[ -n "$hits" ]]; then
-    echo "ERROR: stale size wording '(tests included)'; use '$phrase':" >&2
-    echo "$hits" >&2; fail=1
-  fi
+  while IFS= read -r f; do
+    if norm "$f" | grep -qF "(tests included)"; then
+      echo "ERROR: $f: stale size wording '(tests included)'; use '$phrase'" >&2; fail=1
+    fi
+  done < <(grep -rlI . "${dirs[@]}" 2>/dev/null)
 fi
 exit $fail

@@ -27,7 +27,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, PR/issue refs, diff b
 - **Known base failures:** failures the brief names as already failing on `<default_branch>` are external and do not block the PR, provided they are identical on the PR head; a different or new failure still counts.
 - Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths.
 - Target PR number (or branch + fixed point for read-only local review when no PR exists).
-- Optional **`last_reviewed_sha`** (rounds 2–3): when provided, perform an **incremental re-review** over `git diff <last_reviewed_sha>..HEAD` plus verification of previously open review threads — do not re-read unchanged hunks from scratch. If every commit since it is a merge of `<default_branch>`, run the **Integration-Only Re-Approval** below instead.
+- Optional **`last_reviewed_sha`** (rounds 2–3): when provided, perform an **incremental re-review** over `git diff <last_reviewed_sha>..HEAD` plus verification of previously open review threads — do not re-read unchanged hunks from scratch. **Stacked PR** (base is a parent branch, `skills/implement/stacked.md`): the brief passes the parent branch as diff base on every round; review the PR's own change `git diff <base>...HEAD`, reading only what differs from `git diff <base>...<last_reviewed_sha>`, since `<last_reviewed_sha>..HEAD` also holds parent commits merged in. Optional **`stacked_parent_sha`**: the parent head last merged into the PR before it was retargeted (used below). If every commit since it is a merge of `<default_branch>`, run the **Integration-Only Re-Approval** below instead.
 - Optional explicit issue number or spec pointer.
 
 ## Step 1 — Pin the Diff & Self-Check

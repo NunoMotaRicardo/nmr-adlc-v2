@@ -68,12 +68,15 @@ Set `ci.provider: agent` in `.sdlc/sdlc-config.yml` to replace GitHub-hosted CI 
 
 ### Parallel Multi-Worktree Fan-Out (`parallel.md` — Default)
 When `pm` slices 2+ **independent** coding sub-issues (no `Depends On` edges and disjoint files/modules), `implement` runs them **concurrently in separate git worktrees** (`.worktrees/issue-A`, `.worktrees/issue-B`), opening separate small, fast-merging PRs:
-- Overlapping files serialize automatically into consecutive waves.
+- Before fan-out the overlap rule applies (`skills/pm/slice.md` §3): issues sharing a non-append-only file are batched (same repo) or run in consecutive waves; append-only overlap (changelog, index) stays parallel.
 - Cross-repo independent issues can run in parallel across their respective target repos.
 - Failure/escalation in one issue never blocks independent sibling issues.
 
 ### Sequential Single-PR Batch (`batch.md` — Chosen by `pm` or User)
 When `pm` (or you) decides that tightly coupled sequential sub-issues in the **same repo** review better together, `batch.md` runs them in dependency order inside one shared worktree (one commit per issue, `coder` + scoped `tester` at each boundary, failure preservation on `batch-failed-<issue>`), opening one combined PR for unified `reviewer` verification.
+
+### Stacked PRs (`stacked.md` — Optional)
+For a dependent chain in one repo where separate reviews or rollback per step are wanted, `stacked.md` opens one PR per issue, each based on its parent's branch. Merge-based (no rebase, no force-push); the parent merges first, then the child is retargeted to the default branch with it merged in. Each PR gets its own `tester`, `ci` and `reviewer` run against its own diff. Never used for independent-but-overlapping slices (batched instead).
 
 ---
 

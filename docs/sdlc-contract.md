@@ -318,7 +318,7 @@ What `agents/reviewer.md` returns and how each caller handles it. `implement` (s
 | Single | One issue | `skills/implement/SKILL.md` |
 | Parallel fan-out (default) | Independent issues with no overlapping files (append-only overlap such as a changelog allowed) | `parallel.md` |
 | Batch | Tightly coupled or file-overlapping issues in one repo, one PR | `batch.md` |
-| Stacked (optional) | Dependent chain in one repo wanting separate reviews or rollback; one PR per issue, each based on its parent's branch, merge-based (no rebase, no force-push), merged parent first | `stacked.md` |
+| Stacked (optional) | Dependent chain in one repo wanting separate reviews or rollback; one PR per issue, each based on its parent's branch, merge-based (no rebase, no force-push), merged parent first; each PR is reviewed against its parent branch on every round | `stacked.md` |
 | PR feedback | An open PR's review comments | `pr-feedback.md` |
 
 ## Changelog Merge Strategy
