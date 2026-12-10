@@ -325,4 +325,69 @@ for bad_csha in '../evil' '-evil' 'a/b' 'a..b' 'sha main'; do
   expect "agent fallback unsafe csha [$bad_csha] never queries pulls" 0 "$(grep -Fc '/pulls' "$t/fix/calls")"
 done
 
+# Adversarial two-stage csha/ctree resolution edge cases (tester).
+# Nested multi-slash branch ref: happy path + call ordering + failure paths.
+pr_deep='[{"merged_at":"2026-01-01T00:00:00Z","merge_commit_sha":"sha-deep","head":{"sha":"sha-deep-head"}}]'
+setup_fb release/2026/v1 sha-deep tree-deep "$pr_deep" sha-deep-head tree-deep "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback nested slash branch pass" pass "$(run release/2026/v1 o/r)"
+expect "agent fallback nested slash queries pulls with csha" 1 "$(grep -Fxc 'repos/o/r/commits/sha-deep/pulls' "$t/fix/calls")"
+expect "agent fallback nested slash never queries pulls with ref" 0 "$(grep -Fc 'commits/release/2026/v1/pulls' "$t/fix/calls")"
+c_line=$(grep -Fxn 'repos/o/r/commits/release/2026/v1' "$t/fix/calls" | cut -d: -f1)
+p_line=$(grep -Fxn 'repos/o/r/commits/sha-deep/pulls' "$t/fix/calls" | cut -d: -f1)
+expect "agent fallback resolves commit before querying pulls" 1 "$([ -n "$c_line" ] && [ -n "$p_line" ] && [ "$c_line" -lt "$p_line" ] && echo 1 || echo 0)"
+
+setup_fb release/2026/v1 sha-deep tree-deep "$pr_deep" sha-deep-head tree-deep "$(st success 2026-01-01T00:00:00Z)"
+: > "$t/fix/err-pulls"
+rc=0; out=$(run release/2026/v1 o/r) || rc=$?
+expect "agent fallback nested slash pulls error prints none" none "$out"
+expect "agent fallback nested slash pulls error exits 0" 0 "$rc"
+
+setup_fb release/2026/v1 sha-deep tree-deep "$pr_deep" sha-deep-head tree-deep "$(st success 2026-01-01T00:00:00Z)"
+: > "$t/fix/err-commit-release_2026_v1"
+rc=0; out=$(run release/2026/v1 o/r) || rc=$?
+expect "agent fallback nested slash commit error prints none" none "$out"
+expect "agent fallback nested slash commit error exits 0" 0 "$rc"
+expect "agent fallback nested slash commit error never queries pulls" 0 "$(grep -Fc '/pulls' "$t/fix/calls")"
+
+# Ref-advance / csha != merge_commit_sha on slash branch fails safe without querying head.sha.
+pr_stale='[{"merged_at":"2026-01-01T00:00:00Z","merge_commit_sha":"sha-rel-old","head":{"sha":"sha-rel-head"}}]'
+setup_fb release/v1 sha-rel-new tree-rel "$pr_stale" sha-rel-head tree-rel "$(st success 2026-01-01T00:00:00Z)"
+rc=0; out=$(run release/v1 o/r) || rc=$?
+expect "agent fallback slash branch csha != merge_commit_sha prints none" none "$out"
+expect "agent fallback slash branch csha != merge_commit_sha exits 0" 0 "$rc"
+expect "agent fallback slash branch csha != merge_commit_sha queries csha pulls" 1 "$(grep -Fxc 'repos/o/r/commits/sha-rel-new/pulls' "$t/fix/calls")"
+expect "agent fallback slash branch csha != merge_commit_sha skips head query" 0 "$(grep -Fc 'commits/sha-rel-head' "$t/fix/calls")"
+
+# Newline/tab/metacharacter injection and non-string/wrong-shape commit payloads fail safe before /pulls.
+for raw_commit in \
+  '{"sha":"sha-main\n","commit":{"tree":{"sha":"tree-1"}}}' \
+  '{"sha":"sha-main\ttree-1","commit":{"tree":{"sha":"tree-1"}}}' \
+  '{"sha":"sha-main?x=1","commit":{"tree":{"sha":"tree-1"}}}' \
+  '{"sha":"sha-main;id","commit":{"tree":{"sha":"tree-1"}}}' \
+  '{"sha":"sha-main","commit":{"tree":{"sha":"tree-1\n"}}}' \
+  '{"sha":"sha-main","commit":{"tree":{"sha":"tree-1\textra"}}}' \
+  '{"sha":"sha-main","commit":{"tree":{"sha":"../evil"}}}' \
+  '{"sha":123,"commit":{"tree":{"sha":"tree-1"}}}' \
+  '{"sha":null,"commit":{"tree":{"sha":"tree-1"}}}' \
+  '{"sha":"","commit":{"tree":{"sha":"tree-1"}}}' \
+  '{"sha":"sha-main","commit":{"tree":{"sha":123}}}' \
+  '{"sha":"sha-main","commit":{"tree":{"sha":null}}}' \
+  '{"sha":"sha-main","commit":{"tree":{"sha":""}}}' \
+  '{"sha":"sha-main","commit":"not-a-dict"}' \
+  '[]'; do
+  setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+  printf '%s\n' "$raw_commit" > "$t/fix/commit-main.json"
+  rc=0; out=$(run main o/r) || rc=$?
+  expect "agent fallback invalid commit payload [$raw_commit] prints none" none "$out"
+  expect "agent fallback invalid commit payload [$raw_commit] exits 0" 0 "$rc"
+  expect "agent fallback invalid commit payload [$raw_commit] never queries pulls" 0 "$(grep -Fc '/pulls' "$t/fix/calls")"
+done
+
+# Non-list JSON (null) from commits/$csha/pulls fails safe without querying head commits.
+setup_fb main sha-main tree-1 'null' sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback null pulls JSON prints none" none "$out"
+expect "agent fallback null pulls JSON exits 0" 0 "$rc"
+expect "agent fallback null pulls JSON skips head query" 0 "$(grep -Fc 'commits/sha-head' "$t/fix/calls")"
+
 exit $fail
