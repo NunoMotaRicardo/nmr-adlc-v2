@@ -1,7 +1,7 @@
 {
   "name": "adlc-v2",
   "displayName": "ADLC v2",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Agentic developer lifecycle: optional analyst discovery, PM Request control plane, autonomous coder/tester/reviewer agents, and .sdlc/ repo setup.",
   "author": {
     "name": "NunoMotaRicardo"
