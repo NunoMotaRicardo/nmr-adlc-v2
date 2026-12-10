@@ -93,14 +93,14 @@ PY
     # Fallback: under agent CI, default-branch merge commits have no status of their own.
     # Reuse a merged PR head's status only when merge_commit_sha matches <ref>'s commit and tree SHAs are identical.
     fallback_agent_state() {
-      local commit_json pulls_json parsed commit_tree="" head_sha head_json head_tree hsts hstate best="none"
+      local commit_json commit_meta csha="" commit_tree="" pulls_json parsed head_sha head_json head_tree hsts hstate best="none"
       local -a head_shas=()
       commit_json=$(api "repos/$slug/commits/$ref" 2>/dev/null) || { echo none; return 0; }
-      pulls_json=$(api "repos/$slug/commits/$ref/pulls" 2>/dev/null) || { echo none; return 0; }
-      parsed=$(python3 -I - "$commit_json" "$pulls_json" 2>/dev/null <<'PY'
+      # Resolve and sanitize csha/ctree first so /pulls uses a pinned single-segment SHA (avoids slash-branch URLs and ref-advance races).
+      commit_meta=$(python3 -I - "$commit_json" 2>/dev/null <<'PY'
 import json, re, sys
-commit, pulls = json.loads(sys.argv[1]), json.loads(sys.argv[2])
-if not isinstance(commit, dict) or not isinstance(pulls, list):
+commit = json.loads(sys.argv[1])
+if not isinstance(commit, dict):
     sys.exit(1)
 safe = re.compile(r"^[A-Za-z0-9._-]+\Z")
 ok_id = lambda v: isinstance(v, str) and bool(safe.match(v)) and not v.startswith("-") and ".." not in v
@@ -108,7 +108,19 @@ csha = commit.get("sha")
 ctree = ((commit.get("commit") or {}).get("tree") or {}).get("sha")
 if not ok_id(csha) or not ok_id(ctree):
     sys.exit(1)
-print(f"TREE\t{ctree}")
+print(f"{csha}\t{ctree}")
+PY
+      ) || { echo none; return 0; }
+      IFS=$'\t' read -r csha commit_tree <<< "$commit_meta"
+      [ -n "$csha" ] && [ -n "$commit_tree" ] || { echo none; return 0; }
+      pulls_json=$(api "repos/$slug/commits/$csha/pulls" 2>/dev/null) || { echo none; return 0; }
+      parsed=$(python3 -I - "$pulls_json" "$csha" 2>/dev/null <<'PY'
+import json, re, sys
+pulls, csha = json.loads(sys.argv[1]), sys.argv[2]
+if not isinstance(pulls, list):
+    sys.exit(1)
+safe = re.compile(r"^[A-Za-z0-9._-]+\Z")
+ok_id = lambda v: isinstance(v, str) and bool(safe.match(v)) and not v.startswith("-") and ".." not in v
 seen = set()
 for pr in pulls:
     if not isinstance(pr, dict):
@@ -122,16 +134,13 @@ for pr in pulls:
     if not ok_id(hsha) or hsha == csha or hsha in seen:
         continue
     seen.add(hsha)
-    print(f"HEAD\t{hsha}")
+    print(hsha)
 PY
       ) || { echo none; return 0; }
-      while IFS=$'\t' read -r tag val; do
-        case "$tag" in
-          TREE) commit_tree=$val ;;
-          HEAD) head_shas+=("$val") ;;
-        esac
+      while IFS= read -r head_sha; do
+        [ -n "$head_sha" ] && head_shas+=("$head_sha")
       done <<< "$parsed"
-      [ -n "$commit_tree" ] && [ "${#head_shas[@]}" -gt 0 ] || { echo none; return 0; }
+      [ "${#head_shas[@]}" -gt 0 ] || { echo none; return 0; }
       for head_sha in "${head_shas[@]}"; do
         head_json=$(api "repos/$slug/commits/$head_sha" 2>/dev/null) || { echo none; return 0; }
         head_tree=$(python3 -I - "$head_json" 2>/dev/null <<'PY'

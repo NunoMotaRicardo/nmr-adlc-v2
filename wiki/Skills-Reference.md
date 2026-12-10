@@ -30,7 +30,7 @@ Quick lookup table for all **13 skills** (`skills/`), **6 dedicated agents** (`a
 |---|---|---|---|
 | **PM** | `agents/pm.md` | `identities.pm` | Autonomous Request slicing, sub-issue linking, dependent unblocking, Post-Delivery Acceptance Audits (`Review` vs. `Sign-Off`) |
 | **Coder** | `agents/coder.md` | `identities.coder` | Worktree TDD implementation, lean `# why` docstrings, atomic `<specs>/` + `<user_docs>/` updates, fast gates, PR creation & feedback fixes |
-| **Tester** | `agents/tester.md` | `identities.tester` | Fresh-context adversarial/edge-case/integration tests from Issue ACs + `<specs>/` + diff, full test suite, PR Test Verification Report |
+| **Tester** | `agents/tester.md` | `identities.tester` | Fresh-context adversarial/edge-case/integration tests from Issue ACs + `<specs>/` + diff, targeted tests & fast checks (or full gates when no CI runs), PR Test Verification Report |
 | **Improver** | `agents/improver.md` | `identities.improver` (falls back to `pm`) | Fresh-context classification of suggestions into local vs. plugin items, de-duplication, anonymised drafts; read-only |
 | **CI** | `agents/ci.md` | `identities.ci` (falls back to `tester`) | Only with `ci.provider: agent`: runs default-branch `ci.steps` in a throwaway container on the PR head SHA, posts the `adlc/ci` commit status and a results comment; never edits code |
 | **Reviewer** | `agents/reviewer.md` | `identities.reviewer` | Fresh-context unified two-axis review (incremental rounds 2–3), inline suggestions, `APPROVE`/`REQUEST_CHANGES`, autonomous squash-merge under `CODEOWNERS` & escalation rules |

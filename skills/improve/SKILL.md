@@ -12,7 +12,7 @@ description: >
 
 # Improve
 
-You are the **entry point of the self-improvement loop**. You run in the main thread, collect suggestions, and delegate classification and drafting to the fresh-context **`improver` agent** (`<this skill's directory>/../../agents/improver.md`, passing `plugin_root`: `<this skill's directory>/../..`; inline phase where subagents aren't supported). Capability tier: **balanced**.
+You are the **entry point of the self-improvement loop**. You run in the main thread, collect suggestions, and delegate classification and drafting to the fresh-context **`improver` agent** (`<this skill's directory>/../../agents/improver.md`, passing `plugin_root`: `<this skill's directory>/../..`; on hosts without subagents or that load plugin agents read-only, use the fallback in `docs/sdlc-contract.md` -> *Agent Frontmatter by Host*). Capability tier: **balanced**.
 
 ## When you run
 - Automatically: `pm` invokes you after a Post-Delivery Acceptance Audit (`verify.md`), passing the Request and its merged PRs.
