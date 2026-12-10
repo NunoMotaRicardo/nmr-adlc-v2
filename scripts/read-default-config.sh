@@ -73,6 +73,10 @@ strict_awk() {
   }'
 }
 
+extract_block() { # $1 top-level block name, stdin: strict_blocks output
+  awk -v b="$1" '$0 == b":" { p=1; print; next } /^[^ ]/ { p=0 } p'
+}
+
 extract_token_cmd() { # $1 role, stdin: validated config text
   awk -v role="$1" '
   /^identities:/ { i = 1; next }
@@ -121,15 +125,26 @@ git fetch -q "$raw" -- "$b" || stop "fetch failed"
 cfg=$(git show FETCH_HEAD:.sdlc/sdlc-config.yml) && [ -n "$cfg" ] || stop "config unreadable or empty"
 
 a=$(printf '%s\n' "$cfg" | strict_blocks) || exit 1
-[ "$a" = "$w" ] || stop "github/identities/self_improvement differ from origin copy"
 oslug=$(printf '%s\n' "$a" | awk '/^github:/{g=1;next} /^[^ ]/{g=0} g&&/^  slug:/{v=$2; gsub(/["\047]/,"",v); print v}')
+[[ $oslug =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || stop "origin github.slug missing or malformed"
+url_ok "$raw" "$oslug" || stop "origin url does not match origin github.slug"
 [ "$oslug" = "$slug" ] || stop "slug differs"
+[ "$(printf '%s\n' "$a" | extract_block github)" = "$(printf '%s\n' "$w" | extract_block github)" ] || stop "github block differs from origin copy"
+
+# Working-tree drift in identities or self_improvement (e.g. a PR editing them) does not stop:
+# emit a NOTE on stderr and return origin's FETCH_HEAD copy (never working-tree values/roles).
+drift=()
+for blk in identities self_improvement; do
+  [ "$(printf '%s\n' "$a" | extract_block "$blk")" = "$(printf '%s\n' "$w" | extract_block "$blk")" ] || drift+=("$blk")
+done
 
 if [ "$mode" = config ]; then
+  [ "${#drift[@]}" -eq 0 ] || echo "NOTE: working-tree ${drift[*]} differs from origin; using origin copy" >&2
   printf '%s\n' "$cfg"
 else
   tc=$(printf '%s\n' "$cfg" | extract_token_cmd "$role") || stop "token_cmd for role not found or not a plain/simply quoted value"
   # Allowlist: only the reference helper with a role argument; callers exec it directly, never via a shell.
   [[ $tc =~ ^adlc-bot-token\ [a-z0-9][a-z0-9_-]*$ ]] || stop "token_cmd is not 'adlc-bot-token <role>' (allowlist ^adlc-bot-token [a-z0-9][a-z0-9_-]*\$)"
+  [ "${#drift[@]}" -eq 0 ] || echo "NOTE: working-tree ${drift[*]} differs from origin; using origin copy" >&2
   printf '%s\n' "$tc"
 fi

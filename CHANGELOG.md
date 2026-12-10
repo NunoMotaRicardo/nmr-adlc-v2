@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Brief Contract adds `Plugin root` (`<plugin>`, passed by orchestrator skills `implement`, `pr-review`, `ci`, `ci-setup`, `pm`, and `improve` from `<this skill's directory>/../..`, with `$CLAUDE_PLUGIN_ROOT` fallback), replacing `<this agent's directory>/../scripts/...` across all 6 `agents/*.md`.
+- Consolidated repeated bot-auth, wrapper (`ngh`), per-command `git -c` / `GH_TOKEN=`, read-back, personal Projects v2 fallback, and attribution rules into `docs/sdlc-contract.md` (*Bot Auth & Attribution*), and decluttered duplicated auth boilerplate, contract prose, and repeated tables across all 6 `agents/*.md` and `skills/{implement,pr-review,ci,ci-setup,pm,analyst,improve,setup}/SKILL.md`.
+- **Behaviour change:** agent CI now uses Podman by default (`ci.engine: podman`). Repos that rely on the old default must set `ci.engine: docker`. `ci-setup` checks Podman unless Docker is configured or asked for, and docs use fully qualified image names.
+- `ci` agent hardening: fetches the real remote default branch into the CI clone's `refs/remotes/origin/<default_branch>` for both PR and local-ref runs; omits `--network` whenever network is allowed (Podman-safe) and passes `--network none` when offline; waits for backgrounded long steps before reading exit status/logs; and makes `$work` writable (`chmod -R u+w`) before cleanup so read-only language caches do not block removal.
+- `ci-setup` step 4 probes image tools one per iteration in a POSIX `for` loop (exiting non-zero if any tool is missing), and `wiki/Agent-CI.md` documents worker/thread caps under `--pids-limit 2048` and where network-needing gates (such as dependency audits) belong.
+- Fast-local / full-in-CI gate split is now the default for `coder` and `tester` across both `github` and `agent` CI: when CI runs the full gates, `coder` runs new/affected unit tests plus fast static checks (or the area's *Build and validate* command) and `tester` runs its new adversarial + affected tests plus fast checks on touched test files; both fall back to running every configured `quality_gates.*` command locally when no CI runs, and honor overrides in `.sdlc/quality-gates.md` (documented in `templates/sdlc/quality-gates.md`, `skills/implement/SKILL.md`, `skills/implement/batch.md`, and `docs/sdlc-contract.md`).
+- `implement` step 1b runs `adlc-base-ci-state <default_branch> <slug>` without `--role pm` (using default `gh` auth, or `--role reviewer` when configured, avoiding 403 on commit statuses), and `setup` Bot identities verification probes `commits/<default_branch>/statuses?per_page=1` for `reviewer` alongside `actions/runs` and `check-runs`.
+- `scripts/adlc-base-ci-state` adds a fail-safe merged-PR tree-SHA fallback under `ci.provider: agent` (reusing a merged PR head's status only when `merge_commit_sha` and `commit.tree.sha` both match `<ref>`), and `scripts/read-default-config.sh` emits a stderr `NOTE:` and returns the origin copy on working-tree `identities`/`self_improvement` drift instead of stopping (still stopping on `github` block drift or working-tree-only roles); `docs/sdlc-contract.md` updated to match.
+
 ## [0.8.0] - 2026-12-09
 
 ### Added

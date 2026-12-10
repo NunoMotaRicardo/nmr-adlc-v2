@@ -10,35 +10,27 @@ description: >
 
 # Implement
 
-You are the **autonomous delivery orchestrator** in the main thread. You drive one or more coding sub-issues from `Ready` to merged PR(s) by delegating to three dedicated fresh-context agents (where supported; otherwise separate inline phases re-reading each agent file):
-- **`coder`** → `<this skill's directory>/../../agents/coder.md`
-- **`tester`** → `<this skill's directory>/../../agents/tester.md`
-- **`reviewer`** → `<this skill's directory>/../../agents/reviewer.md`
-- **`ci`** → `<this skill's directory>/../../agents/ci.md` (only when `ci.provider: agent`)
-
-You orchestrate, gate, and escalate — you never write code, tests, or reviews directly.
+You are the **autonomous delivery orchestrator** in the main thread. You drive one or more coding sub-issues from `Ready` to merged PR(s) by delegating to fresh-context agents under `<this skill's directory>/../../agents/` (`coder.md`, `tester.md`, `reviewer.md`, and `ci.md` when `ci.provider: agent`; where subagents aren't supported, run separate inline phases re-reading each file). You orchestrate, gate, and escalate — you never write code, tests, or reviews directly.
 
 ## Execution Modes
+See `docs/sdlc-contract.md` → *Execution Modes* for mode selection rules:
 
-| Input | Mode | Companion File |
+| Input | Mode | Companion |
 |---|---|---|
 | One issue (`#42`) | Single issue | This file |
-| Multiple independent issues (no `Depends On` edges, disjoint files) — **default** | **Parallel multi-worktree fan-out** (separate worktrees + small PRs) | `parallel.md` |
-| Multiple tightly coupled sequential issues in one repo (chosen by `/pm` or requested as a batch) | **Sequential single-PR batch** (one shared worktree, one PR) | `batch.md` |
-| *Optional:* a dependent chain in one repo where separate reviews or rollback per step are wanted (chosen by `/pm` or the user; independent-but-overlapping slices are batched instead) | **Stacked PRs** (one worktree + PR per issue, each based on its parent's branch) | `stacked.md` |
-| An open PR number / review-comment triage | **PR feedback loop** | `pr-feedback.md` |
+| Multiple independent, file-disjoint issues (**default**) | Parallel fan-out (separate worktrees + PRs) | `parallel.md` |
+| Coupled / file-overlapping issues in one repo | Sequential single-PR batch | `batch.md` |
+| Dependent chain wanting per-step review/rollback *(optional)* | Stacked PRs | `stacked.md` |
+| Open PR review comments | PR feedback loop | `pr-feedback.md` |
 
 ## Configuration
-Read `.sdlc/sdlc-config.yml` at the target repo root (`git rev-parse --show-toplevel`) — if missing, **stop** and tell the user to run `setup`:
-- `default_branch`, `github.{owner,repository,slug}`, optional `github.project.*`, optional `project_repo.*`.
-- `folders.{specs,user_docs}`, `implement.{worktree_path,branch,max_changed_loc,require_plan_approval,on_red_base}`, `quality_gates.*`.
-- Optional `identities.{coder,tester,reviewer}` (each agent applies its own bot identity; omit to fall back to default `gh`/git user).
-- Optional `review.bots` and `review.auto_merge.{enabled,merge_method,escalate_labels}`.
+Read `.sdlc/sdlc-config.yml` at the target repo root (`git rev-parse --show-toplevel`; missing → stop and tell the user to run `setup`):
+- `default_branch`, `github.{owner,repository,slug}`, `folders.{specs,user_docs}`, `implement.{worktree_path,branch,max_changed_loc,require_plan_approval,on_red_base}`, `quality_gates.*`, and optional `github.project.*`, `project_repo.*`, `identities.{coder,tester,reviewer}`, `review.{bots,auto_merge}`.
 - Optional `ci.provider` (`github` default | `agent`), read from the default branch via `<this skill's directory>/../../scripts/read-default-config.sh config` (stop on failure).
-- Optional `model_hints.{deep,balanced,fast}`: if the host can choose models, spawn each agent at its tier (`coder` balanced, `tester` fast, `reviewer` balanced+, deep for `security`/contract PRs); otherwise ignore. Never hard-code model names.
+- Optional `model_hints.{deep,balanced,fast}`: when the host can choose models, spawn each agent at its tier (`coder` balanced, `tester` fast, `reviewer` balanced+, deep for `security`/contract PRs); otherwise ignore. Never hard-code model names.
 
 ## Brief Contract
-Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract & Token Economy*: **Goal** (one sentence), **Ref** (issue/PR/worktree/branch/base), **Files in scope**, **Config** (`.sdlc/` files to read), **Done-when** (gate commands + report format). Pass **references, never contents**. When step 1b recorded known base failures (`on_red_base: flag`, or the user said go on red), add them (gate, link) to the `coder`, `tester` and `reviewer` briefs as external failures. Agents return `MISSING_SCOPE` instead of exploring; on `MISSING_SCOPE` from `coder`, escalate to `/pm` (parent Request → `Review`).
+Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract & Token Economy*: **Goal**, **Ref**, **Plugin root** (`<this skill's directory>/../..`), **Files in scope**, **Config**, **Done-when** — pass **references, never contents**. When step 1b recorded known base failures (`on_red_base: flag` or user said go on red), include them (gate, link) in the `coder`, `tester`, and `reviewer` briefs as external failures. Agents return `MISSING_SCOPE` instead of exploring; on `MISSING_SCOPE` from `coder`, escalate to `/pm` (parent Request → `Review`).
 
 ## Single-Issue Autonomous Loop
 
@@ -50,58 +42,42 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 - Confirm vertical slice fits within `implement.max_changed_loc` (changed lines including tests and specs) and Acceptance Criteria are testable. If oversized or underspecified → escalate to `/pm` (parent Request → `Review`) and stop.
 - If the slice's scope includes workflow files (`.github/workflows/`), confirm the coder App has `Workflows: R/W` (see the wiki's App permissions table) before coding; otherwise stop and report.
 - Determine pipeline tier from `Size` / scope:
-  - **`XS` (≤100 LOC, chores/docs/trivial fix):** `coder` → `reviewer` (skip separate `tester` spin-up; `coder` runs full gates).
+  - **`XS` (≤100 LOC, chores/docs/trivial fix):** `coder` → `reviewer` (skip separate `tester` spin-up; `coder` runs fast local gates when CI runs the full gates, else full gates).
   - **`S` / `M` (features, bugs, security, behavior changes):** `coder` → `tester` → `reviewer`.
 
 ### 1b. Base CI Check
 Before briefing any agent, read CI state of the `<default_branch>` head (once per run, in every mode) and record it (SHA, state, failing gates with links) for the briefs and the final report:
-- Run `<this skill's directory>/../../scripts/adlc-base-ci-state --role <role> <default_branch> <slug>` (`<role>` is the orchestrator's token role, e.g. `pm`; omit `--role` to use default `gh` auth). It reads `ci.provider` from the default branch and prints `pass`, `fail`, `pending` or `none`; a non-zero exit stops the run with its message.
+- Run `<this skill's directory>/../../scripts/adlc-base-ci-state <default_branch> <slug>` (uses default `gh` auth; or pass `--role reviewer` when `identities.reviewer` is configured — never `--role pm`, which lacks commit-status/CI read permissions). It reads `ci.provider` from the default branch and prints `pass`, `fail`, `pending` or `none`; a non-zero exit stops the run with its message.
 - `pass`: continue. `fail`: `implement.on_red_base` `stop` (default) → stop, report the failing gates with a link (on `fail`, look them up in the head's check runs or statuses), continue only when the user explicitly says go; `flag` → continue and pass the failures as known base failures in every agent brief (step 3 onward).
 - `pending` or `none` is unknown, not green: ask the user whether to go ahead, whatever `on_red_base` says.
 
 ### 2. Worktree & Board Start
-- Board move → `in_progress` (skipped silently if `github.project` absent).
-- **Board moves are made by this `implement` skill** (the main-thread orchestrator), not by the `coder`, `tester` or `reviewer` agents; moves of the parent Request (`Review`, `Sign-Off`) belong to the `pm` skill/agent. Sub-issue transitions: start → `in_progress`, PR opened → `in_review`, merged → `done`. Organization-owned project: use the role bot's token (Apps get `Projects` access there). User-owned project: use the user's own `gh` session, for `gh project` commands only (see the `pm` agent's personal-account Projects fallback).
-- Ensure worktree parent directory is gitignored (`git check-ignore`); create isolated worktree:
-  ```bash
-  git worktree add <implement.worktree_path> -b <implement.branch> <default_branch>
-  ```
+- **Board moves belong to this `implement` skill** (never `coder`, `tester`, or `reviewer`; Request moves belong to `pm`; skipped silently if `github.project` absent): start → `in_progress`, PR opened → `in_review`, merged → `done`. Use the role bot's token for org projects and the user's `gh` session solely for `gh project` on personal projects (`docs/sdlc-contract.md` → *Bot Auth & Attribution*).
+- Ensure worktree parent directory is gitignored (`git check-ignore`), then create an isolated worktree: `git worktree add <implement.worktree_path> -b <implement.branch> <default_branch>`.
 
 ### 3. Implement — `coder` Agent
-Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, branch, and `Spec & Decision Refs`.
-- `coder` runs TDD, updates modular `<specs>/` and `<user_docs>/`, searches `<specs>/` (or the repo's documented contract files when `folders.specs` is `null`) for every public constant, enum value or job/phase name it adds or renames and updates each hit or lists it as checked in the PR body, runs all `quality_gates.*`, commits, and pushes under `identities.coder`.
-- Immediately before opening the PR, re-check all four gate checks per `docs/sdlc-contract.md` -> *Untrusted Issue Gate* ("Re-check before acting": fresh reads for the issue and its ancestors; trusted-author issues skip only their own author check); on failure, do not open the PR, apply `status:review` and stop.
+Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, branch, `plugin_root` (`<this skill's directory>/../..`), and `Spec & Decision Refs`.
+- `coder` follows `agents/coder.md` (TDD, `<specs>/` & `<user_docs>/`, contract-name search, fast local gates when CI runs full gates else full `quality_gates.*` honoring `.sdlc/quality-gates.md`, commits and pushes under `identities.coder`).
+- Immediately before opening the PR, re-check all four gate checks per `docs/sdlc-contract.md` → *Untrusted Issue Gate* ("Re-check before acting", fresh reads for the issue and ancestors); on failure, do not open the PR, apply `status:review`, and stop.
 - Check off completed `- [x]` Tasks on `#N` (`gh issue edit <N>`), open the PR against `<default_branch>` (`Closes #<N>`, summary, contract/docs checklist, quality-gate results), and move board → `in_review`.
 
 ### 4. Adversarial Verification — `tester` Agent *(for `S` / `M` tier)*
-Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, worktree path, and diff base `<default_branch>`:
-- `tester` reads ONLY Issue ACs + `<specs>/` + diff (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs the **full** gate suite, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
-- If `tester` reports **`DEFECT FOUND`** → relay failing test & spec violation to `coder` (max 3 fix rounds on the same gate, then stop and escalate with evidence: failing output + what was tried). Re-run only the failed gate and gates whose input changed.
+Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, worktree path, diff base `<default_branch>`, and `plugin_root` (`<this skill's directory>/../..`):
+- `tester` reads ONLY Issue ACs + `<specs>/` + diff (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs its gates per `agents/tester.md`, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
+- If `tester` reports **`DEFECT FOUND`** → relay failing test & spec violation to `coder` (max 3 fix rounds on the same gate, then stop and escalate with evidence). Re-run only the failed gate and gates whose input changed.
 
 ### 4b. CI — `ci` Agent *(only when `ci.provider: agent`)*
-After the last push of step 3 or 4, spawn fresh-context `ci` (`agents/ci.md`) with PR `#PR`. It posts the `ci.status_context` commit status on the head SHA.
-- **`CI_FAILURE`** → relay the failing steps and comment link to `coder` as a fix round (same 3-round cap as step 4), then re-run `ci`.
-- Re-run `ci` after **every** later push to the PR (pr-feedback fixes, tester commits): a status covers one SHA only.
-- Host loads plugin agents read-only, or `ci` returns `CI_NO_SHELL` → run the `ci` procedure (`agents/ci.md`) inline or in a command-capable subagent with the same brief; do not skip the status.
-- Engine unavailable or `MISSING_SCOPE` → stop and escalate; never review or merge without a status.
+After the last push of step 3 or 4, spawn fresh-context `ci` (`agents/ci.md`) with PR `#PR`, repo root, and `plugin_root` (`<this skill's directory>/../..`). It posts the `ci.status_context` commit status on the head SHA.
+- **`CI_FAILURE`** → relay failing steps and comment link to `coder` (same 3-round cap as step 4), then re-run `ci`. Re-run `ci` after **every** later push (status covers one SHA only).
+- Host loads plugin agents read-only, or `ci` returns `CI_NO_SHELL` → run `agents/ci.md` inline or in a command-capable subagent with the same brief; do not skip the status. Engine unavailable or `MISSING_SCOPE` → stop and escalate.
 
 ### 5. Unified Two-Axis Review & Auto-Merge — `reviewer` Agent (max 3 rounds)
-Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR`:
-- **Round 1:** full diff (`<default_branch>...HEAD`).
-- Handle every `reviewer` result per `docs/sdlc-contract.md` -> *Reviewer Results*; the non-review ones are:
-  - **`ESCALATED` without a review** (a CI job unrelated to the diff is still red after one re-run) → stop; notify `/pm` to move the parent Request to **`Review`** (`status:review`) with the job link.
-  - **`CI_MISSING`** (agent CI, no status on the current head) → run step 4b, then re-spawn `reviewer` at the same round.
-  - **`CI_RERUN`** (it re-ran a failed job unrelated to the diff) → wait until the PR's checks finish (`gh pr checks <PR> --watch`), then re-spawn `reviewer` at the same round.
-  - **`CI_RERUN_NEEDED`** (no permission to re-run) → ask the user to re-run the linked job, and re-spawn `reviewer` once it has finished; do not wait silently.
-- **Rounds 2–3:** **incremental re-review** (`<last_reviewed_sha>..HEAD` + open threads only) — saves context tokens!
-- `reviewer` publishes one real GitHub PR review under `identities.reviewer` (`REQUEST_CHANGES` or `APPROVE`).
-- **If `REQUEST_CHANGES` (rounds 1–2)** or external bots in `review.bots` post open comments → run `pr-feedback.md` (triage → `coder` fixes with regression test → `tester` verifies if behavior-critical → reply & resolve threads) and re-run `reviewer` at round + 1 with `last_reviewed_sha`.
-- **Approval dismissed by an integration-only merge** (the coder merged `<default_branch>` in to resolve a conflict after approval, and branch protection dismissed the approval) → re-spawn `reviewer` with `last_reviewed_sha` = the approved SHA (plus `stacked_parent_sha` for a retargeted stacked PR, `stacked.md`; range as in `agents/reviewer.md` Inputs); it runs the *Integration-Only Re-Approval* and re-enables auto-merge. This does not count as a round.
-- **If Round 3 still fails** → **stop and escalate**: do not merge; notify `/pm` to move the parent Request to **`Review`** (`status:review`, blocking) with branch, PR link, and unresolved findings.
-- **If `APPROVE`:**
-  - `reviewer` checks `review.auto_merge` and all Escalation Triggers (`CODEOWNERS`, `escalate_labels`, > `max_changed_loc`, breaking contract, unresolved threads).
-  - **Escalation Trigger fires (or `auto_merge.enabled: false`):** stop and leave PR open; notify `/pm` to move the parent Request to **`Review`** (`status:review`) so the human reviews/merges.
-  - **Zero triggers & `auto_merge.enabled: true`:** `reviewer` merges (squash + delete branch, or enables GitHub auto-merge until CI completes).
+Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR` with `plugin_root` (`<this skill's directory>/../..`):
+- **Round 1:** full diff (`<default_branch>...HEAD`). **Rounds 2–3:** incremental re-review (`<last_reviewed_sha>..HEAD` + open threads only).
+- Handle every result (`APPROVE`, `REQUEST_CHANGES`, `COMMENT`, `MERGED`, `AUTO_MERGE_ENABLED`, `ESCALATED`, `CI_MISSING`, `CI_RERUN`, `CI_RERUN_NEEDED`) per `docs/sdlc-contract.md` → *Reviewer Results*.
+- **`REQUEST_CHANGES` (rounds 1–2)** or open `review.bots` comments → run `pr-feedback.md` (triage → `coder` fixes with regression test → `tester` if behavior-critical → reply & resolve threads) and re-run `reviewer` at round + 1 with `last_reviewed_sha`. **Round 3 still fails** → stop and escalate to `/pm` (parent Request → `Review` with branch, PR link, and unresolved findings).
+- **Approval dismissed by an integration-only merge** of `<default_branch>` → re-spawn `reviewer` with `last_reviewed_sha` = the approved SHA (plus `stacked_parent_sha` for a retargeted stacked PR, `stacked.md`; range in `agents/reviewer.md` Inputs) for *Integration-Only Re-Approval* (does not count as a round).
+- **`APPROVE`:** `reviewer` checks `review.auto_merge` and Escalation Triggers (`CODEOWNERS`, `escalate_labels`, > `max_changed_loc`, breaking contract, unresolved threads). Any trigger (or `auto_merge.enabled: false`) → leave PR open and notify `/pm` (Request → `Review`); zero triggers + `auto_merge.enabled: true` → `reviewer` merges or enables auto-merge.
 
 ### 6. Cleanup & Handoff to `pm` Acceptance Audit
 Once the PR is merged:

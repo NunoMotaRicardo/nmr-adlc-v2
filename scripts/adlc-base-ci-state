@@ -71,16 +71,93 @@ PY
     done
     [ -n "$ident" ] || ident=$(api user --jq .login 2>/dev/null) || ident=""
     sts=$(api "repos/$slug/commits/$ref/statuses?per_page=100") || fail "statuses read failed"
-    python3 -I - "$sts" "$context" "$ident" <<'PY'
+    eval_agent_statuses() { # $1 statuses json, $2 context, $3 ident
+      python3 -I - "$1" "$2" "$3" <<'PY'
 import json, sys
 sts, ctx, ident = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+if not isinstance(sts, list):
+    sys.exit(1)
 norm = lambda s: (s or "").lower().removesuffix("[bot]")
-mine = [s for s in sts if s.get("context") == ctx and ident and norm((s.get("creator") or {}).get("login")) == norm(ident)]
+mine = [s for s in sts if isinstance(s, dict) and s.get("context") == ctx and ident and norm((s.get("creator") or {}).get("login")) == norm(ident)]
 # The API lists newest first; sort anyway so the newest wins.
 mine.sort(key=lambda s: s.get("created_at", ""), reverse=True)
 state = mine[0].get("state") if mine else None
 print({"success": "pass", "failure": "fail", "error": "fail", "pending": "pending"}.get(state, "none"))
 PY
+    }
+    state=$(eval_agent_statuses "$sts" "$context" "$ident") || exit 1
+    if [ "$state" != "none" ] || [ -z "$ident" ]; then
+      printf '%s\n' "$state"
+      exit 0
+    fi
+    # Fallback: under agent CI, default-branch merge commits have no status of their own.
+    # Reuse a merged PR head's status only when merge_commit_sha matches <ref>'s commit and tree SHAs are identical.
+    fallback_agent_state() {
+      local commit_json pulls_json parsed commit_tree="" head_sha head_json head_tree hsts hstate best="none"
+      local -a head_shas=()
+      commit_json=$(api "repos/$slug/commits/$ref" 2>/dev/null) || { echo none; return 0; }
+      pulls_json=$(api "repos/$slug/commits/$ref/pulls" 2>/dev/null) || { echo none; return 0; }
+      parsed=$(python3 -I - "$commit_json" "$pulls_json" 2>/dev/null <<'PY'
+import json, re, sys
+commit, pulls = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+if not isinstance(commit, dict) or not isinstance(pulls, list):
+    sys.exit(1)
+safe = re.compile(r"^[A-Za-z0-9._-]+\Z")
+ok_id = lambda v: isinstance(v, str) and bool(safe.match(v)) and not v.startswith("-") and ".." not in v
+csha = commit.get("sha")
+ctree = ((commit.get("commit") or {}).get("tree") or {}).get("sha")
+if not ok_id(csha) or not ok_id(ctree):
+    sys.exit(1)
+print(f"TREE\t{ctree}")
+seen = set()
+for pr in pulls:
+    if not isinstance(pr, dict):
+        continue
+    merged_at = pr.get("merged_at")
+    if not isinstance(merged_at, str) or not merged_at.strip():
+        continue
+    if pr.get("merge_commit_sha") != csha:
+        continue
+    hsha = (pr.get("head") or {}).get("sha")
+    if not ok_id(hsha) or hsha == csha or hsha in seen:
+        continue
+    seen.add(hsha)
+    print(f"HEAD\t{hsha}")
+PY
+      ) || { echo none; return 0; }
+      while IFS=$'\t' read -r tag val; do
+        case "$tag" in
+          TREE) commit_tree=$val ;;
+          HEAD) head_shas+=("$val") ;;
+        esac
+      done <<< "$parsed"
+      [ -n "$commit_tree" ] && [ "${#head_shas[@]}" -gt 0 ] || { echo none; return 0; }
+      for head_sha in "${head_shas[@]}"; do
+        head_json=$(api "repos/$slug/commits/$head_sha" 2>/dev/null) || { echo none; return 0; }
+        head_tree=$(python3 -I - "$head_json" 2>/dev/null <<'PY'
+import json, re, sys
+c = json.loads(sys.argv[1])
+if not isinstance(c, dict):
+    sys.exit(1)
+safe = re.compile(r"^[A-Za-z0-9._-]+\Z")
+t = ((c.get("commit") or {}).get("tree") or {}).get("sha")
+if not isinstance(t, str) or not safe.match(t) or t.startswith("-") or ".." in t:
+    sys.exit(1)
+print(t)
+PY
+        ) || { echo none; return 0; }
+        [ "$head_tree" = "$commit_tree" ] || continue
+        hsts=$(api "repos/$slug/commits/$head_sha/statuses?per_page=100" 2>/dev/null) || { echo none; return 0; }
+        hstate=$(eval_agent_statuses "$hsts" "$context" "$ident" 2>/dev/null) || { echo none; return 0; }
+        case "$hstate" in
+          fail) echo fail; return 0 ;;
+          pending) best="pending" ;;
+          pass) [ "$best" = "none" ] && best="pass" ;;
+        esac
+      done
+      echo "$best"
+    }
+    fallback_agent_state
     ;;
   *) fail "unknown ci.provider '$provider'" ;;
 esac

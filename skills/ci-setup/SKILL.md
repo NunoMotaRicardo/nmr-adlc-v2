@@ -20,7 +20,7 @@ The engine helper is `<this skill's directory>/../../scripts/adlc-ci-engine` (ca
 - **Ask before each change** (pulling or building an image, editing files, GitHub settings), with your recommendation first. Accept "yes" as taking it.
 - **Never commit or push.** File changes stay in the working tree for the normal PR path.
 - Never add the user to the `docker` group or suggest it. Never read tokens from files.
-- Use plain `gh` with the role token for bot calls, never a generic wrapper such as `ngh` (it overwrites `GH_TOKEN`).
+- Bot calls follow `docs/sdlc-contract.md` -> *Bot Auth & Attribution* (plain `gh`, never `ngh`).
 
 ## Checklist
 Run the checks in order. Keep a table of `item | status (done / done now / user action / skipped) | detail` and show it at the end.
@@ -29,9 +29,9 @@ Run the checks in order. Keep a table of `item | status (done / done now / user 
 `.sdlc/sdlc-config.yml` missing → stop and tell the user to run `setup` first. Note whether the working-tree `ci` block says `provider: agent`, and separately whether the default branch's copy does (`<this skill's directory>/../../scripts/read-default-config.sh config`). The `ci` agent only trusts the default branch.
 
 ### 2. Container engine (machine)
-Run `<engine-helper> check [<ci.engine>]` and read its `OK` / `MISSING` / `INFO` lines.
-- Not Linux → point to the wiki page's engine table (Docker Desktop, OrbStack, Colima, Podman Desktop), wait, then re-check `<engine> info` directly.
-- `MISSING engine_installed` or `MISSING subids` with Podman (or no engine at all) → user action: *run `<engine-helper> install` in your terminal* (it installs rootless Podman and the subordinate ID ranges with sudo, printing each command and asking first). Wait, then re-run `check`.
+Run `<engine-helper> check <engine>` (`ci.engine`, else `podman`; `docker` only when configured or the user asks for it) and read its `OK` / `MISSING` / `INFO` lines.
+- Not Linux → point to the wiki page's engine table (Podman Desktop, Docker Desktop, OrbStack, Colima), wait, then re-check `<engine> info` directly.
+- `MISSING engine_installed` or `MISSING subids` with Podman → user action: *run `<engine-helper> install` in your terminal* (it installs rootless Podman and the subordinate ID ranges with sudo, printing each command and asking first). Wait, then re-run `check`.
 - The user prefers Docker and it's missing → user action: install Docker following docs.docker.com (rootless mode recommended). Wait, re-check.
 - `MISSING engine_reachable` → show the line's hint. `podman system migrate` needs no root: offer to run it. Starting a rootful daemon needs sudo, so that is a user action.
 - `INFO warning` (rootful Docker) → say once that rootless Podman is safer and offer to switch (`<engine-helper> install`, then `ci.engine: podman`). Accept their choice.
@@ -43,15 +43,15 @@ Run `<engine-helper> verify <engine>`. It runs one throwaway container with agen
 ### 4. CI image (repo)
 - `ci.image` set → check it exists locally (`<engine> image inspect <image>`); offer to pull it if not.
 - Not set → propose one from the repo's stack (manifests and version files such as `.nvmrc`, `.python-version`, `go.mod`): a full, non-`slim` official image, or a `ci/Dockerfile` when the gates need extra tools. On a yes:
-  - **Official image:** `<engine> pull <image>`, then pin it: `<engine> image inspect --format '{{index .RepoDigests 0}}' <image>`.
+  - **Official image:** `<engine> pull <image>`, then pin it (always use the fully qualified name, e.g. `docker.io/library/node:22-bookworm`: Podman may not resolve short names): `<engine> image inspect --format '{{index .RepoDigests 0}}' <image>`.
   - **Dockerfile:** write `ci/Dockerfile` (base image plus the missing tools; installs happen at build time, as root, inside the build), build `<engine> build -t local/<repo>-ci:1 ci/`, and add the rebuild command to `.sdlc/tooling.md`.
-- Probe the image for every tool the gates and `ci.setup` call, with no network: `<engine> run --rm --network none --entrypoint sh <image> -c 'command -v git <tool> ...'`. Anything missing → back to the Dockerfile option.
+- Probe the image for every tool the gates and `ci.setup` call, with no network (one tool per iteration in a POSIX loop — `command -v` with multiple names may report only the first under `sh`): `<engine> run --rm --network none --entrypoint sh <image> -c 'rc=0; for t in git <tool> ...; do command -v "$t" >/dev/null || { echo "missing: $t" >&2; rc=1; }; done; exit $rc'`. Anything missing → back to the Dockerfile option.
 
 ### 5. `ci` block (repo)
 Fill in or repair the working-tree `ci` block, one question at a time with defaults: `provider: agent`, `engine` (from step 2), `image` (step 4), `setup` (from `.sdlc/tooling.md`, adjusted so installs land in the checkout or `HOME`), `steps` (omit = all `quality_gates`; offer extra `run:` steps the current CI runs), `network: setup-only`, `timeout_minutes: 30`, `status_context: adlc/ci`. Show the diff before writing, and keep the template's comments. Also update `.sdlc/quality-gates.md` (image and status context).
 
 ### 6. Dry run (machine + repo)
-Spawn the `ci` agent (`<this skill's directory>/../../agents/ci.md`) on the current branch as a **local-ref run with `config: working-tree`**. It reads the working-tree `ci` block, runs every step, and posts nothing. Fix failures by adjusting `setup`, `steps` or the image, then re-run. Never edit application code here.
+Spawn the `ci` agent (`<this skill's directory>/../../agents/ci.md`) on the current branch as a **local-ref run with `config: working-tree`**, passing repo root and `plugin_root` (`<this skill's directory>/../..`). It reads the working-tree `ci` block, runs every step, and posts nothing. Fix failures by adjusting `setup`, `steps` or the image, then re-run. Never edit application code here.
 
 ### 7. Bot identity (GitHub)
 - Resolve the CI identity: `identities.ci`, else `identities.tester`, else the default `gh` user.
