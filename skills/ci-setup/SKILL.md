@@ -20,7 +20,7 @@ The engine helper is `<this skill's directory>/../../scripts/adlc-ci-engine` (ca
 - **Ask before each change** (pulling or building an image, editing files, GitHub settings), with your recommendation first. Accept "yes" as taking it.
 - **Never commit or push.** File changes stay in the working tree for the normal PR path.
 - Never add the user to the `docker` group or suggest it. Never read tokens from files.
-- Use plain `gh` with the role token for bot calls, never a generic wrapper such as `ngh` (it overwrites `GH_TOKEN`).
+- Bot calls follow `docs/sdlc-contract.md` -> *Bot Auth & Attribution* (plain `gh`, never `ngh`).
 
 ## Checklist
 Run the checks in order. Keep a table of `item | status (done / done now / user action / skipped) | detail` and show it at the end.
@@ -51,7 +51,7 @@ Run `<engine-helper> verify <engine>`. It runs one throwaway container with agen
 Fill in or repair the working-tree `ci` block, one question at a time with defaults: `provider: agent`, `engine` (from step 2), `image` (step 4), `setup` (from `.sdlc/tooling.md`, adjusted so installs land in the checkout or `HOME`), `steps` (omit = all `quality_gates`; offer extra `run:` steps the current CI runs), `network: setup-only`, `timeout_minutes: 30`, `status_context: adlc/ci`. Show the diff before writing, and keep the template's comments. Also update `.sdlc/quality-gates.md` (image and status context).
 
 ### 6. Dry run (machine + repo)
-Spawn the `ci` agent (`<this skill's directory>/../../agents/ci.md`) on the current branch as a **local-ref run with `config: working-tree`**. It reads the working-tree `ci` block, runs every step, and posts nothing. Fix failures by adjusting `setup`, `steps` or the image, then re-run. Never edit application code here.
+Spawn the `ci` agent (`<this skill's directory>/../../agents/ci.md`) on the current branch as a **local-ref run with `config: working-tree`**, passing repo root and `plugin_root` (`<this skill's directory>/../..`). It reads the working-tree `ci` block, runs every step, and posts nothing. Fix failures by adjusting `setup`, `steps` or the image, then re-run. Never edit application code here.
 
 ### 7. Bot identity (GitHub)
 - Resolve the CI identity: `identities.ci`, else `identities.tester`, else the default `gh` user.

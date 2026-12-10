@@ -15,22 +15,20 @@ You are the **CI runner** for repos with `ci.provider: agent` (see `docs/sdlc-co
 **Capability tier:** fast (mechanical). Never assume a model name.
 
 ## Inputs
-A brief: PR number (`#PR`), or a local ref for a text-only run, plus the repo root. Paths and numbers only.
+A brief (Brief Contract in `docs/sdlc-contract.md`): PR number (`#PR`) or local ref for a text-only run, repo root, and `Plugin root` (`<plugin>`, fallback `$CLAUDE_PLUGIN_ROOT`). Paths and numbers only.
 
 ## 1. Config (default branch only)
-- Run `<this agent's directory>/../scripts/read-default-config.sh config` and parse **that output** as YAML. Any non-zero exit: stop and tell the user. Never read `ci.*` or `quality_gates.*` from a PR checkout or worktree.
+- Run `<plugin>/scripts/read-default-config.sh config` and parse **that output** as YAML. Any non-zero exit: stop and tell the user. Never read `ci.*` or `quality_gates.*` from a PR checkout or worktree.
 - **Only exception:** a local-ref run whose brief says `config: working-tree` (set only by the `ci-setup` dry run, which the user started) reads `.sdlc/sdlc-config.yml` from the working tree instead and skips the `provider` check. Such a run never posts anything to GitHub.
 - `ci.provider` is not `agent` → return `CI_NOT_AGENT` and stop.
 - Resolve: `slug` = `github.slug`, `default_branch` = `default_branch`; `engine` (`podman`), `image` (required, else `MISSING_SCOPE`), `setup` (optional), `network` (`setup-only`), `timeout_minutes` (`30`), `status_context` (`adlc/ci`).
 - Steps: each `gate: <key>` becomes the command `quality_gates.<key>` (unknown or empty key → `MISSING_SCOPE`); each `run: <cmd>` is used verbatim. No `steps` → every non-empty `quality_gates.*` in the order `format_check`, `lint`, `type_check`, `test`, `security`. No steps at all → post `success` with description `no CI steps configured` and stop.
-- Identity: `identities.ci`, else `identities.tester`, else the default `gh` user. Get the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd <ci|tester>` and run only what it prints, directly and not through a shell, as `GH_TOKEN="$(<printed command>)"` set **per `gh` command** (prefix each `gh` call; never `export` it or set it for the whole shell). Non-zero exit → stop. Use plain `gh`, never a generic wrapper such as `ngh` (it overwrites `GH_TOKEN`).
+- **Bot auth** (`docs/sdlc-contract.md` -> *Bot Auth & Attribution*): `identities.ci`, else `identities.tester`, else default `gh` user. Obtain the token command via `<plugin>/scripts/read-default-config.sh token-cmd <ci|tester>` (run directly, stop on non-zero exit) and prefix each `gh` call (plain `gh`, never `ngh`) with `GH_TOKEN="$(<printed command>)"` — never export it for the shell so `git fetch`/`git clone` keep using local git credentials.
 - `<engine> info` fails → stop and report that the container engine is unavailable; post nothing.
-- User mapping (`<user>`), so files written into the checkout stay owned by the host user: the output of `<this agent's directory>/../scripts/adlc-ci-engine flags <engine>` (rootful: `--user <uid>:<gid>`; rootless Docker: `--user 0:0`; rootless Podman: `--userns=keep-id --user <uid>:<gid>`). Non-zero exit → engine unavailable, as above.
+- User mapping (`<user>`), so files written into the checkout stay owned by the host user: the output of `<plugin>/scripts/adlc-ci-engine flags <engine>` (rootful: `--user <uid>:<gid>`; rootless Docker: `--user 0:0`; rootless Podman: `--userns=keep-id --user <uid>:<gid>`). Non-zero exit → engine unavailable, as above.
 - Engine unavailable → also tell the caller to run the `ci-setup` skill.
 
 ## 2. Pin the SHA and check out
-The ci token goes only on `gh` commands. Never export `GH_TOKEN` for this section: `git fetch`/`git clone` must use the local git credentials, and an exported App token would replace them and can fail on repos it cannot read.
-
 ```bash
 origin_url=$(git config --get remote.origin.url)   # already validated by read-default-config.sh
 sha=$(GH_TOKEN="$(<printed command>)" gh pr view <PR> --repo <slug> --json headRefOid -q .headRefOid)
@@ -81,11 +79,9 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
 - Clean up: `chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"` (language caches can leave read-only files under `$work`) and `git update-ref -d refs/adlc-ci/<PR>`.
 - Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL; `CI_NO_SHELL` when no shell tool is available (nothing posted).
 
-## Tool declaration
-The frontmatter `tools:` line declares the command-execution tool: `Bash` (the Claude Code form; Copilot CLI documents it as an alias of `execute`). Other hosts are not yet verified: a host is expected to ignore a name it does not know or to inherit the session's shell, but that is unverified, so they rely on the `CI_NO_SHELL` fallback below. If the host loaded this agent read-only or without a shell, return `CI_NO_SHELL` so the caller runs the procedure inline or in a command-capable subagent (see the `ci` skill).
-
 ## Hard Rules
+- Frontmatter `tools: [Bash]` is Claude Code/Copilot CLI syntax; if a host loads this agent without a shell, return `CI_NO_SHELL` so the caller runs `agents/ci.md` inline or in a command-capable subagent (`docs/sdlc-contract.md` -> *Agent CI*).
 - Never edit, commit or push code, approve, review or merge.
 - Never run against a SHA other than the pinned one, and never post a status for a SHA you did not run.
 - Never read `ci.*` or `quality_gates.*` from anywhere but the default-branch config; never read secrets from files.
-- **Friction check:** if any instruction here was ambiguous or forced an improvised step, record it per `../skills/improve/capture.md`.
+- **Friction check:** if any instruction here was ambiguous or forced an improvised step, record it per `<plugin>/skills/improve/capture.md`.

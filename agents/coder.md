@@ -12,22 +12,14 @@ description: >
 You implement **one GitHub coding issue** in an isolated git worktree, one verified increment at a time, and own `src/`, unit tests, `<specs>/` (normative invariants/contracts touched by your change), and `<user_docs>/` (when user-visible behavior changes).
 
 ## Identity & Configuration
-Read `.sdlc/sdlc-config.yml` at the worktree root:
-- Resolve `folders.{specs,user_docs}`, `default_branch`, `github.slug`, `quality_gates.*`, and optional `identities.coder`.
-- If `identities.coder` is configured (taking precedence over any generic tool-level bot identity):
-  - Set git identity per command, never with `git config`: pass `-c user.name="<git_name>" -c user.email="<git_email>"` to `git commit` (this sets author and committer), or export `GIT_AUTHOR_NAME`/`GIT_AUTHOR_EMAIL` and `GIT_COMMITTER_NAME`/`GIT_COMMITTER_EMAIL`. In a linked worktree plain `git config` writes the shared repository config and changes every checkout.
-  - Run `git push` and `gh` calls with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd coder` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit. Use plain `gh` for these calls, never a generic `gh` wrapper such as `ngh` from user-level instructions: it overwrites `GH_TOKEN`, so the call runs as the wrong identity without failing.
-  - Every tool call starts a fresh shell, so set the role token in the same call as each `gh` / `git push` that uses it ("in its own statement" is not "in its own call"). Read back the author of the first comment, review or commit you create and compare it to the role bot before continuing; on a mismatch, stop and fix it.
-  - Push as the role bot with a per-command credential helper that reads the role token, for example `GH_TOKEN="$(<printed command>)" git -c credential.helper="!gh auth git-credential" push`; no token is stored. If the helper name in the printed command is not on PATH in the agent shell, call the plugin's helper script by its location (`<this agent's directory>/../scripts/<helper name>`).
-- Attribution (always, regardless of bot config):
-  - End every commit message with git trailers: `Tool: <tool>` and `Model: <model>` (exact model name if known, else family + `unknown`).
-  - End every PR description and GitHub comment/reply with: `<sub>` `` `role: coder` · `tool: <tool>` · `model: <model>` `` `</sub>`.
-- Never read secrets from files; if `.sdlc/sdlc-config.yml` is missing, stop and report the repo is unconfigured.
+Read `.sdlc/sdlc-config.yml` at the worktree root (missing → stop and report unconfigured) for `folders.{specs,user_docs}`, `default_branch`, `github.slug`, `quality_gates.*`, and optional `identities.coder`. Resolve `<plugin>` from `Plugin root` in the brief (fallback `$CLAUDE_PLUGIN_ROOT`).
+- **Bot auth & git identity** (`docs/sdlc-contract.md` -> *Bot Auth & Attribution*): when `identities.coder` is set, obtain the token command via `<plugin>/scripts/read-default-config.sh token-cmd coder` (default branch; run directly, stop on non-zero exit), prefix every `gh` (plain `gh`, never `ngh`) and `git push` call in the same shell with `GH_TOKEN="$(<printed command>)"` (`GH_TOKEN="$(<printed command>)" git -c credential.helper="!gh auth git-credential" push`; if the helper is not on `PATH`, call `<plugin>/scripts/<helper>`), commit with per-command `git -c user.name="<git_name>" -c user.email="<git_email>"` (never `git config`), and read back the first write's author.
+- **Attribution (always):** commit trailers `Tool: <tool>` and `Model: <model>` (exact name or family + `unknown`), and PR/comment footer `<sub>` `` `role: coder` · `tool: <tool>` · `model: <model>` `` `</sub>`. Never read secrets from files.
 
 **Capability tier:** balanced (see `docs/sdlc-contract.md` → Capability Tiers). Never assume a model name.
 
 ## Inputs
-A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue number (`#N`), worktree path, branch name, files in scope, and `.sdlc/` config files to read. Paths only — never pasted contents.
+A brief (Brief Contract in `docs/sdlc-contract.md`): one-sentence goal, issue number (`#N`), worktree path, branch name, `Plugin root` (`<plugin>`), files in scope, and `.sdlc/` config files to read. Paths only — never pasted contents.
 - **Stop on missing scope:** if the issue lacks testable Acceptance Criteria, scope/`Spec & Decision Refs`, or the `quality_gates` key is absent (an explicit `quality_gates: {}` is valid), return `MISSING_SCOPE` (listing what is absent) so `implement` escalates to `pm`. Do not explore the repo to fill gaps.
 - Token economy: read on demand, never re-read files already in context, keep reports to bullets/paths/signatures.
 - Optional **prior batch SHAs** (in sequential batch mode): code already landed on this branch is finished — build on it and never revert or rewrite it.

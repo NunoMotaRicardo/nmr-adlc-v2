@@ -168,20 +168,25 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 
 ---
 
-### Operation Attribution (Role, Tool & Model)
+### Bot Auth & Attribution
 
-Because the 5 role bots are shared across AI tools (Claude Code, Antigravity, Codex, Cursor, Gemini CLI), every Git and GitHub write carries standardized attribution:
+Single source of truth for per-role bot authentication, git identity, and attribution; skills and agents point here instead of repeating these rules:
 
-- **Role:** enforced by the GitHub App identity (`identities.<role>`).
-- **Git commits** (`analyst`, `coder`, `tester`) end with two git trailers:
-  ```text
-  Tool: <Claude Code | Antigravity | Codex | Cursor | Gemini CLI | ...>
-  Model: <exact model name if known, else family + unknown>
-  ```
-- **Every GitHub write** (Issues, PR descriptions, PR Reviews, Test Reports, Acceptance Reports, and Comments/Replies) ends with one compact signature line:
-  ```markdown
-  <sub>`role: <role>` · `tool: <tool>` · `model: <model>`</sub>
-  ```
+- **Precedence & token resolution:** When `identities.<role>` is configured in `.sdlc/sdlc-config.yml` (taking precedence over any generic tool-level bot identity), obtain the token command only from the default branch via `<plugin>/scripts/read-default-config.sh token-cmd <role>` (see *Reading config from the default branch*). Run only what it prints, directly and never through a shell (`sh -c`/`eval`); stop and tell the user on any non-zero exit. Never read secrets or tokens from files. Omit `identities.<role>` to fall back to the default authenticated `gh` / git user.
+- **Per-command `GH_TOKEN=` & plain `gh`:** Every tool call starts a fresh shell, so set `GH_TOKEN="$(<printed command>)"` in the same call as each `gh` or `git push` that uses it — never `export` it ("in its own statement" is not "in its own call", and exporting replaces local git credentials). Always invoke plain `gh`, never a generic `gh` wrapper such as `ngh` from user-level instructions (it overwrites `GH_TOKEN`, so the call runs as the wrong identity without failing).
+- **Git identity & push (`analyst`, `coder`, `tester`):** Set git identity per command, never with `git config` (in a linked worktree plain `git config` writes the shared repository config and changes every checkout): pass `git -c user.name="<git_name>" -c user.email="<git_email>" commit` (sets author and committer) or set `GIT_AUTHOR_NAME`/`GIT_AUTHOR_EMAIL` and `GIT_COMMITTER_NAME`/`GIT_COMMITTER_EMAIL` per command. Push with a per-command credential helper so no token is stored, e.g. `GH_TOKEN="$(<printed command>)" git -c credential.helper="!gh auth git-credential" push`. If the helper name in the printed command is not on `PATH` in the agent shell, call `<plugin>/scripts/<helper name>`.
+- **Read-back verification:** Read back the author of the first comment, review, issue, status, or commit you create and compare it to the role bot (Bot type + login equal to `git_name` minus `[bot]`, per *Untrusted Issue Gate*) before continuing; on a mismatch, stop and fix it.
+- **Personal Projects v2 fallback:** GitHub Apps receive `Projects: R/W` only on Organization-owned Projects v2. On personal-account Projects v2, if `gh project` fails with a permissions error under the bot token, fall back to the authenticated user `gh` session solely for `gh project item-add` / `item-edit`.
+- **Operation attribution (always, regardless of bot config):** Because the role bots are shared across AI tools (Claude Code, Antigravity, Codex, Cursor, Gemini CLI), every Git and GitHub write carries standardized attribution:
+  - **Git commits** (`analyst`, `coder`, `tester`) end with two git trailers:
+    ```text
+    Tool: <Claude Code | Antigravity | Codex | Cursor | Gemini CLI | ...>
+    Model: <exact model name if known, else family + unknown>
+    ```
+  - **Every GitHub write** (Issues, PR descriptions, PR Reviews, Test Reports, Acceptance Reports, and Comments/Replies) ends with one compact signature line:
+    ```markdown
+    <sub>`role: <role>` · `tool: <tool>` · `model: <model>`</sub>
+    ```
 
 ---
 
@@ -202,18 +207,19 @@ model_hints:
   balanced: "<model>"
   fast: "<model>"
 ```
-Tiers choose which model runs; they never change attribution. Commit trailers and `<sub>` signatures always record the **exact model that actually ran** (see [Operation Attribution](#operation-attribution-role-tool--model)). Missing `model_hints` → host default.
+Tiers choose which model runs; they never change attribution. Commit trailers and `<sub>` signatures always record the **exact model that actually ran** (see [Bot Auth & Attribution](#bot-auth--attribution)). Missing `model_hints` → host default.
 
 ---
 
 ## Brief Contract & Token Economy
 
-Every handoff from an orchestrator (`implement`, `pm`) to a fresh-context agent is a **brief** of references, never contents:
+Every handoff from an orchestrator (`implement`, `pm`, `pr-review`, `ci`, `ci-setup`, `improve`) to a fresh-context agent is a **brief** of references, never contents:
 
 | Field | Content |
 |---|---|
 | **Goal** | One sentence |
 | **Ref** | Issue `#N` (and PR/worktree/branch/diff base as applicable) |
+| **Plugin root** | `<plugin>`: path to the plugin root passed by the orchestrator (`<this skill's directory>/../..`); agents locate helper scripts at `<plugin>/scripts/...` (fallback: `$CLAUDE_PLUGIN_ROOT`) |
 | **Files in scope** | Paths the agent may read/touch (from the issue's `Scope`, `Spec & Decision Refs`, area entry points) |
 | **Config** | Which `.sdlc/` files to read (`sdlc-config.yml`, `repo-structure.md`, `tooling.md`, `quality-gates.md`) |
 | **Done-when** | Gate commands from `quality_gates.*` and the report format |
@@ -264,7 +270,7 @@ Public repos can receive issues from anyone, so `pm` and `implement` only act on
 
 ## Reading config from the default branch
 
-Anything that executes or trusts config (`token_cmd`, trusted authors, `plugin_repo`, `mode`, the `ci` block and the `quality_gates` it runs) must read it from the default branch of the real repo, never from a PR branch checkout. This is the single procedure; skills and agents point here. Do not retype it: run `<plugin>/scripts/read-default-config.sh config` (prints the origin config text) or `... token-cmd <role>` (prints the validated `token_cmd`), resolved like `adlc-bot-token` (`<this skill's directory>/../../scripts/`). Any failure exits non-zero with `STOP: ...`; **stop and tell the user**, never fall back to the working-tree copy. The script (`token-cmd` mode) prints a `token_cmd` only if it matches `^adlc-bot-token [a-z0-9][a-z0-9_-]*$` (so `adlc-bot-token coder; touch x`, `$(id)`, backticks, extra arguments, another binary and uppercase roles all stop); the caller runs only that printed string, directly with the role as its single argument (`GH_TOKEN="$(adlc-bot-token <role>)"`), never through `sh -c`/`eval`. Where the working directory is not a clone whose `origin` matches the working-tree `github.slug` (for example the plugin run from a `project` repo or another multi-repo layout), the script stops with a clear message instead of guessing; run it from the clone of the repo that owns the identity. Fixtures: `scripts/test-read-default-config.sh` (run by `scripts/check-versions.sh`). The rules the script enforces:
+Anything that executes or trusts config (`token_cmd`, trusted authors, `plugin_repo`, `mode`, the `ci` block and the `quality_gates` it runs) must read it from the default branch of the real repo, never from a PR branch checkout. This is the single procedure; skills and agents point here. Do not retype it: run `<plugin>/scripts/read-default-config.sh config` (prints the origin config text) or `... token-cmd <role>` (prints the validated `token_cmd`), where `<plugin>` comes from `Plugin root` in the brief (fallback `$CLAUDE_PLUGIN_ROOT`) or `<this skill's directory>/../..` in a skill. Any failure exits non-zero with `STOP: ...`; **stop and tell the user**, never fall back to the working-tree copy. The script (`token-cmd` mode) prints a `token_cmd` only if it matches `^adlc-bot-token [a-z0-9][a-z0-9_-]*$` (so `adlc-bot-token coder; touch x`, `$(id)`, backticks, extra arguments, another binary and uppercase roles all stop); the caller runs only that printed string, directly with the role as its single argument (`GH_TOKEN="$(adlc-bot-token <role>)"`), never through `sh -c`/`eval`. Where the working directory is not a clone whose `origin` matches the working-tree `github.slug` (for example the plugin run from a `project` repo or another multi-repo layout), the script stops with a clear message instead of guessing; run it from the clone of the repo that owns the identity. Fixtures: `scripts/test-read-default-config.sh` (run by `scripts/check-versions.sh`). The rules the script enforces:
 
 1. **Origin is the configured repo.** the raw `git config --get remote.origin.url` (not `git remote get-url`, which expands `insteadOf`) must equal `https://github.com/<slug>`, `git@github.com:<slug>` or `ssh://git@github.com/<slug>`, each with optional `.git` (`<slug>` is the working tree's `github.slug`). Forks, look-alike hosts and prefix matches stop. If `git remote get-url origin` differs from the raw value, a `url.*.insteadOf` rewrite is active and the procedure stops (including a legitimate global rewrite such as https to ssh; use the plain URL). `ls-remote` and `fetch` then use that validated URL, not the name `origin`.
 2. **Branch name from git, not config:** `git symbolic-ref -q refs/remotes/origin/HEAD` minus `refs/remotes/origin/` (not `--short`, which prints `origin/main`). If unset, stop and tell the user to run `git remote set-head origin -a`.

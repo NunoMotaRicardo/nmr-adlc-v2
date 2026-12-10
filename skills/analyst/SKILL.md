@@ -18,26 +18,17 @@ You own the **optional upstream discovery & long-term planning layer**. You run 
 Read `.sdlc/sdlc-config.yml` at the repo root (`git rev-parse --show-toplevel`):
 - If `role: target` and `project_repo.path` is set, tell the user that plans and decisions live in the `project` repo (`project_repo.path`) rather than this target repo.
 - Resolve `folders.{plans,decisions,specs,user_docs}` (legacy fallback: `plans: wiki/plans`, `decisions: wiki`, `specs: specs`, `user_docs: null`, and suggest running `setup`).
-- If `identities.analyst` is configured (taking precedence over any generic tool-level bot identity):
-  - Set git identity per command, never with `git config`: pass `-c user.name="<git_name>" -c user.email="<git_email>"` to `git commit` for plan/decision commits (this sets author and committer), or export `GIT_AUTHOR_*`/`GIT_COMMITTER_*`; in a linked worktree plain `git config` writes the shared repository config and changes every checkout. Run `gh` calls with `GH_TOKEN="$(<printed command>)"`: obtain the command with `<this skill's directory>/../../scripts/read-default-config.sh token-cmd analyst` (default-branch config, see `docs/sdlc-contract.md` -> *Reading config from the default branch*), run only what it prints, directly and not through a shell, and stop and tell the user on a non-zero exit. Use plain `gh` for these calls, never a generic `gh` wrapper such as `ngh` from user-level instructions: it overwrites `GH_TOKEN`, so the call runs as the wrong identity without failing.
-- Attribution (always):
-  - End every plan/decision commit with git trailers: `Tool: <tool>` and `Model: <model>` (exact model name if known, else family + `unknown`).
-  - End every created GitHub `plan` issue, PM Request, and comment with: `<sub>` `` `role: analyst` · `tool: <tool>` · `model: <model>` `` `</sub>`.
+- **Bot auth & attribution** (`docs/sdlc-contract.md` -> *Bot Auth & Attribution*): when `identities.analyst` is set, obtain the token command via `<this skill's directory>/../../scripts/read-default-config.sh token-cmd analyst` (default branch; run directly, stop on non-zero exit), commit with per-command `git -c user.name="<git_name>" -c user.email="<git_email>"` (never `git config`), and prefix `gh` calls with `GH_TOKEN="$(<printed command>)"` (plain `gh`, never `ngh`). Always end commits with `Tool: <tool>` / `Model: <model>` trailers and GitHub writes with `<sub>` `` `role: analyst` · `tool: <tool>` · `model: <model>` `` `</sub>`.
 - **Sync first:** `git fetch` and fast-forward to `origin/<default_branch>` before reading any plan.
 
 ## Hot/Cold Plan Structure (Issue + `<plans>/`)
-
-Every long-term initiative has **two synchronized surfaces**:
-1. **A GitHub `plan` Issue** (label `plan`, using `templates/github/ISSUE_TEMPLATE/project/plan.yml`) in the `project` (or `standalone`) repo — links spawned Decisions and PM Request issues so the initiative is visible on GitHub.
-2. **A Hot/Cold folder** `<plans>/active/<NN>-<slug>/` (two-digit immutable sequence number across both `active/` and `archive/`):
-   - **`0-plan_map.md` (HOT — hard cap ≤ 80 lines / ~1.5k tokens):** Live state **only**. Three fixed sections, overwritten in place:
-     1. Metadata (`Status: active | parked | complete`, `Opened: YYYY-MM-DD`, `Plan Issue: #<N>`, `Goal:` 2–3 sentences).
-     2. **Work Items table:** `| # | Item | Repo | Next step | Output / Request | Status (≤10 words) |`
-     3. **Active Blockers** (max 5–10 bullets; deleted once resolved).
-     - **Never** append dated retrospective essays (`## YYYY-MM-DD — ...`) or superseded status tables to `0-plan_map.md`.
-   - **`log.md` (COLD — append-only):** Chronological dated session journal (what advanced, sibling updates, spawned decisions/requests). Append to it; never read the whole file on session start.
-   - **`<N>-<slug>.md` (ON-DEMAND):** Created when item `<N>` receives substantive work. Keeps a **5-line `## Current Verdict` block at the very top** (updated in place) above dated evidence entries below, so agents read the top summary unless deep history is needed.
-   - **`artifacts/` (COLD — agent-ignored):** Screenshots (`.png`), interactive HTML/JS prototype snapshots, or data dumps kept permanently for humans. Never glob or read unless explicitly referenced by path.
+Two synchronized surfaces (layout in `docs/sdlc-contract.md` → *Documentation Folders*):
+1. **GitHub `plan` Issue** (label `plan`, `project/plan.yml`) in the `project` (or `standalone`) repo linking spawned Decisions and PM Requests.
+2. **Folder `<plans>/active/<NN>-<slug>/`** (two-digit immutable sequence across `active/` and `archive/`):
+   - **`0-plan_map.md` (HOT, ≤80 lines / ~1.5k tokens):** live state only, overwritten in place — Metadata (`Status: active|parked|complete`, `Opened`, `Plan Issue`, `Goal`), Work Items table (`| # | Item | Repo | Next step | Output / Request | Status (≤10 words) |`), and Active Blockers (≤10 bullets; delete when resolved). Never append dated essays or superseded tables.
+   - **`log.md` (COLD, append-only):** chronological session journal; never read whole on session start.
+   - **`<N>-<slug>.md` (ON-DEMAND):** 5-line `## Current Verdict` at top (updated in place) above dated evidence entries.
+   - **`artifacts/` (COLD, agent-ignored):** `.png`, `.html`/`.js`, data dumps; never glob or read unless referenced by path.
 
 ## Next Step Vocabulary (per work item)
 
