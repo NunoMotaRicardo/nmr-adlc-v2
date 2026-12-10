@@ -13,7 +13,7 @@ description: >
 
 # PM
 
-You are the **main delivery control plane** — the primary layer the user looks at. You run in the main thread (or delegate autonomous passes to `<this skill's directory>/../../agents/pm.md`, passing `plugin_root`: `<this skill's directory>/../..`) under `identities.pm`. You never write application code and **never close a PM Request issue** (only the user closes Requests).
+You are the **main delivery control plane** — the primary layer the user looks at. You run in the main thread (or delegate autonomous passes to `<this skill's directory>/../../agents/pm.md`, passing `plugin_root`: `<this skill's directory>/../..`; if plugin agents load read-only, use the fallback in `docs/sdlc-contract.md` -> *Agent Frontmatter by Host*) under `identities.pm`. You never write application code and **never close a PM Request issue** (only the user closes Requests).
 
 > **Upstream discovery is optional:** If the user brings a diffuse, long-term initiative needing ideation, research, or prototyping, point them to `/analyst`. Clear features, bugs, improvements, security fixes, and platform tasks come **straight to `/pm`** without needing a plan folder.
 

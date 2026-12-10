@@ -10,7 +10,7 @@ The **`implement`** skill is the **autonomous delivery orchestrator**. Given one
 flowchart TD
     G["1. Feasibility & Dependency Gate\nTier: XS (skip tester) | S/M (full)"] --> W["2. Isolated Git Worktree\nBoard → In Progress"]
     W --> C["3. coder agent (nmr-coder[bot])\nTDD · lean # why · specs/ · user_docs · gates · Open PR"]
-    C --> T["4. tester agent (nmr-tester[bot]) [S/M tier]\nAdversarial & edge-case tests · full suite · PR Test Report"]
+    C --> T["4. tester agent (nmr-tester[bot]) [S/M tier]\nAdversarial & edge-case tests · gates · PR Test Report"]
     T -->|DEFECT FOUND| C
     T -->|PASS| R["5. reviewer agent (nmr-reviewer[bot])\nUnified Two-Axis PR Review (incremental rounds 2–3)"]
     R -->|"REQUEST_CHANGES\n(rounds 1–2)"| F["PR Feedback Loop\ncoder fixes + tester verifies + resolve threads"]
@@ -21,7 +21,7 @@ flowchart TD
 ```
 
 ### Tiered Pipeline (Speed & Token Optimization)
-- **`XS` tier (≤100 LOC, chores/docs/trivial fixes):** `coder` → `reviewer` (skips separate `tester` agent spin-up; `coder` runs full gates).
+- **`XS` tier (≤100 LOC, chores/docs/trivial fixes):** `coder` → `reviewer` (skips separate `tester` agent spin-up; `coder` runs fast local gates when CI runs full gates, else full gates).
 - **`S` / `M` tier (features, bugs, security, behavior changes):** `coder` → `tester` → `reviewer`.
 - **Agent CI (`ci.provider: agent`):** `ci` runs before `reviewer` and again after every push, in both tiers. See [Agent CI](#agent-ci-ciprovider-agent).
 
@@ -31,11 +31,11 @@ flowchart TD
    - Implements via red-green TDD through public interfaces.
    - Writes **lean docstrings** (1-line module purpose + surgical `# why` comments — no ceremonial `Args:`/`Returns:` repeating types).
    - Updates modular **`<specs>/`** (1 file/domain, ≤150 lines) and **`<user_docs>/`** atomically in the same PR.
-   - Runs all `quality_gates.*` verbatim, commits, pushes, checks off issue tasks, and opens the PR.
+   - Runs fast local gates when CI runs full gates (or all `quality_gates.*` verbatim when no CI runs, honoring `.sdlc/quality-gates.md`), commits, pushes, checks off issue tasks, and opens the PR.
 2. **`agents/tester.md` (`identities.tester`):**
    - Fresh context: reads **only** Issue ACs + `<specs>/` + PR diff (never the coder's reasoning).
    - Writes adversarial boundary, error-path, concurrency, and integration tests trying to break the code.
-   - Runs the **full** gate suite, pushes test commits under `identities.tester`, and posts a **Test Verification Report** comment on the PR.
+   - Runs targeted adversarial/affected tests and fast checks when CI runs full gates (or the full `quality_gates.*` suite when no CI runs, honoring `.sdlc/quality-gates.md`), pushes test commits under `identities.tester`, and posts a **Test Verification Report** comment on the PR.
    - Never edits production code — if a spec-backed test fails, reports `DEFECT FOUND` back to `coder`.
 3. **`agents/reviewer.md` (`identities.reviewer`):**
    - Replaces both local review and separate `pr-review` with **one unified two-axis review** (**Standards + Spec**) directly on the PR.

@@ -10,7 +10,7 @@ description: >
 
 # Implement
 
-You are the **autonomous delivery orchestrator** in the main thread. You drive one or more coding sub-issues from `Ready` to merged PR(s) by delegating to fresh-context agents under `<this skill's directory>/../../agents/` (`coder.md`, `tester.md`, `reviewer.md`, and `ci.md` when `ci.provider: agent`; where subagents aren't supported, run separate inline phases re-reading each file). You orchestrate, gate, and escalate — you never write code, tests, or reviews directly.
+You are the **autonomous delivery orchestrator** in the main thread. You drive one or more coding sub-issues from `Ready` to merged PR(s) by delegating to fresh-context agents under `<this skill's directory>/../../agents/` (`coder.md`, `tester.md`, `reviewer.md`, and `ci.md` when `ci.provider: agent`; on hosts without subagents or that load plugin agents read-only, use the command-capable subagent or inline fallback in `docs/sdlc-contract.md` -> *Agent Frontmatter by Host*). You orchestrate, gate, and escalate — you never write code, tests, or reviews directly.
 
 ## Execution Modes
 See `docs/sdlc-contract.md` → *Execution Modes* for mode selection rules:
@@ -69,7 +69,7 @@ Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, wor
 ### 4b. CI — `ci` Agent *(only when `ci.provider: agent`)*
 After the last push of step 3 or 4, spawn fresh-context `ci` (`agents/ci.md`) with PR `#PR`, repo root, and `plugin_root` (`<this skill's directory>/../..`). It posts the `ci.status_context` commit status on the head SHA.
 - **`CI_FAILURE`** → relay failing steps and comment link to `coder` (same 3-round cap as step 4), then re-run `ci`. Re-run `ci` after **every** later push (status covers one SHA only).
-- Host loads plugin agents read-only, or `ci` returns `CI_NO_SHELL` → run `agents/ci.md` inline or in a command-capable subagent with the same brief; do not skip the status. Engine unavailable or `MISSING_SCOPE` → stop and escalate.
+- `ci` returns `CI_NO_SHELL` → use the read-only plugin-agent fallback (`docs/sdlc-contract.md` -> *Agent Frontmatter by Host*) with the same brief; do not skip the status. Engine unavailable or `MISSING_SCOPE` → stop and escalate.
 
 ### 5. Unified Two-Axis Review & Auto-Merge — `reviewer` Agent (max 3 rounds)
 Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR` with `plugin_root` (`<this skill's directory>/../..`):

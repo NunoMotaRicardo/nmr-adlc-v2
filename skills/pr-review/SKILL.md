@@ -19,7 +19,7 @@ You are a thin orchestrator that invokes the fresh-context **`reviewer` agent** 
 ## Process
 1. Read `.sdlc/sdlc-config.yml` at `git rev-parse --show-toplevel` for `github.slug` and `default_branch` (if missing, stop and tell the user to run `setup`).
 2. Verify the diff is non-empty (`git diff <fixed-point>...HEAD --stat`) and resolve any open PR for the branch (`gh pr list --head <branch>`).
-3. Delegate to **`agents/reviewer.md`** in a fresh subagent context (or run inline as an isolated phase re-reading `agents/reviewer.md` where subagents aren't supported), passing the PR number (or read-only mode if none), fixed point / `last_reviewed_sha`, `plugin_root` (`<this skill's directory>/../..`), any spec pointer, and **`auto_merge: off`** unless the user explicitly asked to merge on approval.
+3. Delegate to **`agents/reviewer.md`** in a fresh subagent context (on hosts without subagents or that load plugin agents read-only, use the fallback in `docs/sdlc-contract.md` -> *Agent Frontmatter by Host*), passing the PR number (or read-only mode if none), fixed point / `last_reviewed_sha`, `plugin_root` (`<this skill's directory>/../..`), any spec pointer, and **`auto_merge: off`** unless the user explicitly asked to merge on approval.
    - Handle every result (`APPROVE`, `REQUEST_CHANGES`, `COMMENT`, `ESCALATED`, `CI_MISSING`, `CI_RERUN`, `CI_RERUN_NEEDED`) per `docs/sdlc-contract.md` -> *Reviewer Results*.
 4. Relay the review URL (or text report if read-only), inline comment count, per-severity finding counts (Critical / Warning / Info), and submitted event (`COMMENT`, `REQUEST_CHANGES`, or `APPROVE`).
 
