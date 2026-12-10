@@ -21,8 +21,8 @@ git worktree add <batch_worktree_path> -b <batch_branch> <default_branch>
 ## 2. Per Issue, in Dependency Order
 For each issue:
 1. Board move → `in_progress`.
-2. **`coder` agent** (`agents/coder.md`): pass prior landed issue SHAs (instructing it to build on them and never revert/rewrite them). `coder` implements, updates `<specs>/` + `<user_docs>/`, runs all `quality_gates.*`, and commits (one commit per issue).
-3. **`tester` agent** (`agents/tester.md`, for `S`/`M` issues): scoped to `git diff <prev_sha>..HEAD`, verifies ACs + adds edge-case tests + runs full gate suite.
+2. **`coder` agent** (`agents/coder.md`): pass prior landed issue SHAs (instructing it to build on them and never revert/rewrite them). `coder` implements, updates `<specs>/` + `<user_docs>/`, runs fast local gates when CI runs the full gates (or all `quality_gates.*` when no CI runs, honoring `.sdlc/quality-gates.md`), and commits (one commit per issue).
+3. **`tester` agent** (`agents/tester.md`, for `S`/`M` issues): scoped to `git diff <prev_sha>..HEAD`, verifies ACs + adds edge-case tests + runs its new adversarial + affected tests and fast checks on touched test files when CI runs the full gates (or the full gate suite when no CI runs, honoring `.sdlc/quality-gates.md`).
 4. Check off completed `- [x]` Tasks on that issue and push the branch (saving progress at every boundary). Record the new boundary SHA.
 5. **Failure isolation:** if an issue hits an unresolvable blocker or failing test defect after 2 coder retries, save `git branch batch-failed-<issue> HEAD`, `git reset --hard <last_good_sha>`, skip that issue and its dependents, and continue independent remaining issues.
 

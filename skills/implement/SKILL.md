@@ -50,12 +50,12 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 - Confirm vertical slice fits within `implement.max_changed_loc` (changed lines including tests and specs) and Acceptance Criteria are testable. If oversized or underspecified → escalate to `/pm` (parent Request → `Review`) and stop.
 - If the slice's scope includes workflow files (`.github/workflows/`), confirm the coder App has `Workflows: R/W` (see the wiki's App permissions table) before coding; otherwise stop and report.
 - Determine pipeline tier from `Size` / scope:
-  - **`XS` (≤100 LOC, chores/docs/trivial fix):** `coder` → `reviewer` (skip separate `tester` spin-up; `coder` runs full gates).
+  - **`XS` (≤100 LOC, chores/docs/trivial fix):** `coder` → `reviewer` (skip separate `tester` spin-up; `coder` runs fast local gates when CI runs the full gates, else full gates).
   - **`S` / `M` (features, bugs, security, behavior changes):** `coder` → `tester` → `reviewer`.
 
 ### 1b. Base CI Check
 Before briefing any agent, read CI state of the `<default_branch>` head (once per run, in every mode) and record it (SHA, state, failing gates with links) for the briefs and the final report:
-- Run `<this skill's directory>/../../scripts/adlc-base-ci-state --role <role> <default_branch> <slug>` (`<role>` is the orchestrator's token role, e.g. `pm`; omit `--role` to use default `gh` auth). It reads `ci.provider` from the default branch and prints `pass`, `fail`, `pending` or `none`; a non-zero exit stops the run with its message.
+- Run `<this skill's directory>/../../scripts/adlc-base-ci-state <default_branch> <slug>` (uses default `gh` auth; or pass `--role reviewer` when `identities.reviewer` is configured — never `--role pm`, which lacks commit-status/CI read permissions). It reads `ci.provider` from the default branch and prints `pass`, `fail`, `pending` or `none`; a non-zero exit stops the run with its message.
 - `pass`: continue. `fail`: `implement.on_red_base` `stop` (default) → stop, report the failing gates with a link (on `fail`, look them up in the head's check runs or statuses), continue only when the user explicitly says go; `flag` → continue and pass the failures as known base failures in every agent brief (step 3 onward).
 - `pending` or `none` is unknown, not green: ask the user whether to go ahead, whatever `on_red_base` says.
 
@@ -69,13 +69,13 @@ Before briefing any agent, read CI state of the `<default_branch>` head (once pe
 
 ### 3. Implement — `coder` Agent
 Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, branch, and `Spec & Decision Refs`.
-- `coder` runs TDD, updates modular `<specs>/` and `<user_docs>/`, searches `<specs>/` (or the repo's documented contract files when `folders.specs` is `null`) for every public constant, enum value or job/phase name it adds or renames and updates each hit or lists it as checked in the PR body, runs all `quality_gates.*`, commits, and pushes under `identities.coder`.
+- `coder` runs TDD, updates modular `<specs>/` and `<user_docs>/`, searches `<specs>/` (or the repo's documented contract files when `folders.specs` is `null`) for every public constant, enum value or job/phase name it adds or renames and updates each hit or lists it as checked in the PR body, runs fast local gates when CI runs the full gates (or all `quality_gates.*` when no CI runs, honoring `.sdlc/quality-gates.md`), commits, and pushes under `identities.coder`.
 - Immediately before opening the PR, re-check all four gate checks per `docs/sdlc-contract.md` -> *Untrusted Issue Gate* ("Re-check before acting": fresh reads for the issue and its ancestors; trusted-author issues skip only their own author check); on failure, do not open the PR, apply `status:review` and stop.
 - Check off completed `- [x]` Tasks on `#N` (`gh issue edit <N>`), open the PR against `<default_branch>` (`Closes #<N>`, summary, contract/docs checklist, quality-gate results), and move board → `in_review`.
 
 ### 4. Adversarial Verification — `tester` Agent *(for `S` / `M` tier)*
 Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, worktree path, and diff base `<default_branch>`:
-- `tester` reads ONLY Issue ACs + `<specs>/` + diff (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs the **full** gate suite, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
+- `tester` reads ONLY Issue ACs + `<specs>/` + diff (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs its new adversarial + affected tests and fast checks on touched test files when CI runs the full gates (or the full gate suite when no CI runs, honoring `.sdlc/quality-gates.md`), pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
 - If `tester` reports **`DEFECT FOUND`** → relay failing test & spec violation to `coder` (max 3 fix rounds on the same gate, then stop and escalate with evidence: failing output + what was tried). Re-run only the failed gate and gates whose input changed.
 
 ### 4b. CI — `ci` Agent *(only when `ci.provider: agent`)*
