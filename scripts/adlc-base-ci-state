@@ -102,10 +102,11 @@ import json, re, sys
 commit, pulls = json.loads(sys.argv[1]), json.loads(sys.argv[2])
 if not isinstance(commit, dict) or not isinstance(pulls, list):
     sys.exit(1)
-csha = commit.get("sha") or ""
-ctree = ((commit.get("commit") or {}).get("tree") or {}).get("sha") or ""
-safe = re.compile(r"^[A-Za-z0-9._-]+$")
-if not csha or not ctree or not safe.match(csha):
+safe = re.compile(r"^[A-Za-z0-9._-]+\Z")
+ok_id = lambda v: isinstance(v, str) and bool(safe.match(v)) and not v.startswith("-") and ".." not in v
+csha = commit.get("sha")
+ctree = ((commit.get("commit") or {}).get("tree") or {}).get("sha")
+if not ok_id(csha) or not ok_id(ctree):
     sys.exit(1)
 print(f"TREE\t{ctree}")
 seen = set()
@@ -117,8 +118,8 @@ for pr in pulls:
         continue
     if pr.get("merge_commit_sha") != csha:
         continue
-    hsha = (pr.get("head") or {}).get("sha") or ""
-    if not hsha or hsha == csha or hsha in seen or not safe.match(hsha) or hsha.startswith("-") or ".." in hsha:
+    hsha = (pr.get("head") or {}).get("sha")
+    if not ok_id(hsha) or hsha == csha or hsha in seen:
         continue
     seen.add(hsha)
     print(f"HEAD\t{hsha}")
@@ -134,12 +135,13 @@ PY
       for head_sha in "${head_shas[@]}"; do
         head_json=$(api "repos/$slug/commits/$head_sha" 2>/dev/null) || { echo none; return 0; }
         head_tree=$(python3 -I - "$head_json" 2>/dev/null <<'PY'
-import json, sys
+import json, re, sys
 c = json.loads(sys.argv[1])
 if not isinstance(c, dict):
     sys.exit(1)
-t = ((c.get("commit") or {}).get("tree") or {}).get("sha") or ""
-if not t:
+safe = re.compile(r"^[A-Za-z0-9._-]+\Z")
+t = ((c.get("commit") or {}).get("tree") or {}).get("sha")
+if not isinstance(t, str) or not safe.match(t) or t.startswith("-") or ".." in t:
     sys.exit(1)
 print(t)
 PY
