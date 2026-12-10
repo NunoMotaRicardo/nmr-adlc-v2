@@ -17,14 +17,24 @@ cat > "$t/bin/adlc-bot-token" <<'SH'
 #!/bin/sh
 echo "tok-$1"
 SH
-# gh stub: serves $T_FIX/{runs,status,statuses,user}.json by URL and records the GH_TOKEN of each call.
+# gh stub: serves $T_FIX/{runs,status,statuses,pulls,commit-*,statuses-*,user}.json by URL and records GH_TOKEN.
 cat > "$t/bin/gh" <<'SH'
 #!/bin/sh
 echo "${GH_TOKEN:-unset}" >> "$T_FIX/tokens"
 case "$2" in
   *check-runs*) [ -e "$T_FIX/err-runs" ] && { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; cat "$T_FIX/runs.json" ;;
-  *statuses*) [ -e "$T_FIX/err-statuses" ] && { echo "gh: HTTP 500" >&2; exit 1; }; cat "$T_FIX/statuses.json" ;;
+  */commits/*/statuses*)
+    c=$(printf '%s' "$2" | sed 's#.*/commits/\([^/]*\)/statuses.*#\1#')
+    [ -e "$T_FIX/err-statuses" ] || [ -e "$T_FIX/err-statuses-$c" ] && { echo "gh: HTTP 500" >&2; exit 1; }
+    if [ -e "$T_FIX/statuses-$c.json" ]; then cat "$T_FIX/statuses-$c.json"; else cat "$T_FIX/statuses.json"; fi ;;
   */status) [ -e "$T_FIX/err-status" ] && { echo "gh: HTTP 500" >&2; exit 1; }; cat "$T_FIX/status.json" ;;
+  */commits/*/pulls*)
+    [ -e "$T_FIX/err-pulls" ] && { echo "gh: HTTP 500" >&2; exit 1; }
+    if [ -e "$T_FIX/pulls.json" ]; then cat "$T_FIX/pulls.json"; else echo "[]"; fi ;;
+  */commits/*)
+    c=$(printf '%s' "$2" | sed 's#.*/commits/##')
+    [ -e "$T_FIX/err-commit" ] || [ -e "$T_FIX/err-commit-$c" ] && { echo "gh: HTTP 500" >&2; exit 1; }
+    if [ -e "$T_FIX/commit-$c.json" ]; then cat "$T_FIX/commit-$c.json"; else echo "{}"; fi ;;
   user) echo "default-user" ;;
 esac
 SH
@@ -116,4 +126,66 @@ printf 'ci:\n  provider: github\n' > "$t/cfg"
 envout=$(PATH="$t/bin:$PATH" bash -c '"$1" --role coder main o/r >/dev/null 2>&1; env | grep -c "tok-coder"' _ "$t/scripts/adlc-base-ci-state")
 expect "token not exported to caller env" "0" "$envout"
 rc=0; out=$(PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" --role coder main o/r 2>&1 >/dev/null | grep -c "tok-coder"); expect "token not echoed to stderr" "0" "$out"
+
+# Agent CI merged-PR tree-SHA fallback (when <ref> has no status of its own).
+printf 'identities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n  status_context: "adlc/ci"\n' > "$t/cfg"
+reset_fb() {
+  rm -f "$t/fix"/commit-*.json "$t/fix"/statuses-*.json "$t/fix/pulls.json" "$t/fix"/err-commit* "$t/fix"/err-pulls "$t/fix"/err-statuses-*
+  echo "[]" > "$t/fix/statuses.json"
+}
+setup_fb() { # $1 ref, $2 ref_sha, $3 ref_tree, $4 pulls json, $5 head_sha, $6 head_tree, $7 head statuses json
+  reset_fb
+  echo "{\"sha\":\"$2\",\"commit\":{\"tree\":{\"sha\":\"$3\"}}}" > "$t/fix/commit-$1.json"
+  echo "$4" > "$t/fix/pulls.json"
+  if [ -n "$5" ]; then
+    echo "{\"sha\":\"$5\",\"commit\":{\"tree\":{\"sha\":\"$6\"}}}" > "$t/fix/commit-$5.json"
+    echo "$7" > "$t/fix/statuses-$5.json"
+  fi
+}
+
+pr_merged='[{"merged_at":"2026-01-01T00:00:00Z","merge_commit_sha":"sha-main","head":{"sha":"sha-head"}}]'
+pr_unmerged='[{"merged_at":null,"merge_commit_sha":"sha-main","head":{"sha":"sha-head"}}]'
+pr_other_merge='[{"merged_at":"2026-01-01T00:00:00Z","merge_commit_sha":"sha-other","head":{"sha":"sha-head"}}]'
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback tree-matched pass (branch ref)" pass "$(run main o/r)"
+
+setup_fb sha-main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback tree-matched pass (sha ref)" pass "$(run sha-main o/r)"
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st failure 2026-01-01T00:00:00Z)"
+expect "agent fallback tree-matched fail" fail "$(run main o/r)"
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st pending 2026-01-01T00:00:00Z)"
+expect "agent fallback tree-matched pending" pending "$(run main o/r)"
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z mallory)"
+expect "agent fallback tree-matched foreign identity" none "$(run main o/r)"
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-2 "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback differing tree" none "$(run main o/r)"
+
+setup_fb main sha-main tree-1 "$pr_unmerged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback unmerged PR" none "$(run main o/r)"
+
+setup_fb main sha-main tree-1 "$pr_other_merge" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback non-matching merge_commit_sha" none "$(run main o/r)"
+
+setup_fb main sha-main tree-1 "[]" "" "" ""
+expect "agent fallback direct commit" none "$(run main o/r)"
+
+# Direct status on <ref> still wins over fallback.
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+echo "$(st failure 2026-01-02T00:00:00Z)" > "$t/fix/statuses-main.json"
+expect "agent direct status on ref beats fallback" fail "$(run main o/r)"
+
+# Fallback API errors fail safe to none (exit 0).
+for ef in err-commit-main err-pulls err-commit-sha-head err-statuses-sha-head; do
+  setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+  : > "$t/fix/$ef"
+  rc=0; out=$(run main o/r) || rc=$?
+  expect "agent fallback API error ($ef) prints none" none "$out"
+  expect "agent fallback API error ($ef) exits 0" 0 "$rc"
+done
+
 exit $fail
