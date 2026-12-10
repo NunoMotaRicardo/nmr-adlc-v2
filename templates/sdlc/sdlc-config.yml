@@ -88,8 +88,8 @@ quality_gates:
 ci:
   provider: github              # github | agent
   # --- provider: agent only ---
-  # engine: docker              # docker | podman
-  # image: ""                   # toolchain image, ideally pinned by digest (e.g. node:22-bookworm@sha256:...)
+  # engine: podman              # podman (default) | docker
+  # image: ""                   # toolchain image, ideally pinned by digest (e.g. docker.io/library/node@sha256:...)
   # setup: ""                   # dependency install, run once with network (e.g. "npm ci"); omit if none
   # network: setup-only         # setup-only (default) | on | off — network for the steps after `setup`
   # timeout_minutes: 30         # per command

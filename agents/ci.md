@@ -21,7 +21,7 @@ A brief: PR number (`#PR`), or a local ref for a text-only run, plus the repo ro
 - Run `<this agent's directory>/../scripts/read-default-config.sh config` and parse **that output** as YAML. Any non-zero exit: stop and tell the user. Never read `ci.*` or `quality_gates.*` from a PR checkout or worktree.
 - **Only exception:** a local-ref run whose brief says `config: working-tree` (set only by the `ci-setup` dry run, which the user started) reads `.sdlc/sdlc-config.yml` from the working tree instead and skips the `provider` check. Such a run never posts anything to GitHub.
 - `ci.provider` is not `agent` → return `CI_NOT_AGENT` and stop.
-- Resolve: `slug` = `github.slug`; `engine` (`docker`), `image` (required, else `MISSING_SCOPE`), `setup` (optional), `network` (`setup-only`), `timeout_minutes` (`30`), `status_context` (`adlc/ci`).
+- Resolve: `slug` = `github.slug`, `default_branch` = `default_branch`; `engine` (`podman`), `image` (required, else `MISSING_SCOPE`), `setup` (optional), `network` (`setup-only`), `timeout_minutes` (`30`), `status_context` (`adlc/ci`).
 - Steps: each `gate: <key>` becomes the command `quality_gates.<key>` (unknown or empty key → `MISSING_SCOPE`); each `run: <cmd>` is used verbatim. No `steps` → every non-empty `quality_gates.*` in the order `format_check`, `lint`, `type_check`, `test`, `security`. No steps at all → post `success` with description `no CI steps configured` and stop.
 - Identity: `identities.ci`, else `identities.tester`, else the default `gh` user. Get the command with `<this agent's directory>/../scripts/read-default-config.sh token-cmd <ci|tester>` and run only what it prints, directly and not through a shell, as `GH_TOKEN="$(<printed command>)"` set **per `gh` command** (prefix each `gh` call; never `export` it or set it for the whole shell). Non-zero exit → stop. Use plain `gh`, never a generic wrapper such as `ngh` (it overwrites `GH_TOKEN`).
 - `<engine> info` fails → stop and report that the container engine is unavailable; post nothing.
@@ -32,27 +32,30 @@ A brief: PR number (`#PR`), or a local ref for a text-only run, plus the repo ro
 The ci token goes only on `gh` commands. Never export `GH_TOKEN` for this section: `git fetch`/`git clone` must use the local git credentials, and an exported App token would replace them and can fail on repos it cannot read.
 
 ```bash
+origin_url=$(git config --get remote.origin.url)   # already validated by read-default-config.sh
 sha=$(GH_TOKEN="$(<printed command>)" gh pr view <PR> --repo <slug> --json headRefOid -q .headRefOid)
-git fetch -q "$(git config --get remote.origin.url)" "+refs/pull/<PR>/head:refs/adlc-ci/<PR>"   # URL already validated by read-default-config.sh
+git fetch -q "$origin_url" "+refs/pull/<PR>/head:refs/adlc-ci/<PR>"
 [ "$(git rev-parse refs/adlc-ci/<PR>)" = "$sha" ]   # differs: re-read headRefOid once, else stop
 work=$(mktemp -d)
 git clone -q --no-hardlinks --no-checkout "$(git rev-parse --show-toplevel)" "$work/src"
+git -C "$work/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"
 git -C "$work/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "$work/src" checkout -q --detach "$sha"
 ```
 - **Untrusted author:** if the PR author is not a trusted author (repo owner, or a configured `identities.*` bot matched by login and Bot type, per `docs/sdlc-contract.md` -> *Untrusted Issue Gate*), run only when the brief says the user confirmed this exact `sha` in chat; otherwise return `NEEDS_CONFIRMATION <sha>` and stop.
-- Local-ref run (no PR): clone the same way and check out that ref's SHA; skip every GitHub write below and report in text.
+- Local-ref run (no PR): clone the same way, fetch the real remote default branch into `$work/src`'s `refs/remotes/origin/<default_branch>` (`git -C "$work/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"`), and check out that ref's SHA; skip every GitHub write below and report in text.
 
 ## 3. Run
 Post `pending` first: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
 
 Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string), then run it with this exact shape (one container per command, `<name>` = `adlc-ci-<PR>-<sha7>-<i>`):
 ```bash
-timeout <timeout_minutes>m <engine> run --rm --name <name> --network <net> \
+timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
   <user> -e HOME=/work/.ci-home -e CI=true \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 2048 \
   -v "$work/src:/work" -v "$work/cmds:/ci:ro" -w /work --entrypoint sh <image> /ci/<i>.sh > "$work/<i>.log" 2>&1
 ```
-- `<net>`: `setup` always uses the default network; steps use `none` when `network` is `setup-only` or `off`, default network when `on`. With `network: off`, `setup` also uses `none`.
+- **Network (`[--network none]`):** omit `--network` whenever network is allowed (uses the engine's default network — Podman rootless rejects `--network bridge`), and pass `--network none` when offline. Under `setup-only` (default), omit `--network` for `setup` and pass `--network none` for steps; under `on`, omit `--network` for both; under `off`, pass `--network none` for both.
+- **Long steps:** if your shell tool accepts a per-call timeout, request at least `timeout_minutes`. If the host moves a long-running step to the background, wait for it to finish (using the host's task/process notification or wait mechanism, never a busy loop) before reading its exit status or `$work/<i>.log` and before starting the next step.
 - `setup` fails → mark the run `failure` without running the steps.
 - Otherwise run **every** step even after a failure; record exit code and duration. Exit 124 (timeout) → `<engine> rm -f <name>` and record `timed out`.
 - Never add flags beyond these: no `--privileged`, no engine socket mount, no `-e` from the host environment, no host paths other than `$work/src` and `$work/cmds` (read-only).
@@ -75,7 +78,7 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> --network <net> \
   ~~~
 - Final status: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars).
 - Read the status back (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
-- Clean up: `rm -rf "$work"` and `git update-ref -d refs/adlc-ci/<PR>`.
+- Clean up: `chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"` (language caches can leave read-only files under `$work`) and `git update-ref -d refs/adlc-ci/<PR>`.
 - Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL; `CI_NO_SHELL` when no shell tool is available (nothing posted).
 
 ## Tool declaration

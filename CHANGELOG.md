@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Behaviour change:** agent CI now uses Podman by default (`ci.engine: podman`). Repos that rely on the old default must set `ci.engine: docker`. `ci-setup` checks Podman unless Docker is configured or asked for, and docs use fully qualified image names.
+- `ci` agent hardening: fetches the real remote default branch into the CI clone's `refs/remotes/origin/<default_branch>` for both PR and local-ref runs; omits `--network` whenever network is allowed (Podman-safe) and passes `--network none` when offline; waits for backgrounded long steps before reading exit status/logs; and makes `$work` writable (`chmod -R u+w`) before cleanup so read-only language caches do not block removal.
+- `ci-setup` step 4 probes image tools one per iteration in a POSIX `for` loop (exiting non-zero if any tool is missing), and `wiki/Agent-CI.md` documents worker/thread caps under `--pids-limit 2048` and where network-needing gates (such as dependency audits) belong.
+
 ## [0.8.0] - 2026-12-09
 
 ### Added

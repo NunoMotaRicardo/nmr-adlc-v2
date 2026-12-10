@@ -2,7 +2,7 @@
 
 Agent CI (`ci.provider: agent`) replaces GitHub-hosted CI with the **`ci` agent**. The agent runs your repo's checks in a throwaway container **on the machine where your AI tool runs** and posts the result to the PR as a commit status (`adlc/ci`). How it fits the delivery loop is described in [Implementation Loop → Agent CI](Implementation-Loop#agent-ci-ciprovider-agent).
 
-There is **no runner service to deploy**: no daemon to register with GitHub, no webhook and no open port. The agent starts one short-lived container per command and removes it when the command finishes. What you install is a **container engine** (Docker or Podman) and, usually, a **CI image** holding your toolchain.
+There is **no runner service to deploy**: no daemon to register with GitHub, no webhook and no open port. The agent starts one short-lived container per command and removes it when the command finishes. What you install is a **container engine** (Podman by default, or Docker) and, usually, a **CI image** holding your toolchain.
 
 ## Quick path: `/ci-setup`
 
@@ -29,32 +29,32 @@ Use the engine on the machine (or devbox) where Claude Code, Codex, Cursor, Gemi
 
 | Platform | Recommended | Notes |
 |---|---|---|
-| Linux | **Rootless Podman** or **rootless Docker** | No root daemon, and a container escape lands as your own user. Rootful Docker works too, but see the warning below. |
-| macOS | Docker Desktop, OrbStack, Colima or Podman Desktop | They run a Linux VM; bind mounts of your home directory work by default. |
-| Windows | Docker Desktop or Podman Desktop with the WSL 2 backend | Run your AI tool **inside WSL** so paths and permissions match. |
+| Linux | **Rootless Podman** (default), or rootless Docker | No root daemon, and a container escape lands as your own user. Rootful Docker works too, but see the warning below. |
+| macOS | Podman Desktop, or Docker Desktop, OrbStack or Colima | They run a Linux VM; bind mounts of your home directory work by default. |
+| Windows | Podman Desktop or Docker Desktop with the WSL 2 backend | Run your AI tool **inside WSL** so paths and permissions match. |
 
-Install it from the official instructions for your OS (Docker: docs.docker.com/engine/install, and *Rootless mode* for rootless; Podman: podman.io/docs/installation). On most Linux distributions Podman is one package (`podman`) and rootless by default.
+Install it from the official instructions for your OS (Podman: podman.io/docs/installation; Docker: docs.docker.com/engine/install, and *Rootless mode* for rootless). On most Linux distributions Podman is one package (`podman`) and rootless by default.
 
 > **Warning: the `docker` group is root-equivalent.** Adding your user to the `docker` group of a rootful daemon lets anything running as you, including an agent, become root on the host. Prefer rootless Docker or Podman. If you use rootful Docker anyway, keep this machine dedicated to development.
 
 ### Verify
 
 ```bash
-docker info          # or: podman info
+podman info          # or: docker info
 ```
 
 ```bash
-docker run --rm hello-world          # or: podman run --rm docker.io/library/hello-world
+podman run --rm docker.io/library/hello-world          # or: docker run --rm hello-world
 ```
 
 Then check the mode the agent will detect:
 
 ```bash
-docker info --format '{{.SecurityOptions}}'          # contains "rootless" for rootless Docker
+podman info --format '{{.Host.Security.Rootless}}'   # true for rootless Podman
 ```
 
 ```bash
-podman info --format '{{.Host.Security.Rootless}}'   # true for rootless Podman
+docker info --format '{{.SecurityOptions}}'          # contains "rootless" for rootless Docker
 ```
 
 The agent picks its user flags from this, so files the container writes stay owned by you:
@@ -67,7 +67,7 @@ The agent picks its user flags from this, so files the container writes stay own
 
 ### Allow the agent to call the engine
 
-- **Claude Code:** allow `docker` (or `podman`) commands in your permission settings, or approve the first run. If you use the Bash sandbox, let it reach the engine socket (`/var/run/docker.sock`, `$XDG_RUNTIME_DIR/docker.sock` or `$XDG_RUNTIME_DIR/podman/podman.sock`).
+- **Claude Code:** allow `podman` (or `docker`) commands in your permission settings, or approve the first run. If you use the Bash sandbox, let it reach the engine socket (`$XDG_RUNTIME_DIR/podman/podman.sock`, `$XDG_RUNTIME_DIR/docker.sock` or `/var/run/docker.sock`).
 - **Antigravity / other sandboxed tools:** engine calls need host access, the same as `adlc-bot-token` and `git push` (see [Installation & Setup](Installation-and-Setup)).
 - **Codex, Cursor, Gemini CLI:** allow the engine command in the tool's command allowlist.
 
@@ -83,30 +83,30 @@ Fine when your checks only need the language toolchain. Prefer the full (non-`sl
 
 | Stack | Example image |
 |---|---|
-| Node.js | `node:22-bookworm` |
-| Python | `python:3.12-bookworm` |
-| Go | `golang:1.23-bookworm` |
-| Rust | `rust:1-bookworm` |
-| Java | `eclipse-temurin:21-jdk` |
+| Node.js | `docker.io/library/node:22-bookworm` |
+| Python | `docker.io/library/python:3.12-bookworm` |
+| Go | `docker.io/library/golang:1.23-bookworm` |
+| Rust | `docker.io/library/rust:1-bookworm` |
+| Java | `docker.io/library/eclipse-temurin:21-jdk` |
 
-Pin it by digest so a retagged image can't change your CI silently:
+Write the registry in full (`docker.io/library/...`), because Podman may not resolve short names. Pin it by digest so a retagged image can't change your CI silently:
 
 ```bash
-docker pull node:22-bookworm
+podman pull docker.io/library/node:22-bookworm
 ```
 
 ```bash
-docker image inspect --format '{{index .RepoDigests 0}}' node:22-bookworm
+podman image inspect --format '{{index .RepoDigests 0}}' docker.io/library/node:22-bookworm
 ```
 
-Use the printed `node@sha256:...` value as `ci.image`.
+Use the printed `docker.io/library/node@sha256:...` value as `ci.image`.
 
 ### Option B — your own image
 
 Use this when you need extra tools (for example `uv`, `pnpm`, `shellcheck`, a database client or headless browsers). Keep the Dockerfile in the repo so the image is reviewable, for example `ci/Dockerfile`:
 
 ```dockerfile
-FROM python:3.12-bookworm
+FROM docker.io/library/python:3.12-bookworm
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git shellcheck \
  && rm -rf /var/lib/apt/lists/*
@@ -116,7 +116,7 @@ RUN pip install --no-cache-dir uv==0.5.11
 Build it, giving it a version tag you bump on every change:
 
 ```bash
-docker build -t local/myrepo-ci:1 ci/
+podman build -t local/myrepo-ci:1 ci/
 ```
 
 Set `ci.image: "local/myrepo-ci:1"`. A locally built image has no registry digest. To share it across machines, push it to a registry you control and pin it by digest. The agent **never builds images**: rebuild by hand when the Dockerfile changes, and record the rebuild command in `.sdlc/tooling.md`.
@@ -130,8 +130,8 @@ Run `/setup` and choose **agent** at the *CI provider* step. It checks the engin
 ```yaml
 ci:
   provider: agent
-  engine: docker                # docker | podman
-  image: "node@sha256:<digest>"
+  engine: podman                # podman (default) | docker
+  image: "docker.io/library/node@sha256:<digest>"
   setup: "npm ci"               # dependency install, the only phase with network by default
   network: setup-only           # setup-only | on | off
   timeout_minutes: 30           # per command
@@ -145,7 +145,8 @@ ci:
 How a run works:
 - **Fresh checkout every run.** The agent clones the PR head commit into a temporary folder, so dependencies are installed again on every run. Keep `setup` deterministic and fast (lockfile installs such as `npm ci`, `uv sync --frozen`, `go mod download`).
 - **`HOME` is `/work/.ci-home`**, inside the checkout. Anything `setup` installs into the checkout or `HOME` (`node_modules`, `.venv`, `~/.local`, `~/go/pkg/mod`, `~/.cargo`) is still there when the offline steps run. Global installs into system paths fail, because there is no root.
-- **No network after `setup`** with `setup-only`. If tests need the network (calling real services, downloading fixtures), use `network: on`, or better, mock them.
+- **No network after `setup`** with `setup-only`. If tests need the network (calling real services, downloading fixtures), mock them (or set `network: on`). Gates that need live network access — such as dependency audits (`npm audit`, `pip-audit`, `govulncheck`, `cargo audit`) — belong either in a separate GitHub Actions workflow or backed by an offline advisory database/cache fetched during `ci.setup`.
+- **Process limit (`--pids-limit 2048`).** Containers run with a hard limit of 2048 processes/threads. On many-core hosts, thread-heavy runtimes and test runners (BLAS/OpenMP, Tokio/Rayon, JVM, `pytest-xdist`, `cargo test`, `go test`) can hit the limit and hang or fail. Cap workers and thread pools in your `ci.steps` command (for example `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `RAYON_NUM_THREADS=4`, `pytest -n 4`, `go test -p 4`, `cargo test -- --test-threads=4`).
 - **No secrets.** No environment variables or credentials from your host are passed in. Steps that need secrets don't fit agent CI; keep those on GitHub Actions.
 - **Config is read from the default branch.** Commit and merge the `ci` block first; a PR can't change its own CI.
 
@@ -207,13 +208,14 @@ If GitHub Actions workflows run the same gates, decide what to do with them: kee
 
 | Symptom | Cause and fix |
 |---|---|
-| `container engine unavailable` | `docker info` / `podman info` fails inside the agent's shell: start the engine, check `DOCKER_HOST`, or allow socket access in the tool's sandbox (step 1). |
+| `container engine unavailable` | `podman info` / `docker info` fails inside the agent's shell: start the engine, check `DOCKER_HOST`, or allow socket access in the tool's sandbox (step 1). |
 | `Permission denied` writing to `/work`, or files you can't delete afterwards | User mapping doesn't match the engine mode. Check the mode commands in step 1. On a shared host, mixed rootful and rootless setups are the usual cause. |
 | `git: not found`, `make: not found` | The image lacks the tool: use a non-`slim` image or build your own (step 2). |
 | `setup` succeeds but tests can't find dependencies | They were installed outside the checkout or `HOME` (for example a system `pip install`). Install with `--user`, into a project venv, or into `node_modules`. |
-| Tests fail with DNS or connection errors | Steps run offline under `network: setup-only`. Mock the call or set `network: on`. |
+| Tests or audits fail with DNS or connection errors | Steps run offline under `network: setup-only`. Mock network calls in tests; keep live-network gates (such as dependency audits) on GitHub Actions, fetch an offline cache in `ci.setup`, or set `network: on`. |
+| Test suite hangs or hits `Resource temporarily unavailable` / `can't start new thread` | Container runs with `--pids-limit 2048`. Cap test workers and runtime thread pools in the step command (e.g. `OMP_NUM_THREADS=1`, `pytest -n 4`, `go test -p 4`). |
 | `timed out` | Raise `timeout_minutes`, or split the step. |
 | `NEEDS_CONFIRMATION <sha>` | The PR author isn't trusted (owner or role bot). Review the PR, then confirm that SHA to `/ci`. |
 | Status stays `pending` on GitHub | The run was interrupted before the final status. Run `/ci <PR>` again; it re-posts for the same commit. |
 | Required check `adlc/ci` waits forever after a human push | Expected: run `/ci <PR>`. |
-| Disk fills up | Old images and build cache: `docker image prune` / `podman image prune` (add `-a` to also remove unused tagged images). |
+| Disk fills up | Old images and build cache: `podman image prune` / `docker image prune` (add `-a` to also remove unused tagged images). |
