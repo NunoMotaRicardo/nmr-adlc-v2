@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-10
+
 ### Changed
 - Brief Contract adds `Plugin root` (`<plugin>`, passed by orchestrator skills `implement`, `pr-review`, `ci`, `ci-setup`, `pm`, and `improve` from `<this skill's directory>/../..`, with `$CLAUDE_PLUGIN_ROOT` fallback), replacing `<this agent's directory>/../scripts/...` across all 6 `agents/*.md`.
 - Consolidated repeated bot-auth, wrapper (`ngh`), per-command `git -c` / `GH_TOKEN=`, read-back, personal Projects v2 fallback, and attribution rules into `docs/sdlc-contract.md` (*Bot Auth & Attribution*), and decluttered duplicated auth boilerplate, contract prose, and repeated tables across all 6 `agents/*.md` and `skills/{implement,pr-review,ci,ci-setup,pm,analyst,improve,setup}/SKILL.md`.
@@ -155,7 +157,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.0...v0.7.1
