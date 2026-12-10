@@ -11,6 +11,7 @@ mkdir "$t/bin" "$t/fix" "$t/scripts"
 cp "$here/adlc-base-ci-state" "$t/scripts/"
 cat > "$t/scripts/read-default-config.sh" <<'SH'
 #!/bin/sh
+[ -e "$T_FIX/drift-note" ] && echo "NOTE: working-tree identities differs from origin; using origin copy" >&2
 case "$1" in config) cat "$T_CFG" ;; token-cmd) echo "adlc-bot-token coder" ;; esac
 SH
 cat > "$t/bin/adlc-bot-token" <<'SH'
@@ -21,6 +22,7 @@ SH
 cat > "$t/bin/gh" <<'SH'
 #!/bin/sh
 echo "${GH_TOKEN:-unset}" >> "$T_FIX/tokens"
+echo "$2" >> "$T_FIX/calls"
 case "$2" in
   *check-runs*) [ -e "$T_FIX/err-runs" ] && { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; cat "$T_FIX/runs.json" ;;
   */commits/*/statuses*)
@@ -130,7 +132,8 @@ rc=0; out=$(PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" --role coder mai
 # Agent CI merged-PR tree-SHA fallback (when <ref> has no status of its own).
 printf 'identities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n  status_context: "adlc/ci"\n' > "$t/cfg"
 reset_fb() {
-  rm -f "$t/fix"/commit-*.json "$t/fix"/statuses-*.json "$t/fix/pulls.json" "$t/fix"/err-commit* "$t/fix"/err-pulls "$t/fix"/err-statuses-*
+  rm -f "$t/fix"/commit-*.json "$t/fix"/statuses-*.json "$t/fix/pulls.json" "$t/fix"/err-commit* "$t/fix"/err-pulls "$t/fix"/err-statuses-* "$t/fix/drift-note"
+  : > "$t/fix/calls"
   echo "[]" > "$t/fix/statuses.json"
 }
 setup_fb() { # $1 ref, $2 ref_sha, $3 ref_tree, $4 pulls json, $5 head_sha, $6 head_tree, $7 head statuses json
@@ -187,5 +190,119 @@ for ef in err-commit-main err-pulls err-commit-sha-head err-statuses-sha-head; d
   expect "agent fallback API error ($ef) prints none" none "$out"
   expect "agent fallback API error ($ef) exits 0" 0 "$rc"
 done
+
+# Adversarial fallback edge cases (tester): injection, multi-PR precedence, malformed JSON, short-circuit, role token & stderr drift NOTE.
+# Unsafe head_sha values in pulls.json must be rejected without calling gh api for them.
+for bad_sha in '../evil' '-evil' 'a/b' 'a?x=1' 'a;id' 'a..b' 'sha head'; do
+  setup_fb main sha-main tree-1 "[{\"merged_at\":\"2026-01-01T00:00:00Z\",\"merge_commit_sha\":\"sha-main\",\"head\":{\"sha\":\"$bad_sha\"}}]" "" "" ""
+  rc=0; out=$(run main o/r) || rc=$?
+  expect "agent fallback unsafe head_sha [$bad_sha] prints none" none "$out"
+  expect "agent fallback unsafe head_sha [$bad_sha] exits 0" 0 "$rc"
+  hit=$(grep -Fc "commits/$bad_sha" "$t/fix/calls")
+  expect "agent fallback unsafe head_sha [$bad_sha] never queried" 0 "$hit"
+done
+
+# IPC/newline smuggling in commit.tree.sha must not inject HEAD entries or bypass pulls/sanitization.
+reset_fb
+printf '{"sha":"sha-main","commit":{"tree":{"sha":"tree-1\\nHEAD\\t../evil"}}}\n' > "$t/fix/commit-main.json"
+echo "[]" > "$t/fix/pulls.json"
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback newline in commit.tree.sha prints none" none "$out"
+expect "agent fallback newline in commit.tree.sha exits 0" 0 "$rc"
+expect "agent fallback newline in commit.tree.sha never queries smuggled path" 0 "$(grep -Fc '../evil' "$t/fix/calls")"
+
+reset_fb
+printf '{"sha":"sha-main","commit":{"tree":{"sha":"tree-1\\nHEAD\\tsha-head"}}}\n' > "$t/fix/commit-main.json"
+echo "[]" > "$t/fix/pulls.json"
+echo '{"sha":"sha-head","commit":{"tree":{"sha":"tree-1"}}}' > "$t/fix/commit-sha-head.json"
+echo "$(st success 2026-01-01T00:00:00Z)" > "$t/fix/statuses-sha-head.json"
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback newline in commit.tree.sha cannot pass direct commit" none "$out"
+
+# Multiple merged PRs with matching merge_commit_sha: fail > pending > pass; non-matching tree skipped; API error fails safe.
+setup_multi_fb() { # $1 h1_tree, $2 h1_sts, $3 h2_tree, $4 h2_sts
+  reset_fb
+  echo '{"sha":"sha-main","commit":{"tree":{"sha":"tree-1"}}}' > "$t/fix/commit-main.json"
+  echo '[{"merged_at":"2026-01-01T00:00:00Z","merge_commit_sha":"sha-main","head":{"sha":"sha-h1"}},{"merged_at":"2026-01-01T00:00:00Z","merge_commit_sha":"sha-main","head":{"sha":"sha-h2"}}]' > "$t/fix/pulls.json"
+  echo "{\"sha\":\"sha-h1\",\"commit\":{\"tree\":{\"sha\":\"$1\"}}}" > "$t/fix/commit-sha-h1.json"
+  echo "$2" > "$t/fix/statuses-sha-h1.json"
+  echo "{\"sha\":\"sha-h2\",\"commit\":{\"tree\":{\"sha\":\"$3\"}}}" > "$t/fix/commit-sha-h2.json"
+  echo "$4" > "$t/fix/statuses-sha-h2.json"
+}
+setup_multi_fb tree-1 "$(st success 2026-01-01T00:00:00Z)" tree-1 "$(st failure 2026-01-01T00:00:00Z)"
+expect "agent fallback multi-PR pass+fail -> fail" fail "$(run main o/r)"
+
+setup_multi_fb tree-1 "$(st success 2026-01-01T00:00:00Z)" tree-1 "$(st pending 2026-01-01T00:00:00Z)"
+expect "agent fallback multi-PR pass+pending -> pending" pending "$(run main o/r)"
+
+setup_multi_fb tree-1 "$(st pending 2026-01-01T00:00:00Z)" tree-1 "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback multi-PR pending+pass -> pending" pending "$(run main o/r)"
+
+setup_multi_fb tree-2 "$(st failure 2026-01-01T00:00:00Z)" tree-1 "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback multi-PR non-matching fail skipped, matching pass wins" pass "$(run main o/r)"
+
+setup_multi_fb tree-1 "$(st success 2026-01-01T00:00:00Z)" tree-1 "$(st success 2026-01-01T00:00:00Z)"
+: > "$t/fix/err-commit-sha-h2"
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback multi-PR second PR API error fails safe to none" none "$out"
+expect "agent fallback multi-PR second PR API error exits 0" 0 "$rc"
+
+# Truncated / malformed / wrong-type JSON in fallback endpoints fails safe to none (exit 0).
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+echo '{truncated' > "$t/fix/commit-main.json"
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback truncated commit JSON prints none" none "$out"
+expect "agent fallback truncated commit JSON exits 0" 0 "$rc"
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+echo '[truncated' > "$t/fix/pulls.json"
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback truncated pulls JSON prints none" none "$out"
+expect "agent fallback truncated pulls JSON exits 0" 0 "$rc"
+
+setup_fb main sha-main tree-1 '{"not":"a list"}' sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback object pulls JSON prints none" none "$out"
+expect "agent fallback object pulls JSON exits 0" 0 "$rc"
+
+setup_fb main sha-main tree-1 '[{"merged_at":"   ","merge_commit_sha":"sha-main","head":{"sha":"sha-head"}},{"merged_at":true,"merge_commit_sha":"sha-main","head":{"sha":"sha-head"}},{"merged_at":"2026-01-01T00:00:00Z","merge_commit_sha":"sha-main","head":null},null]' sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+expect "agent fallback invalid PR entries print none" none "$(run main o/r)"
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+echo '{truncated' > "$t/fix/commit-sha-head.json"
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback truncated head commit JSON prints none" none "$out"
+expect "agent fallback truncated head commit JSON exits 0" 0 "$rc"
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 '[truncated'
+rc=0; out=$(run main o/r) || rc=$?
+expect "agent fallback truncated head statuses JSON prints none" none "$out"
+expect "agent fallback truncated head statuses JSON exits 0" 0 "$rc"
+
+# Fast-forward / self-referencing head.sha == commit.sha is skipped (no redundant re-query).
+setup_fb main sha-main tree-1 '[{"merged_at":"2026-01-01T00:00:00Z","merge_commit_sha":"sha-main","head":{"sha":"sha-main"}}]' "" "" ""
+expect "agent fallback head.sha == commit.sha prints none" none "$(run main o/r)"
+expect "agent fallback head.sha == commit.sha does not query head statuses" 0 "$(grep -Fc 'commits/sha-main/statuses' "$t/fix/calls")"
+
+# Tree-matched error status maps to fail; newest status wins on PR head.
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st error 2026-01-01T00:00:00Z)"
+expect "agent fallback tree-matched error maps to fail" fail "$(run main o/r)"
+
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 '[{"context":"adlc/ci","state":"success","created_at":"2026-01-01T00:00:00Z","creator":{"login":"ci-bot[bot]"}},{"context":"adlc/ci","state":"failure","created_at":"2026-02-01T00:00:00Z","creator":{"login":"ci-bot[bot]"}}]'
+expect "agent fallback newest status wins on PR head" fail "$(run main o/r)"
+
+# Direct status on <ref> short-circuits fallback (no fallback API calls made even if they would error).
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st failure 2026-01-01T00:00:00Z)"
+echo "$(st success 2026-01-02T00:00:00Z)" > "$t/fix/statuses-main.json"
+: > "$t/fix/err-commit-main"; : > "$t/fix/err-pulls"
+expect "agent direct status short-circuits fallback" pass "$(run main o/r)"
+expect "agent direct status makes no pulls call" 0 "$(grep -Fc '/pulls' "$t/fix/calls")"
+
+# --role token propagates to every fallback API call, and stderr NOTE from read-default-config.sh does not pollute stdout.
+setup_fb main sha-main tree-1 "$pr_merged" sha-head tree-1 "$(st success 2026-01-01T00:00:00Z)"
+: > "$t/fix/tokens"; : > "$t/fix/drift-note"
+out=$(run --role coder main o/r)
+expect "agent fallback with --role and drift NOTE prints exact pass" pass "$out"
+expect "agent fallback propagates --role token to all calls" "tok-coder" "$(sort -u "$t/fix/tokens" | tr '\n' ' ' | sed 's/ $//')"
 
 exit $fail

@@ -111,6 +111,49 @@ out=$(cd "$T/wt-pr" && PATH=$T/shim:$PATH "$S" token-cmd ci 2>&1) \
   || { [[ $out == STOP:* ]] && echo "ok   : stops: linked worktree-only role refused" || { echo "FAIL (no STOP): linked worktree-only role -> $out"; fail=1; }; }
 git -C "$T/w" worktree remove -f "$T/wt-pr"
 
+# Adversarial drift edge cases (tester): deleted/added trusted blocks, untrusted drift, strict syntax still enforced.
+# working-tree deletes identities block entirely -> returns origin copy + NOTE on stderr, never leaks NOTE to stdout
+setup "$BASE"
+wt_no_id=$(printf '%s\n' "$BASE" | awk '/^identities:/{s=1;next} /^[^ ]/{s=0} !s')
+printf '%s\n' "$wt_no_id" > "$T/w/.sdlc/sdlc-config.yml"
+expect_drift "working-tree deletes identities (config)" 'token_cmd: adlc-bot-token pm' 'NEVER_MATCH' config
+expect_drift "working-tree deletes identities (token-cmd)" 'adlc-bot-token pm' 'NOTE:' token-cmd pm
+
+# working-tree deletes self_improvement block entirely -> returns origin copy + NOTE on stderr
+setup "$BASE"
+wt_no_si=$(printf '%s\n' "$BASE" | awk '/^self_improvement:/{s=1;next} /^[^ ]/{s=0} !s')
+printf '%s\n' "$wt_no_si" > "$T/w/.sdlc/sdlc-config.yml"
+expect_drift "working-tree deletes self_improvement" 'plugin_repo: "o/p"' 'NEVER_MATCH' config
+
+# origin has NO identities block, working-tree adds identities -> config returns origin (no identities) + NOTE; token-cmd stops with empty stdout
+setup "$wt_no_id"
+printf '%s\n' "$BASE" > "$T/w/.sdlc/sdlc-config.yml"
+expect_drift "working-tree adds identities absent from origin" 'slug: "o/r"' 'identities:' config
+rc=0; (cd "$T/w" && PATH=$T/shim:$PATH "$S" token-cmd pm >"$T/out" 2>"$T/err") || rc=$?
+[ "$rc" -ne 0 ] && [ -z "$(cat "$T/out")" ] && [[ $(cat "$T/err") == STOP:* ]] \
+  && echo "ok   : stops: working-tree-only identities block refused with empty stdout" \
+  || { echo "FAIL : working-tree-only identities block (rc=$rc out=$(cat "$T/out") err=$(cat "$T/err"))"; fail=1; }
+
+# working-tree replaces token_cmd with disallowed command -> returns origin's allowlisted token_cmd + NOTE
+setup "$BASE"
+printf '%s\n' "${BASE/token_cmd: adlc-bot-token pm/token_cmd: \"evil-bin pm; id\"}" > "$T/w/.sdlc/sdlc-config.yml"
+expect_drift "working-tree disallowed token_cmd ignored" 'adlc-bot-token pm' 'evil-bin' token-cmd pm
+
+# strict YAML checks still stop on invalid syntax inside working-tree identities even though drift is allowed
+variant "invalid flow map in working-tree identities" "${BASE/token_cmd: adlc-bot-token pm/token_cmd: {a: b}}"
+
+# github block drift beyond owner/slug (added key inside github:) still stops
+variant "github block extra key differs" "${BASE/  slug: \"o\/r\"/  slug: \"o\/r\"
+  repository: \"r\"}"
+
+# untrusted block edit (areas:) returns origin copy with NO NOTE on stderr
+setup "$BASE"
+printf '%s\n' "${BASE/  x: y/  x: changed}" > "$T/w/.sdlc/sdlc-config.yml"
+rc=0; (cd "$T/w" && PATH=$T/shim:$PATH "$S" config >"$T/out" 2>"$T/err") || rc=$?
+[ "$rc" -eq 0 ] && [[ $(cat "$T/out") == *"x: y"* ]] && [[ $(cat "$T/out") != *"x: changed"* ]] && [ -z "$(cat "$T/err")" ] \
+  && echo "ok   : untrusted block drift returns origin copy with no NOTE" \
+  || { echo "FAIL : untrusted block drift (rc=$rc err=$(cat "$T/err"))"; fail=1; }
+
 variant "quoted key block" "$BASE
 \"identities\":
   pm:
