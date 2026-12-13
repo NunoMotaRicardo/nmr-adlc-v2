@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- New non-blocking `waiting` board state (`status:waiting`, optional `github.project.statuses.waiting`) for Requests that are merged and verified except for time-bounded ops criteria: `pm` posts an Acceptance Report with `Waiting-until: <date or event> · check: <what to read back>`, `verify.md` treats `waiting` like `sign_off` for dependents, adds a **Waiting** queue flagging items due for re-audit, `setup` checks the Status option, and the feature/bug issue forms gain an optional "Time-bounded criteria (date or event)" field (#172). `Depends On` satisfaction is stated once in `docs/sdlc-contract.md` (*Board States*) and referenced from `verify.md`, `slice.md` and `implement`.
+
 ## [0.9.0] - 2026-12-10
 
 ### Changed

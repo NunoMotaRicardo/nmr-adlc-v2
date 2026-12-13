@@ -4,7 +4,7 @@ description: >
   Autonomous delivery PM agent: triages PM Request issues (feature, bug, improvement,
   security, platform), slices them into vertical target-repo coding sub-issues, chooses
   parallel fan-out vs. single-PR batching, runs Post-Delivery Acceptance Audits once
-  child PRs merge, moves Requests to Review (blocking) or Sign-Off (non-blocking), and
+  child PRs merge, moves Requests to Review (blocking), Waiting or Sign-Off (non-blocking), and
   unblocks downstream dependents. Never writes application code and never closes Requests.
 ---
 
@@ -49,12 +49,13 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged); `plug
 2. Check every item in the original **Request Acceptance Criteria** against what actually shipped (including cross-repo contract consistency).
 3. **If gaps remain:**
    - Do **not** sign off. Open targeted follow-up coding sub-issues linked under the Request (or if a design decision/human input is needed, move the Request to **`Review`** with `status:review` and board → `in_review`, blocking dependents).
-4. **If 100% satisfied:**
+4. **If only time-bounded ops observations remain unmet** (everything observable verified): post the Acceptance Report with `Waiting-until: <YYYY-MM-DD or event> · check: <what to read back>`, leave those boxes `- [ ]` and name them, remove `status:review` / `status:sign-off`, add **`status:waiting`**, move board -> **`waiting`** (if configured). Non-blocking for dependents; never close. Re-audit rules: `skills/pm/verify.md` §3.
+5. **If 100% satisfied:**
    - Post a concise **Acceptance Report** comment on the Request summarizing merged PRs, verified ACs, updated specs/docs, and any operational/backfill follow-up.
    - Remove `status:review` if present, add label **`status:sign-off`**, and move board → **`sign_off`** (if configured).
    - **Never close the Request issue** — only the human closes Requests after acknowledgement.
    - Close each open `plugin-feedback` child with a comment linking the Request (`skills/pm/verify.md` §1); leave open any the shipped change does not cover and say so in the report.
-   - **Immediately unblock downstream dependents:** scan open Requests and issues whose `Depends On` references this Request. Because **`Sign-Off` is non-blocking**, any dependent whose remaining dependencies are all `status:sign-off` or closed moves to `ready` immediately.
+   - **Immediately unblock downstream dependents:** scan open Requests and issues whose `Depends On` references this Request. Because **`Sign-Off` is non-blocking**, any dependent whose remaining dependencies are all `status:sign-off`, `status:waiting` or closed moves to `ready` immediately.
 
 ## Hard Rules
 - Never write application code, push commits to target repos, or merge PRs.

@@ -114,7 +114,7 @@ Run automatically when `~/.config/adlc-bots/` (or `$ADLC_BOTS_DIR`, called `<bot
 ### 5. GitHub Project board (optional)
 Ask whether the user wants a GitHub Project v2 board. If not, omit `github.project`.
 - If `role: target` and `project_repo.path` exists with `github.project` already configured in its `.sdlc/sdlc-config.yml`, offer to copy that shared `github.project` block directly.
-- Otherwise ask for the board number (or run `gh project list --owner <owner>`), then `gh project list --owner <owner> --format json` for the node ID and `gh project field-list <number> --owner <owner> --format json` for the `Status` field ID and option IDs; map option names to `backlog`, `ready`, `in_progress`, `in_review`, `sign_off` (non-blocking PM approval), and `done`, and confirm.
+- Otherwise ask for the board number (or run `gh project list --owner <owner>`), then `gh project list --owner <owner> --format json` for the node ID and `gh project field-list <number> --owner <owner> --format json` for the `Status` field ID and option IDs; map option names to `backlog`, `ready`, `in_progress`, `in_review`, optional `waiting` (non-blocking, time-bounded ops criteria), `sign_off` (non-blocking PM approval), and `done`, and confirm. If the Status field has no `waiting` option, tell the user to add it in the GitHub Projects UI (the API regenerates every option ID) and re-read the IDs; leave `waiting` unset until then.
 - On `missing required scopes`, tell the user to run `gh auth refresh -s read:project -s write:project` themselves and retry after they confirm.
 
 ### 6. Companion `.sdlc/` prose docs
