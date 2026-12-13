@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-13
+
 ### Added
 - New non-blocking `waiting` board state (`status:waiting`, optional `github.project.statuses.waiting`) for Requests that are merged and verified except for time-bounded ops criteria: `pm` posts an Acceptance Report with `Waiting-until: <date or event> · check: <what to read back>`, `verify.md` treats `waiting` like `sign_off` for dependents, adds a **Waiting** queue flagging items due for re-audit, `setup` checks the Status option, and the feature/bug issue forms gain an optional "Time-bounded criteria (date or event)" field (#172). `Depends On` satisfaction is stated once in `docs/sdlc-contract.md` (*Board States*) and referenced from `verify.md`, `slice.md` and `implement`.
 
@@ -160,7 +162,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.1...v0.7.2
