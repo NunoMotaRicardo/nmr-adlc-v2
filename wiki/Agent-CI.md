@@ -166,7 +166,9 @@ The agent posts the status and comment as `identities.ci`, else `identities.test
 | Pull requests | Read & write | Read the PR head SHA and author; post the results comment |
 | Metadata | Read | Mandatory for every App (set automatically) |
 
-Nothing else: no `Contents`, `Checks`, `Actions`, `Workflows`, `Issues` or `Administration`, so a leaked `ci` token can't push code, merge or change settings. Conversely, **no other role App should have `Commit statuses: write`**. The reviewer keeps `Read`; coder and tester need none.
+Nothing else: no `Contents`, `Checks`, `Actions`, `Workflows`, `Issues` or `Administration`, so a leaked `ci` token can't push code, merge or change settings. Conversely, **no other role App should have `Commit statuses: write`**. `reviewer` and `pm` hold `Commit statuses: Read` (and `Checks: Read`); coder and tester need none.
+
+**Baseline runs post only the status.** A run on the default branch head (see `implement`'s base CI check) has no PR to comment on. The `ci` bot posts the commit status and skips the PR comment; it never needs `Contents: write` or a commit comment, so it stays least-privilege.
 
 **Steps:**
 1. GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App**:

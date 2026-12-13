@@ -47,7 +47,7 @@ Audit the issue (`gh issue view <N>`) against current code and `<specs>/`:
 
 ### 1b. Base CI Check
 Before briefing any agent, read CI state of the `<default_branch>` head (once per run, in every mode) and record it (SHA, state, failing gates with links) for the briefs and the final report:
-- Run `<this skill's directory>/../../scripts/adlc-base-ci-state <default_branch> <slug>` (uses default `gh` auth; or pass `--role reviewer` when `identities.reviewer` is configured — never `--role pm`, which lacks commit-status/CI read permissions). It reads `ci.provider` from the default branch and prints `pass`, `fail`, `pending` or `none`; a non-zero exit stops the run with its message.
+- Run `<this skill's directory>/../../scripts/adlc-base-ci-state <default_branch> <slug>` (uses default `gh` auth; or pass `--role reviewer` or `--role pm` when that identity is configured: both hold `Commit statuses: Read` and `Checks: Read`). It reads `ci.provider` from the default branch and prints `pass`, `fail`, `pending` or `none`; a non-zero exit stops the run with its message.
 - `pass`: continue. `fail`: `implement.on_red_base` `stop` (default) → stop, report the failing gates with a link (on `fail`, look them up in the head's check runs or statuses), continue only when the user explicitly says go; `flag` → continue and pass the failures as known base failures in every agent brief (step 3 onward).
 - `pending` or `none` is unknown, not green: ask the user whether to go ahead, whatever `on_red_base` says.
 

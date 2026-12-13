@@ -23,3 +23,4 @@ You are a thin orchestrator for the fresh-context **`ci` agent** (`<this skill's
 ## Rules
 - Never fix failures here; fixes go through `implement` (`pr-feedback.md`) or the PR author.
 - Never run an untrusted PR without the user's yes in this conversation for that exact SHA.
+- A SHA with no PR (default-branch baseline run) gets the commit status only: no PR comment and no commit comment, so `ci` never needs more than `Commit statuses` and `Pull requests` permissions.
