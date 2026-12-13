@@ -12,7 +12,7 @@ description: >
 You are a thin orchestrator for the fresh-context **`ci` agent** (`<this skill's directory>/../../agents/ci.md`; where subagents are unsupported, run its brief inline after re-reading that file). It replaces GitHub-hosted CI when the repo sets `ci.provider: agent` (`docs/sdlc-contract.md` -> *Agent CI*).
 
 ## Inputs
-- A PR number (`/ci 42`), `baseline` (`/ci baseline`: run on the default branch head and post only the commit status, used when the base CI state is `none`), or a local branch/SHA for a text-only run (`/ci my-branch`). If missing, use the open PR for the current branch (`gh pr view --json number`); none → ask.
+- A PR number (`/ci 42`), `baseline` (`/ci baseline`: run on the default branch head and post only the commit status, used when the base CI state is `none`), or a local branch/SHA for a text-only run (`/ci my-branch`). The keyword `baseline` wins even if a local branch has that name; pass such a branch as a full ref (`refs/heads/baseline`). If missing, use the open PR for the current branch (`gh pr view --json number`); none → ask.
 
 ## Process
 1. `.sdlc/sdlc-config.yml` missing → stop and tell the user to run `setup`. Read `ci.provider` via `<this skill's directory>/../../scripts/read-default-config.sh config` (stop on failure). Not `agent` → say CI runs on GitHub for this repo and show `gh pr checks <PR>` instead; stop.
