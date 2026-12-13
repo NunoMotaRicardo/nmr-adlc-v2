@@ -153,6 +153,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `implement.worktree_path` | When using `implement` | Per-issue worktree path template (`{issue}`, `{slug}`) |
 | `implement.branch` | When using `implement` | Per-issue branch template (`{issue}`, `{slug}`) |
 | `implement.max_changed_loc` | When using `implement` | Max changed lines including tests and specs for one vertical slice; `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits |
+| `implement.changed_loc_exclude` | Optional | Path globs not counted toward `implement.max_changed_loc`; when the key is absent every changed file counts, including tests and specs. `implement` (feasibility gate) and `reviewer` (escalation trigger) both count changed lines with this definition. |
 | `prototype.worktree_path` | When using `prototype` | Throwaway worktree path template (`{slug}`) |
 | `prototype.branch` | When using `prototype` | Throwaway branch template (`{slug}`) |
 | `model_hints.{deep,balanced,fast}` | Optional | Maps capability tiers to concrete model names for the host tool (see [Capability Tiers](#capability-tiers)). Ignored when the host cannot choose models. |
