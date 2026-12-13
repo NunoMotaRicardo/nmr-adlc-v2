@@ -45,7 +45,7 @@ git -C "$work/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "$work/src" che
 ## 3. Run
 Post `pending` first: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
 
-Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string), then run it with this exact shape (one container per command, `<name>` = `adlc-ci-<PR>-<sha7>-<i>`):
+Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string). Write every step script and confirm they exist (for example `ls` or `test -s` on each) in one tool batch; start the first container only in a later batch, never in the same batch as the writes, so a container never starts before its script is on disk. Then run each with this exact shape (one container per command, `<name>` = `adlc-ci-<PR>-<sha7>-<i>`):
 ```bash
 timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
   <user> -e HOME=/work/.ci-home -e CI=true \

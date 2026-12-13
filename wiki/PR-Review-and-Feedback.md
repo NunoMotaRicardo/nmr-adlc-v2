@@ -29,7 +29,7 @@ You can let `implement` drive this automatically on every PR, or invoke `/pr-rev
 
 When `review.auto_merge.enabled: true` and `APPROVE` is submitted, `reviewer` squash-merges (`gh pr merge --squash --auto --delete-branch`) **only if zero Escalation Triggers fire**:
 - PR/issue carries a label in `review.auto_merge.escalate_labels` (`security`, `breaking-change`, `needs-human-review`).
-- Diff exceeds `implement.max_changed_loc`.
+- Diff exceeds `implement.max_changed_loc` (paths matching `implement.changed_loc_exclude` are not counted).
 - Breaking cross-repo contract change in `<specs>/`.
 - Pending **`.github/CODEOWNERS`** human approval (enforced natively by GitHub).
 - Any unresolved review thread (including external bots in `review.bots`).

@@ -154,6 +154,9 @@ implement:
   # Feasibility gate ceiling: one vertical slice must fit within this many changed lines including tests and specs. `pm` sizes each slice to about 60% of it,
   # leaving headroom for tester and reviewer commits.
   max_changed_loc: 500
+  # [OPTIONAL] Path globs not counted toward `implement.max_changed_loc`; when the key is absent every changed file counts, including tests and specs.
+  # `implement` and `reviewer` count changed lines with this definition.
+  # changed_loc_exclude: []
   # [OPTIONAL] medium | high | never (default never). Slices at or above this Complexity need the
   # `plan-approved` label before `implement` starts.
   require_plan_approval: never
