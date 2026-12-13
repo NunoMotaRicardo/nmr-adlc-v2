@@ -31,9 +31,7 @@ For `operational.yml` sub-issues, "done" is evidence, not a merge. Audit each cl
 
 ## 2. Dependent Unblocking (Non-Blocking `Sign-Off` / `Waiting` Rule)
 Search open Requests and coding issues referencing the newly `Sign-Off` or `Waiting` Request or newly closed issue in `Depends On`:
-- A dependency is **satisfied** when:
-  - Coding sub-issue → state is `CLOSED` (`done`).
-  - PM Request → state is `CLOSED` **OR** carries label `status:sign-off` / `status:waiting` or board status `sign_off` / `waiting`. *(A Request in `status:review` remains **blocking**!)*
+- A dependency is **satisfied** per `docs/sdlc-contract.md` -> *Board States* (closed coding issue; PM Request closed, `status:sign-off` or `status:waiting`; `status:review` stays **blocking**).
 - Any dependent whose `Depends On` refs are now all satisfied moves to **`ready`** (and reports `"unblocked"`).
 
 ## 3. Human Control-Plane View ("What needs my attention?")

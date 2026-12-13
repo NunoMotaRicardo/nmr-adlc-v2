@@ -114,6 +114,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `done` | Closed issues | No | Coding sub-issue: PR merged · PM Request: human closed |
 
 - **Human-owned Request closure:** `pm` never closes a Request issue; it moves it to **`Review`** (`status:review`), **`Waiting`** (`status:waiting`) or **`Sign-Off`** (`status:sign-off`).
+- **Dependency satisfied (single rule).** A `Depends On` ref is satisfied when it is a closed coding issue, or a PM Request that is closed or carries `status:sign-off` or `status:waiting` (board `sign_off` or `waiting`). A Request in `status:review` / `in_review` stays blocking. `verify.md`, `slice.md` and `implement` apply this rule; none restates its own variant.
 - **Board order:** `in_review`, then `waiting`, then `sign_off`.
 - **`waiting` rules:** used only when every unmet criterion is a time-bounded ops observation. The Acceptance Report carries a machine-readable line `Waiting-until: <YYYY-MM-DD or event> · check: <what to read back>`, and the unmet boxes stay `- [ ]`. A `waiting` Request is non-blocking for `Depends On`, like `sign_off`. Re-audit outcomes: all met -> `sign_off`; failed -> `in_review` plus a follow-up sub-issue; not yet observable -> stay `waiting` with the date updated. There is no scheduler: due items surface when the PM queue is run.
 - **Label parity:** `status:review`, `status:waiting` and `status:sign-off` labels mirror those states so repos without a GitHub Project board behave identically.
@@ -134,7 +135,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `github.project.number` | Optional | GitHub Project v2 board number |
 | `github.project.id` | Optional | Project node ID (`PVT_...`) |
 | `github.project.status_field_id` | Optional | Status single-select field ID (`PVTSSF_...`) |
-| `github.project.statuses.{backlog,ready,in_progress,in_review,sign_off,done}` | Optional | Status field option IDs |
+| `github.project.statuses.{backlog,ready,in_progress,in_review,waiting,sign_off,done}` | Optional | Status field option IDs |
 | `github.project.statuses.waiting` | Optional | Option ID for `waiting`; if the Status field lacks the option, `pm` keeps `status:waiting` label parity only |
 | `project_repo.slug` | **Yes when `role: target`** | `<owner>/<project-repo>` of the owning `project` repo |
 | `project_repo.path` | **Yes when `role: target`** | Relative path to sibling `project` checkout (e.g. `../my-project`) |
