@@ -38,7 +38,7 @@ Merge strictly parent first.
 1. Retarget the next child: `gh pr edit <child_PR> --base <default_branch>`. If the repo auto-deletes head branches on merge, GitHub retargets the children itself and this step is a no-op (check `baseRefName`).
 2. `coder` merges `origin/<default_branch>` into the child branch and pushes. Squash merges replay the parent's change as one new commit, so the child's history still holds the parent's commits and identical edits on both sides usually resolve cleanly. `coder` reviews the result: `git diff origin/<default_branch>...HEAD` must show only the child's own change; fix anything else.
 3. Run `ci` on the new head, then spawn `reviewer` with `last_reviewed_sha` (full SHA) and `stacked_parent_sha` (the SHA recorded before the merge). This is the *Integration-Only Re-Approval* (`agents/reviewer.md`); it does not use a review round. On `APPROVE`, auto-merge or escalate as in `SKILL.md` step 5.
-4. Delete the merged parent branch (if still present), remove its worktree, repeat for the next child. The child's own `Closes #N` now takes effect on merge.
+4. Delete the merged parent branch (if still present), remove its worktree, run the main-checkout check (`SKILL.md` §6 step 2), repeat for the next child. The child's own `Closes #N` now takes effect on merge.
 5. Deeper stacks: once a child merges, its own child (the grandchild) repeats the pre-merge record and steps 1-4 with that child as the parent, and so on down the chain.
 
 ## 5. Parent Changes After Children Exist

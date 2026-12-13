@@ -33,4 +33,4 @@ For each issue:
 4. On `APPROVE`, `reviewer` applies the same `review.auto_merge` + `CODEOWNERS` + Escalation Triggers gate (note: `max_changed_loc` escalation checks per-issue estimates, not the sum of the batch).
 
 ## 4. Cleanup & Handoff to `pm`
-Once merged, remove the shared worktree once, mark landed issues `done`, and trigger `/pm` (`verify.md`) to run the Post-Delivery Acceptance Audit (flagging any skipped/failed issues so the Request moves to `Review` rather than `Sign-Off`).
+Once merged, remove the shared worktree once and run the main-checkout check (`SKILL.md` §6 step 2), mark landed issues `done`, and trigger `/pm` (`verify.md`) to run the Post-Delivery Acceptance Audit (flagging any skipped/failed issues so the Request moves to `Review` rather than `Sign-Off`).

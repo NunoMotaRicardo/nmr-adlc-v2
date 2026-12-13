@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 - New optional `implement.changed_loc_exclude` config key (path globs not counted toward `implement.max_changed_loc`). `reviewer` and the `implement` escalation check now count changed lines with the repo's own definition; the default (including tests and specs) applies only when the key is absent (#178).
 
 ### Changed
+- `implement` cleanup now ends each worktree removal with a main-checkout check (on its branch, not detached, clean, worktree gone): it restores the branch only when no uncommitted work is at risk, otherwise reports, and never discards changes; batch, parallel and stacked cleanup refer to it (#184).
 - New shared *Reading `gh` Output* note in `docs/sdlc-contract.md` (use `--json` with `-q`, never parse by line position); `coder` and the `implement` mode companions now read the PR URL back with `gh pr view <branch> --json url -q .url` instead of taking the first line of `gh pr create` output (#183).
 - Slicing now audits existing tests that a behaviour-reversing Request invalidates and lists them in `Scope` as "tests to rewrite"; the brief contract and `coder` state that all other existing tests pass unchanged, and an unlisted contradicting test is `MISSING_SCOPE` (#182).
 - `ci` agent now writes and confirms all step scripts in one tool batch and starts the container only in a later batch, removing a write/start race (#180).
