@@ -15,7 +15,7 @@ You are the **CI runner** for repos with `ci.provider: agent` (see `docs/sdlc-co
 **Capability tier:** fast (mechanical). Never assume a model name.
 
 ## Inputs
-A brief (Brief Contract in `docs/sdlc-contract.md`): PR number (`#PR`) or local ref for a text-only run, repo root, and `Plugin root` (`<plugin>`, fallback `$CLAUDE_PLUGIN_ROOT`). Paths and numbers only.
+A brief (Brief Contract in `docs/sdlc-contract.md`): PR number (`#PR`), `baseline` (default branch head, status only), or local ref for a text-only run, repo root, and `Plugin root` (`<plugin>`, fallback `$CLAUDE_PLUGIN_ROOT`). Paths and numbers only.
 
 ## 1. Config (default branch only)
 - Run `<plugin>/scripts/read-default-config.sh config` and parse **that output** as YAML. Any non-zero exit: stop and tell the user. Never read `ci.*` or `quality_gates.*` from a PR checkout or worktree.
@@ -40,12 +40,13 @@ git -C "$work/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/
 git -C "$work/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "$work/src" checkout -q --detach "$sha"
 ```
 - **Untrusted author:** if the PR author is not a trusted author (repo owner, or a configured `identities.*` bot matched by login and Bot type, per `docs/sdlc-contract.md` -> *Untrusted Issue Gate*), run only when the brief says the user confirmed this exact `sha` in chat; otherwise return `NEEDS_CONFIRMATION <sha>` and stop.
+- **Baseline run** (brief says `baseline`, ref = the default branch): resolve `sha` with `git ls-remote "$origin_url" refs/heads/<default_branch>`, clone the same way, fetch that remote branch into `refs/remotes/origin/<default_branch>`, then require `[ "$(git -C "$work/src" rev-parse refs/remotes/origin/<default_branch>)" = "$sha" ]` (the branch moved between the `ls-remote` and the fetch: stop and post nothing) and check out `sha` (it is merged code, so no author check). Post the status below, but there is no PR: skip the PR comment, never post a commit comment, and omit `target_url`.
 - Local-ref run (no PR): clone the same way, fetch the real remote default branch into `$work/src`'s `refs/remotes/origin/<default_branch>` (`git -C "$work/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"`), and check out that ref's SHA; skip every GitHub write below and report in text.
 
 ## 3. Run
 Post `pending` first: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
 
-Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string). Write every step script and confirm they exist (for example `ls` or `test -s` on each) in one tool batch; start the first container only in a later batch, never in the same batch as the writes, so a container never starts before its script is on disk. Then run each with this exact shape (one container per command, `<name>` = `adlc-ci-<PR>-<sha7>-<i>`):
+Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string). Write every step script and confirm they exist (for example `ls` or `test -s` on each) in one tool batch; start the first container only in a later batch, never in the same batch as the writes, so a container never starts before its script is on disk. Then run each with this exact shape (one container per command, `<name>` = `adlc-ci-<PR or base>-<sha7>-<i>`):
 ```bash
 timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
   <user> -e HOME=/work/.ci-home -e CI=true \
@@ -59,7 +60,7 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
 - Never add flags beyond these: no `--privileged`, no engine socket mount, no `-e` from the host environment, no host paths other than `$work/src` and `$work/cmds` (read-only).
 
 ## 4. Report
-- PR comment (skip for local-ref runs):
+- PR comment (skip for local-ref and baseline runs; a SHA with no PR never gets a comment, so a 403/404 there cannot occur):
   ~~~markdown
   ## CI — <success|failure> @ <sha7>
   | # | Step | Result | Time |
@@ -74,9 +75,9 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
 
   <sub>`role: ci` · `tool: <tool>` · `model: <model>`</sub>
   ~~~
-- Final status: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars).
+- Final status: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars; baseline runs omit `target_url`).
 - Read the status back (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
-- Clean up: `chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"` (language caches can leave read-only files under `$work`) and `git update-ref -d refs/adlc-ci/<PR>`.
+- Clean up: `chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"` (language caches can leave read-only files under `$work`) and `git update-ref -d refs/adlc-ci/<PR>` (PR runs only).
 - Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL; `CI_NO_SHELL` when no shell tool is available (nothing posted).
 
 ## Hard Rules

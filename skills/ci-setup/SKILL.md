@@ -57,7 +57,8 @@ Spawn the `ci` agent (`<this skill's directory>/../../agents/ci.md`) on the curr
 - Resolve the CI identity: `identities.ci`, else `identities.tester`, else the default `gh` user.
 - Bot configured → probe with its token: `GH_TOKEN="$(<printed command>)" gh api "repos/<slug>/commits/<default_branch>/statuses?per_page=1"` (403 = missing `Commit statuses`), where the command comes from `read-default-config.sh token-cmd <ci|tester>`. Writing can't be probed without writing, so ask the user to confirm `Commit statuses: Read & write` and `Pull requests: Read & write` on the App's installation page.
 - No `ci` bot → recommend creating one (the tester fallback lets a code-pushing App satisfy the required check). User action: create the App with only `Commit statuses: Read & write` and `Pull requests: Read & write`, webhook off, installed on this repo only (wiki page, section 4), and save its key as `~/.config/adlc-bots/ci.pem`; then run `setup`'s **Bot identities** steps for the `ci` role.
-- Least privilege: ask the user to confirm on each other role App's settings page that none has `Commit statuses: write` (reviewer: Read only).
+- `pm` configured → probe the same statuses endpoint with `read-default-config.sh token-cmd pm` (403 = missing `Commit statuses: Read`; also probe `repos/<slug>/commits/<default_branch>/check-runs?per_page=1` for `Checks: Read`) so the acceptance audit can read per-PR CI.
+- Least privilege: ask the user to confirm on each other role App's settings page that none has `Commit statuses: write` (`reviewer` and `pm`: Read only). The `ci` App keeps only `Commit statuses: R/W` and `Pull requests: R/W`: no `Contents` write and no commit comments.
 
 ### 8. Land the config (GitHub)
 The `ci` agent reads the default branch only. If step 1 found the default branch without `provider: agent`, tell the user to merge these working-tree changes through a normal PR. That PR's own CI still runs under the old provider.

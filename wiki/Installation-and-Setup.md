@@ -61,11 +61,11 @@ In GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App*
 | App (example name) | Repository Permissions | Install On |
 |---|---|---|
 | `<prefix>-analyst[bot]` | `Issues: R/W`, `Contents: R/W` (project) / `Read` (target) | `project` (+ read-only on `target`) |
-| `<prefix>-pm[bot]` | `Issues: R/W`, `Pull requests: Read`, `Contents: Read` | `project` + all `target` repos |
+| `<prefix>-pm[bot]` | `Issues: R/W`, `Pull requests: Read`, `Contents: Read`, `Commit statuses: Read`, `Checks: Read` *(read-only; lets the acceptance audit verify per-PR CI)* | `project` + all `target` repos |
 | `<prefix>-coder[bot]` | `Contents: R/W`, `Pull requests: R/W`, `Issues: R/W`, `Workflows: R/W` *(to push `.github/workflows/` changes)*, `Actions: Read`, `Checks: Read` *(to read CI results)* | `target` repos (and `project` if needed) |
 | `<prefix>-tester[bot]` | `Contents: R/W`, `Pull requests: R/W`, `Issues: Read` *(to read the issue's Acceptance Criteria)*, `Actions: Read`, `Checks: Read` *(to read CI results)* | `target` repos |
 | `<prefix>-ci[bot]` *(only for `ci.provider: agent`; recommended over the tester fallback, see [Agent CI Setup](Agent-CI#4-the-ci-bot-recommended))* | `Commit statuses: R/W`, `Pull requests: R/W` *(head SHA, results comment)*, nothing else | repos using agent CI |
-| `<prefix>-reviewer[bot]` | `Pull requests: R/W`, `Contents: R/W` *(for merge API)*, `Checks: Read`, `Actions: Read` *(to read CI job logs; optionally `Actions: R/W` so it can re-run, once, a failed job unrelated to the diff, such as a flaky test; without it, it asks you to re-run the job)*, `Commit statuses: Read` | `target` repos (and `project`) |
+| `<prefix>-reviewer[bot]` | `Pull requests: R/W`, `Contents: R/W` *(for merge API)*, `Checks: Read`, `Actions: Read` *(to read CI job logs; optionally `Actions: R/W` so it can re-run, once, a failed job unrelated to the diff, such as a flaky test; without it, it asks you to re-run the job)*, `Commit statuses: Read` *(read-only)* | `target` repos (and `project`) |
 
 After changing an App's permissions, the owner must also accept the updated permissions on each App installation (GitHub: **Settings → Applications → Installed GitHub Apps → Review request**); until then the installation token keeps the old permissions.
 
