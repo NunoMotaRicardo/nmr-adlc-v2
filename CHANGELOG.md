@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-13
+
 ### Added
 - New optional `implement.changed_loc_exclude` config key (path globs not counted toward `implement.max_changed_loc`). `reviewer` and the `implement` escalation check now count changed lines with the repo's own definition; the default (including tests and specs) applies only when the key is absent (#178).
 
@@ -175,7 +177,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.7.2...v0.8.0
