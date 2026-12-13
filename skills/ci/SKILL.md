@@ -12,11 +12,11 @@ description: >
 You are a thin orchestrator for the fresh-context **`ci` agent** (`<this skill's directory>/../../agents/ci.md`; where subagents are unsupported, run its brief inline after re-reading that file). It replaces GitHub-hosted CI when the repo sets `ci.provider: agent` (`docs/sdlc-contract.md` -> *Agent CI*).
 
 ## Inputs
-- A PR number (`/ci 42`), or a local branch/SHA for a text-only run (`/ci my-branch`). If missing, use the open PR for the current branch (`gh pr view --json number`); none → ask.
+- A PR number (`/ci 42`), `baseline` (`/ci baseline`: run on the default branch head and post only the commit status, used when the base CI state is `none`), or a local branch/SHA for a text-only run (`/ci my-branch`). If missing, use the open PR for the current branch (`gh pr view --json number`); none → ask.
 
 ## Process
 1. `.sdlc/sdlc-config.yml` missing → stop and tell the user to run `setup`. Read `ci.provider` via `<this skill's directory>/../../scripts/read-default-config.sh config` (stop on failure). Not `agent` → say CI runs on GitHub for this repo and show `gh pr checks <PR>` instead; stop.
-2. PR whose author is not a trusted author (repo owner or a configured `identities.*` bot; `docs/sdlc-contract.md` -> *Untrusted Issue Gate*): tell the user the PR runs untrusted code on this machine, inside the container, show its head SHA and author, and continue only on their explicit yes for that SHA. Pass "user confirmed `<sha>`" in the brief.
+2. `baseline`: skip the author check (merged code on the default branch) and brief `ci` with `baseline`; relay the status. Otherwise, a PR whose author is not a trusted author (repo owner or a configured `identities.*` bot; `docs/sdlc-contract.md` -> *Untrusted Issue Gate*): tell the user the PR runs untrusted code on this machine, inside the container, show its head SHA and author, and continue only on their explicit yes for that SHA. Pass "user confirmed `<sha>`" in the brief.
 3. Spawn `ci` with the PR number (or ref), repo root, and `plugin_root` (`<this skill's directory>/../..`). **Fallback:** if the host loads plugin agents read-only or `ci` returns `CI_NO_SHELL`, run `agents/ci.md` inline or in a command-capable subagent with the same brief and rules (per-command `GH_TOKEN`, pinned SHA, container only).
 4. Relay the result in one or two lines: status and failing steps with the comment link, or `NEEDS_CONFIRMATION` / `MISSING_SCOPE` / `CI_NO_SHELL` (use the fallback in step 3) / engine unavailable with what to fix (run the `ci-setup` skill, which checks the engine and fills `ci.*`).
 
