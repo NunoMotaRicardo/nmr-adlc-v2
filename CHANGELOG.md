@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 - New optional `implement.changed_loc_exclude` config key (path globs not counted toward `implement.max_changed_loc`). `reviewer` and the `implement` escalation check now count changed lines with the repo's own definition; the default (including tests and specs) applies only when the key is absent (#178).
 
 ### Changed
+- `ci` agent now writes and confirms all step scripts in one tool batch and starts the container only in a later batch, removing a write/start race (#180).
 - `tester` now looks up its git identity by exact role key (single value for `git_name` and `git_email`) and checks `git log -1 --format=%an` after each commit, stopping on a mismatch with the configured `git_name` (#179).
 - Wiki: documented `implement.changed_loc_exclude` in Repository Configuration and the PR review escalation trigger (#178).
 
