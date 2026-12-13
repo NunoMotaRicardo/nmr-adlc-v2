@@ -194,6 +194,10 @@ Single source of truth for per-role bot authentication, git identity, and attrib
     <sub>`role: <role>` · `tool: <tool>` · `model: <model>`</sub>
     ```
 
+### Reading `gh` Output
+
+`gh` prints a hint or warning block after its normal output, so never parse by line position (first line, `head -n1`, `tail`). Read structured data with `--json <fields>` plus `-q '<jq>'` (for example `gh pr view <branch> --json url -q .url`) and ignore everything else. `gh pr create` has no `--json`: after it succeeds, read the URL back with `gh pr view <branch> --json url -q .url`.
+
 ---
 
 ## Capability Tiers
@@ -230,7 +234,7 @@ Every handoff from an orchestrator (`implement`, `pm`, `pr-review`, `ci`, `ci-se
 | **Config** | Which `.sdlc/` files to read (`sdlc-config.yml`, `repo-structure.md`, `tooling.md`, `quality-gates.md`) |
 | **Done-when** | Gate commands from `quality_gates.*` and the report format |
 
-**Stop on missing scope.** If the issue lacks testable Acceptance Criteria, scope/spec references, or gate commands, the agent returns `MISSING_SCOPE` listing what is absent and stops — it does not explore the repo to fill gaps. `coder` escalates to `pm` (parent Request → `Review`); `tester` and `reviewer` report back to `implement`.
+**Stop on missing scope.** If the issue lacks testable Acceptance Criteria, scope/spec references, or gate commands, the agent returns `MISSING_SCOPE` listing what is absent and stops — it does not explore the repo to fill gaps. All existing tests must pass unchanged except those the issue's `Scope` lists as "tests to rewrite"; a `coder` that finds an unlisted existing test contradicting the required behaviour returns `MISSING_SCOPE` naming it. `coder` escalates to `pm` (parent Request → `Review`); `tester` and `reviewer` report back to `implement`.
 
 **Token economy:** read on demand; never re-read files already in context; pass paths and SHAs, not pasted content; keep reports to bullets, paths and signatures.
 
