@@ -91,6 +91,7 @@ implement:
   worktree_path: ".worktrees/issue-{issue}"
   branch: "issue-{issue}-{slug}"
   max_changed_loc: 500
+  # changed_loc_exclude: ["package-lock.json", "**/*.snap"]   # optional; not counted toward the ceiling
 
 prototype:
   worktree_path: ".worktrees/prototype-{slug}"
@@ -134,6 +135,7 @@ review:
 | `identities.improver` | Optional bot identity for `improve` (falls back to `pm`) |
 | `implement.require_plan_approval` | `medium` \| `high` \| `never` — needs the `plan-approved` label |
 | `implement.max_changed_loc` | Ceiling on changed lines including tests and specs for one slice; `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits |
+| `implement.changed_loc_exclude` | Optional path globs not counted toward `max_changed_loc`; when absent every changed file counts, including tests and specs. `implement` and `reviewer` both use this definition |
 | `implement.on_red_base` | `stop` (default) \| `flag`: what `implement` does when the base branch's CI is red; missing or pending always asks |
 | `review.documentation_standard` | `lean` (default); runtime interface contracts (MCP tool descriptions, CLI help) are exempt |
 | `security.report_dir` | Where `/security` saves reports |

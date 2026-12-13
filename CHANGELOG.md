@@ -9,6 +9,9 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - New optional `implement.changed_loc_exclude` config key (path globs not counted toward `implement.max_changed_loc`). `reviewer` and the `implement` escalation check now count changed lines with the repo's own definition; the default (including tests and specs) applies only when the key is absent (#178).
 
+### Changed
+- Wiki: documented `implement.changed_loc_exclude` in Repository Configuration and the PR review escalation trigger (#178).
+
 ## [0.10.0] - 2026-12-13
 
 ### Added
