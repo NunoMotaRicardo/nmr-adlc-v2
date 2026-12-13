@@ -64,9 +64,10 @@ You can also ask `/pm` directly in chat; `pm` files the Request issue for tracki
 Once all child coding sub-issues close (PRs merged):
 1. `pm` inspects every merged PR diff, test report, `<specs>/`, and `<user_docs>/` against the original **Request Acceptance Criteria** (plus cross-repo contract consistency).
 2. **Gaps remain:** opens targeted follow-up coding sub-issues (or moves the Request to **`Review`** / `status:review` if human input is needed).
-3. **100% satisfied:** posts a concise **Acceptance Report** on the Request, removes `status:review`, adds **`status:sign-off`**, and moves the board to **`sign_off`**.
+3. **Only time-bounded ops criteria unmet:** posts the Acceptance Report with `Waiting-until: <YYYY-MM-DD or event> · check: <what to read back>`, leaves those boxes `- [ ]`, adds **`status:waiting`**, and moves the board to **`waiting`** (non-blocking; never closes). The `Waiting` queue flags items past due for re-audit: all met -> `sign_off`; failed -> `in_review` plus a follow-up sub-issue; not yet observable -> stays waiting with an updated date. No scheduler: due items surface when the queue is run.
+4. **100% satisfied:** posts a concise **Acceptance Report** on the Request, removes `status:review`, adds **`status:sign-off`**, and moves the board to **`sign_off`**.
    - **Only you close PM Requests.** `pm` leaves the Request open in `Sign-Off` for your acknowledgement.
-   - **`Sign-Off` is non-blocking:** `pm` immediately scans `Depends On` across open Requests/issues and unblocks every dependent whose dependencies are all `status:sign-off` or closed to **`Ready`**.
+   - **`Sign-Off` is non-blocking:** `pm` immediately scans `Depends On` across open Requests/issues and unblocks every dependent whose dependencies are all `status:sign-off`, `status:waiting` or closed to **`Ready`**.
 
 ---
 

@@ -1,6 +1,6 @@
-# Verify — Post-Delivery Acceptance Audit, Sign-Off & Queue Triage
+# Verify — Post-Delivery Acceptance Audit, Sign-Off, Waiting & Queue Triage
 
-Verify that completed coding PRs fully satisfy their originating PM Request, move Requests to **`Sign-Off`** (non-blocking) or **`Review`** (blocking), unblock downstream dependents, and report what needs human attention.
+Verify that completed coding PRs fully satisfy their originating PM Request, move Requests to **`Sign-Off`** (non-blocking), **`Waiting`** (non-blocking, time-bounded ops criteria) or **`Review`** (blocking), unblock downstream dependents, and report what needs human attention.
 
 ## 1. Post-Delivery Acceptance Audit (Request-Level)
 Triggered once all coding sub-issues of a Request are closed (PRs merged), or on demand:
@@ -13,6 +13,10 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged), or on
 3. **Outcome:**
    - **Gaps remain (missing AC, broken cross-repo assumption, or missing spec/user doc):**
      - Do **not** move to `Sign-Off`. If the fix is clear, slice targeted follow-up coding sub-issues linked under the Request and launch `/implement`. If a human decision or escalation resolution is needed, comment with the exact gap, add label `status:review`, move board → `in_review` (**Review**, blocking), and stop.
+   - **Only time-bounded ops observations unmet** (code merged/deployed, every observable criterion verified, remaining criteria need a date or event, e.g. "after the first nightly run"):
+     - Tick the verified boxes as below; leave the time-bounded boxes `- [ ]` and name them.
+     - Post the **Acceptance Report** with the machine-readable line `Waiting-until: <YYYY-MM-DD or event> · check: <what to read back>`.
+     - Remove `status:review` / `status:sign-off` if present, add label **`status:waiting`**, and move board -> **`waiting`** (skipped silently if no board or no `waiting` option configured). **Never close the Request.** Run **Dependent Unblocking** (waiting is non-blocking). Do not close feedback children or invoke `improve` until the Request reaches `Sign-Off`.
    - **100% satisfied:**
      - **Tick the verified boxes first:** edit the Request body so each verified Acceptance Criterion is `- [x]`, leaving unmet or not-yet-observable ones `- [ ]` and naming them in the Acceptance Report (or in the `status:review` comment when gaps remain). Re-read the body afterwards and confirm no verified criterion is left unticked; do not move to `Sign-Off` until it checks out.
      - Post a concise **Acceptance Report** comment on the Request (merged PR links, verified ACs, updated specs/docs, any operational follow-up) including a `Boxes ticked: n/m` line (ticked criteria out of total).
@@ -25,15 +29,16 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged), or on
 ## 1a. Operational Requests (no PR diffs)
 For `operational.yml` sub-issues, "done" is evidence, not a merge. Audit each closed sub-issue: every `Pre-conditions, Safety & Rollback` box checked, `Verification` read-back results match expected counts/values, and the action plus its undo reference are logged in the runbook (link it). Missing or mismatched evidence → gap (follow-up sub-issue, or `status:review` if a human decision is needed). Apply the same box rule to each sub-issue audited: tick the sub-issue's verified boxes (`- [x]`), leave unmet ones `- [ ]` and name them, then re-read the body to confirm none verified is left unticked. Outcome handling (`Sign-Off`, unblocking, `improve`) is identical to §1.
 
-## 2. Dependent Unblocking (Non-Blocking `Sign-Off` Rule)
-Search open Requests and coding issues referencing the newly `Sign-Off` Request or newly closed issue in `Depends On`:
+## 2. Dependent Unblocking (Non-Blocking `Sign-Off` / `Waiting` Rule)
+Search open Requests and coding issues referencing the newly `Sign-Off` or `Waiting` Request or newly closed issue in `Depends On`:
 - A dependency is **satisfied** when:
   - Coding sub-issue → state is `CLOSED` (`done`).
-  - PM Request → state is `CLOSED` **OR** carries label `status:sign-off` / board status `sign_off`. *(A Request in `status:review` remains **blocking**!)*
+  - PM Request → state is `CLOSED` **OR** carries label `status:sign-off` / `status:waiting` or board status `sign_off` / `waiting`. *(A Request in `status:review` remains **blocking**!)*
 - Any dependent whose `Depends On` refs are now all satisfied moves to **`ready`** (and reports `"unblocked"`).
 
 ## 3. Human Control-Plane View ("What needs my attention?")
-Present three crisp, prioritized lists:
+Present four crisp, prioritized lists:
 1. **`Review` queue (`status:review` — blocking, needs your input now):** escalated PRs (`CODEOWNERS`, `security`, round-3 failures), ambiguous Requests, or paused slicing gates.
-2. **`Sign-Off` queue (`status:sign-off` — non-blocking, ready for acknowledgement & close):** verified Requests with links to their Acceptance Reports.
-3. **Next `Ready` Requests:** unblocked Requests ranked by priority (`security` → `bug` → milestone/phase → size).
+2. **`Waiting` queue (`status:waiting` — non-blocking, time-bounded criteria):** list each Request with its `Waiting-until` value and `check`; flag items whose date has passed (or whose event is reported) as **due for re-audit**. Re-audit outcome: all met -> `sign_off` (swap label, tick boxes, normal Sign-Off steps); failed -> `status:review` / `in_review` plus a follow-up sub-issue; not yet observable -> stay `waiting` and post the updated `Waiting-until` date in a new comment. There is no scheduler; due items surface when this queue is run.
+3. **`Sign-Off` queue (`status:sign-off` — non-blocking, ready for acknowledgement & close):** verified Requests with links to their Acceptance Reports.
+4. **Next `Ready` Requests:** unblocked Requests ranked by priority (`security` → `bug` → milestone/phase → size).

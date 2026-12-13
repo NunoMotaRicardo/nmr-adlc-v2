@@ -47,6 +47,14 @@ body:
       required: false
 
   - type: input
+    id: time_bounded_criteria
+    attributes:
+      label: Time-bounded criteria (date or event)
+      description: Optional. Criteria that can only be observed after a date or event (e.g. `after the first nightly run`); PM parks the Request in Waiting instead of Sign-Off until they are verified.
+    validations:
+      required: false
+
+  - type: input
     id: depends_on
     attributes:
       label: Depends On
