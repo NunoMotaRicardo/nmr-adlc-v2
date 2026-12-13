@@ -15,7 +15,7 @@ Everything in `SKILL.md` (agents, tiered pipeline, escalation gates, bot identit
 - Run the base CI check (`SKILL.md` step 1b) once for the stack.
 - Issue 1: branch from `<default_branch>`. Issue *k*: `git worktree add <path> -b <branch> <parent_branch>` (the parent branch head).
 - Open each PR against its **parent branch** (issue 1 against `<default_branch>`). Put `Closes #<N>` in every PR body, but it only takes effect once the PR is on `<default_branch>`; until then the issue stays open and board moves to `done` happen at merge (`SKILL.md` step 6).
-- Take only the first line of the `gh pr create` output as the PR URL (`| head -n1`).
+- Read the PR URL back with `gh pr view <branch> --json url -q .url` per `docs/sdlc-contract.md` -> *Reading `gh` Output*, not from the `gh pr create` output.
 - Each PR is held to `implement.max_changed_loc` on its own diff against its base.
 
 ## 2. Stacking Is Merge-Based

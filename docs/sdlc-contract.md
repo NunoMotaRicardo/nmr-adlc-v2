@@ -194,6 +194,10 @@ Single source of truth for per-role bot authentication, git identity, and attrib
     <sub>`role: <role>` · `tool: <tool>` · `model: <model>`</sub>
     ```
 
+### Reading `gh` Output
+
+`gh` prints a hint or warning block after its normal output, so never parse by line position (first line, `head -n1`, `tail`). Read structured data with `--json <fields>` plus `-q '<jq>'` (for example `gh pr view <branch> --json url -q .url`) and ignore everything else. `gh pr create` has no `--json`: after it succeeds, read the URL back with `gh pr view <branch> --json url -q .url`.
+
 ---
 
 ## Capability Tiers
