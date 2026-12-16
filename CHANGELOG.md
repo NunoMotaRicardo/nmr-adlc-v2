@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `read-default-config.sh git-identity <role>` prints a role's `git_name` and `git_email` (two lines) from the default-branch config, matched on the exact role key, and fails closed on a missing, duplicated or unsafe value (#192).
+
+### Changed
+- `coder`, `tester`, `analyst` and the contract take both identity fields from that helper, and the post-commit check now compares name and email (`git log -1 --format='%an <%ae>'`) (#192).
+
 ## [0.11.0] - 2026-12-13
 
 ### Added

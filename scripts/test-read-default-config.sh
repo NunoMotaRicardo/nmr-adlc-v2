@@ -214,6 +214,60 @@ setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\xe2\x80\xae bidi/')"; exp
 setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\xc2\x9b csi/')"; expect_stop "C1 control" config
 setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\x01 ctl/')"; expect_stop "C0 control" config
 
+# git-identity: exactly two stdout lines (name, email), exact role key, fail closed with empty stdout
+ID='default_branch: main
+github:
+  slug: "o/r"
+identities:
+  coder:
+    git_name: "nmr-coder-bot[bot]"
+    git_email: "1+nmr-coder-bot[bot]@users.noreply.github.com"   # c
+  coder2:
+    git_name: Jane Doe
+    git_email: '\''jane@example.com'\''
+  pm:
+    git_name: "p[bot]"
+    git_email: "2+p[bot]@users.noreply.github.com"'
+gi() { (cd "$T/w" && PATH=$T/shim:$PATH "$S" git-identity "$@" >"$T/out" 2>"$T/err"); }
+expect_id() { # $1 role, $2 name, $3 email
+  if gi "$1" && [ "$(cat "$T/out")" = "$2"$'\n'"$3" ] && [ "$(wc -l < "$T/out")" -eq 2 ]; then echo "ok   : git-identity $1"
+  else echo "FAIL : git-identity $1 -> $(cat "$T/out" "$T/err")"; fail=1; fi
+}
+expect_no_id() { # $1 label, $2 role
+  local rc=0; gi "$2" || rc=$?
+  if [ "$rc" -ne 0 ] && [ ! -s "$T/out" ] && [[ $(cat "$T/err") == STOP:* ]]; then echo "ok   : stops: git-identity $1"
+  else echo "FAIL : git-identity $1 (rc=$rc out=$(cat "$T/out") err=$(cat "$T/err"))"; fail=1; fi
+}
+setup "$ID"
+expect_id coder 'nmr-coder-bot[bot]' '1+nmr-coder-bot[bot]@users.noreply.github.com'
+expect_id coder2 'Jane Doe' 'jane@example.com'
+expect_id pm 'p[bot]' '2+p[bot]@users.noreply.github.com'
+expect_no_id "unknown role" nobody
+expect_no_id "role prefix is not a match" code
+expect_no_id "bad role name" 'a;b'
+expect_no_id "empty role" ''
+id_case() { setup "${ID/"$2"/"$3"}"; expect_no_id "$1" coder; } # $1 label, $2 old, $3 new
+N='    git_name: "nmr-coder-bot[bot]"'
+E='    git_email: "1+nmr-coder-bot[bot]@users.noreply.github.com"   # c'
+id_case "missing name" "$N"$'\n' ''
+id_case "missing email" "$E"$'\n' ''
+id_case "duplicate name" "$N" "$N"$'\n'"$N"
+id_case "duplicate email" "$E" "$E"$'\n'"$E"
+id_case "duplicate role" '  coder2:' '  coder:'
+id_case "duplicate role, one inline" '  coder2:' $'  coder: x\n  coder2:'
+id_case "empty name" "$N" '    git_name: ""'
+for bad in 'a; id' 'a $(id)' 'a `id`' 'a|b' 'a&b' 'a<b>' "a'b" '-a' ' a' 'a '; do
+  id_case "unsafe name: $bad" "$N" "    git_name: \"$bad\""
+done
+for bad in 'a@b.com; id' '$(id)@b.com' 'a b@c.com' 'no-at-sign' 'a@b@c' '@b.com' 'a@' '-a@b.com' '<id>+x@b.com'; do
+  id_case "unsafe email: $bad" "$E" "    git_email: \"$bad\""
+done
+
+# identities drift: default-branch values plus NOTE on stderr
+setup "$ID"
+printf '%s\n' "${ID//nmr-coder-bot/evil}" > "$T/w/.sdlc/sdlc-config.yml"
+expect_drift "identities git-identity" 'nmr-coder-bot[bot]' 'evil' git-identity coder
+
 # the repo's own config and the shipped template must work end to end (slug swapped to the harness repo)
 root=$(cd "$here/.." && pwd)
 for f in "$root/.sdlc/sdlc-config.yml" "$root/templates/sdlc/sdlc-config.yml"; do
@@ -222,6 +276,7 @@ for f in "$root/.sdlc/sdlc-config.yml" "$root/templates/sdlc/sdlc-config.yml"; d
   expect_ok "slug" config
   for r in $(awk '/^identities:/{i=1;next} /^[^ #]/{i=0} i&&/^  [a-z0-9_-]+:/{sub(/:.*/,"");gsub(/ /,"");print}' "$f"); do
     [ "$(run token-cmd "$r")" = "adlc-bot-token $r" ] && echo "ok   : $(basename "$(dirname "$(dirname "$f")")")/$r token-cmd" || { echo "FAIL : real config role $r in $f -> $(run token-cmd "$r")"; fail=1; }
+    [ "$(run git-identity "$r" | wc -l)" -eq 2 ] && [[ $(run git-identity "$r") != STOP:* ]] && echo "ok   : $r git-identity" || { echo "FAIL : real config git-identity $r in $f -> $(run git-identity "$r")"; fail=1; }
   done
 done
 setup "$BASE"
