@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read .sdlc/sdlc-config.yml from the origin default branch, never from a PR checkout.
-# Usage: read-default-config.sh config | token-cmd <role> | url-ok <url> <slug>
-# Prints the origin config text or the allowlisted token_cmd; exits 1 with "STOP: ..." on any failure.
+# Usage: read-default-config.sh config | token-cmd <role> | git-identity <role> | url-ok <url> <slug>
+# Prints the origin config text, the allowlisted token_cmd, or git_name and git_email (two lines); exits 1 with "STOP: ..." on any failure.
 # Procedure and rules: docs/sdlc-contract.md -> "Reading config from the default branch".
 set -u
 export LC_ALL=C
@@ -91,10 +91,31 @@ extract_token_cmd() { # $1 role, stdin: validated config text
   END { if (n != 1 || c != 1 || bad || out == "") exit 1; print out }'
 }
 
+# stdin: strict_blocks output (comments already dropped). Prints git_name then git_email for the exact role
+# key, only if the role and each field occur exactly once and both values are safe.
+extract_git_identity() { # $1 role
+  local out name email
+  out=$(awk -v role="$1" '
+    function unquote(v) { if (v ~ /^["\047]/) v = substr(v, 2, length(v) - 2); return v }
+    /^identities:/ { i = 1; next }
+    /^[^ ]/ { i = 0 }
+    i && $0 ~ ("^  " role ":( |$)") { n++; r = ($0 == "  " role ":"); next }
+    i && /^  [^ ]/ { r = 0 }
+    i && r && /^    git_name:/ { sub(/^    git_name: */, ""); name = unquote($0); a++ }
+    i && r && /^    git_email:/ { sub(/^    git_email: */, ""); email = unquote($0); b++ }
+    END { if (n != 1 || a != 1 || b != 1) exit 1; print name; print email }') || return 1
+  name=${out%%$'\n'*}; email=${out#*$'\n'}
+  # Allowlists: callers put these inside quoted shell words, so no metacharacters.
+  local name_re='^[A-Za-z0-9]([][A-Za-z0-9 ._-]*[][A-Za-z0-9._-])?$'
+  local email_re='^[A-Za-z0-9][][A-Za-z0-9._+-]*@[A-Za-z0-9][A-Za-z0-9.-]*$'
+  [[ $name =~ $name_re && $email =~ $email_re ]] || return 1
+  printf '%s\n%s\n' "$name" "$email"
+}
+
 [ "${1:-}" = url-ok ] && { url_ok "${2:-}" "${3:-}" && echo ok || stop "origin url does not match slug"; exit; }
 
 mode=${1:-}; role=${2:-}
-case "$mode" in config) ;; token-cmd) [[ $role =~ ^[a-z0-9][a-z0-9_-]*$ ]] || stop "invalid role" ;; *) stop "usage: config | token-cmd <role>" ;; esac
+case "$mode" in config) ;; token-cmd | git-identity) [[ $role =~ ^[a-z0-9][a-z0-9_-]*$ ]] || stop "invalid role" ;; *) stop "usage: config | token-cmd <role> | git-identity <role>" ;; esac
 
 top=$(git rev-parse --show-toplevel) || stop "not a git repo"
 cd "$top" || stop "cd failed"
@@ -141,6 +162,10 @@ done
 if [ "$mode" = config ]; then
   [ "${#drift[@]}" -eq 0 ] || echo "NOTE: working-tree ${drift[*]} differs from origin; using origin copy" >&2
   printf '%s\n' "$cfg"
+elif [ "$mode" = git-identity ]; then
+  id=$(printf '%s\n' "$a" | extract_git_identity "$role") || stop "git_name and git_email for role not found exactly once, or unsafe value"
+  [ "${#drift[@]}" -eq 0 ] || echo "NOTE: working-tree ${drift[*]} differs from origin; using origin copy" >&2
+  printf '%s\n' "$id"
 else
   tc=$(printf '%s\n' "$cfg" | extract_token_cmd "$role") || stop "token_cmd for role not found or not a plain/simply quoted value"
   # Allowlist: only the reference helper with a role argument; callers exec it directly, never via a shell.
