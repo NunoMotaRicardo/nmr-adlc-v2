@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - `self_improvement.intake_labels` (optional block list; `plugin-feedback` is always included): `pm` intake, slicing and the acceptance audit treat an issue carrying any listed label as intake (#206).
+### Removed
+- `self_improvement.max_issues_per_session`: `improve` no longer caps the number of issues filed per run (the 3-per-run duplicate-comment cap stays).
 
 ## [0.13.0] - 2026-12-19
 
