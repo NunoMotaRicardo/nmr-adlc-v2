@@ -131,6 +131,7 @@ review:
 | `model_hints.{deep,balanced,fast}` | Map capability tiers to this host's models (ignored if the host can't choose) |
 | `areas.{sequence,routing_hints}` + `.sdlc/areas/<area>.md` | Area-aware slicing and per-area standards (see `examples/multi-area/`) |
 | `self_improvement.{mode,plugin_repo,local_label,plugin_label}` | Controls the `improve` loop (`ask` default; plugin issues go to a public repo) |
+| `self_improvement.intake_labels` | Block list of extra labels `pm` treats as intake, besides `plugin-feedback`: not delivery sub-issues, closed at Sign-Off |
 | `self_improvement.max_issues_per_session` | Cap on new issues filed per `improve` run, local and plugin combined (default `3`); extras are printed as drafts |
 | `identities.improver` | Optional bot identity for `improve` (falls back to `pm`) |
 | `implement.require_plan_approval` | `medium` \| `high` \| `never` — needs the `plan-approved` label |

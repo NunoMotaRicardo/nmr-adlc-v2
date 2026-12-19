@@ -191,6 +191,8 @@ implement:
 #   plugin_repo: "NunoMotaRicardo/nmr-adlc-v2"
 #   local_label: "self-improvement"
 #   plugin_label: "plugin-feedback"
+#   intake_labels:                  # extra labels pm treats as intake (plugin-feedback always is); block list only
+#     - "user-feedback"
 #   max_issues_per_session: 3       # cap on issues filed per improve run (local + plugin); extras are printed, not filed
 
 prototype:
