@@ -60,6 +60,12 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
 - Never add flags beyond these: no `--privileged`, no engine socket mount, no `-e` from the host environment, no host paths other than `$work/src` and `$work/cmds` (read-only).
 
 ## 4. Report
+- **Keep failing logs (all runs, before any cleanup):** when a step (setup included) failed or timed out, copy its log out of `$work`:
+  ```bash
+  keep="${XDG_STATE_HOME:-$HOME/.local/state}/adlc-ci/<owner>-<repo>"
+  (umask 077; mkdir -p "$keep") && logs=$(mktemp -d "$keep/<sha7>-XXXXXX") && cp "$work/<i>.log" "$logs/" && echo "$logs"
+  ```
+  Name that directory to the caller. In the PR comment write it with `~` or `$XDG_STATE_HOME` in place of the expanded prefix (the home path holds a user name). If the copy fails, do not remove `$work`; report its path instead. Retained logs are not pruned automatically.
 - PR comment (skip for local-ref and baseline runs; a SHA with no PR never gets a comment, so a 403/404 there cannot occur):
   ~~~markdown
   ## CI — <success|failure> @ <sha7>
@@ -73,12 +79,14 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
   ```
   </details>
 
+  Full logs of failing steps are kept on the CI host in `<retained directory, ~ form>`.
+
   <sub>`role: ci` · `tool: <tool>` · `model: <model>`</sub>
   ~~~
 - Final status: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars; baseline runs omit `target_url`).
 - Read the status back (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
-- Clean up: `chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"` (language caches can leave read-only files under `$work`) and `git update-ref -d refs/adlc-ci/<PR>` (PR runs only).
-- Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names and the comment URL; `CI_NO_SHELL` when no shell tool is available (nothing posted).
+- Clean up (only after failing logs were kept): `chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"` (language caches can leave read-only files under `$work`) and `git update-ref -d refs/adlc-ci/<PR>` (PR runs only).
+- Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names, the comment URL and the retained log directory; `CI_NO_SHELL` when no shell tool is available (nothing posted).
 
 ## Hard Rules
 - Frontmatter `tools: [Bash]` is Claude Code/Copilot CLI syntax; if a host loads this agent without a shell, return `CI_NO_SHELL` so the caller runs `agents/ci.md` inline or in a command-capable subagent (`docs/sdlc-contract.md` -> *Agent CI*).

@@ -21,7 +21,7 @@ expect() { # $1 = name, $2 = expected exit (0|1), $3 = optional stderr substring
 mk clean 'Run `GH_TOKEN="$(<printed command>)" gh pr view 1` now.
 ```bash
 sha=$(GH_TOKEN="$(<cmd>)" gh pr view 1 --json headRefOid)
-GH_TOKEN="$(<cmd>)" git -c credential.helper="!gh auth git-credential" push
+GH_TOKEN="$(<cmd>)" git -c credential.helper= -c credential.helper="!gh auth git-credential" push
 ```'
 expect clean 0
 

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `scripts/check-push-recipe.sh` (run by `scripts/check-versions.sh`, with fixture tests) rejects a role-bot push recipe in `agents/`, `skills/` or `docs/` that does not reset the credential helper list first.
+- `coder` reports a mandatory `Scope drift` line (report and PR body) that `tester` and `reviewer` read first.
+
+### Changed
+- The role-bot push recipe now passes `-c credential.helper=` before the `gh` helper, so an ambient helper can no longer answer instead of the role token.
+- `pm` slicing checks the Request's native sub-issues and open child PRs before filing, and reuses them or stops and reports; operational slicing falls back to the `work-item.yml` headings when the repo has no `operational.yml` form.
+- `coder` and `reviewer` never check out a branch or PR head in the main checkout.
+- `ci` keeps failing step logs outside its work directory before cleanup and reports where.
+
 ## [0.12.0] - 2026-12-16
 
 ### Added
