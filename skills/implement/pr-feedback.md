@@ -6,11 +6,11 @@ Drive every open review comment on a PR (from `reviewer`, external bots in `revi
 
 ## 1. Load Open Comments & Attach to Branch
 ```bash
-gh pr view <PR> --json title,body,url,state,headRefName,baseRefName,headRefOid
+gh pr view <PR> --json title,body,url,state,headRefName,baseRefName,headRefOid,isCrossRepository
 gh api repos/<owner>/<repo>/pulls/<PR>/comments \
   --jq '.[] | select(.in_reply_to_id == null) | {id, user: .user.login, path, line, body}'
 ```
-Skip top-level comments already replied to. Attach to the existing worktree (or `git fetch origin pull/<PR>/head:pr-<PR>`, then `git worktree add <path> pr-<PR>` and push with `HEAD:<headRefName>`). Never check out the branch or PR head in the main checkout. Never force-push, amend, or rebase an opened PR branch.
+Skip top-level comments already replied to. Attach to the existing worktree (or `git fetch origin pull/<PR>/head:pr-<PR>`, then `git worktree add <path> pr-<PR>`; push with `HEAD:<headRefName>` only when `isCrossRepository` is `false`. For a fork PR (`true`), do not push: stop and report, since that push would land on a same-named branch of the base repository). Never check out the branch or PR head in the main checkout. Never force-push, amend, or rebase an opened PR branch.
 
 ## 2. Verify Every Finding Against Code & Specs
 Take nothing on faith. Read surrounding code and `<specs>/*.md`, then classify each comment:

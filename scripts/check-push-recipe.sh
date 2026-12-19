@@ -3,6 +3,8 @@
 # helper list with an empty `-c credential.helper=`. Git helpers accumulate and are asked in order, so
 # without the reset an ambient helper answers before the role token.
 # Usage: check-push-recipe.sh [root]   (root defaults to the repo root; fixtures pass their own)
+# It also rejects a `HEAD:<headRefName>` push instruction whose line does not name `isCrossRepository`:
+# for a fork PR that push lands on a same-named branch of the base repository.
 # Known limitation: only the `-c credential.helper=...` command-line form is checked.
 set -u
 root=${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
@@ -32,6 +34,10 @@ while IFS= read -r f; do
       }
     }
     {
+      if (index($0, "HEAD:<headRefName>") && !index($0, "isCrossRepository")) {
+        printf "%s:%d: push to HEAD:<headRefName> without an isCrossRepository check\n", F, NR
+        bad = 1
+      }
       if (buf == "") start = NR
       if ($0 ~ /\\[ \t]*$/) { sub(/\\[ \t]*$/, " "); buf = buf $0; next }
       check(buf $0, start); buf = ""

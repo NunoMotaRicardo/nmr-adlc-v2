@@ -332,8 +332,6 @@ What `agents/reviewer.md` returns and how each caller handles it. `implement` (s
 | `CI_RERUN` | Reviewer re-ran a failed job unrelated to the diff | Wait for checks (`gh pr checks <PR> --watch`), re-spawn at the same round | Tell the user; re-run the review once checks finish |
 | `CI_RERUN_NEEDED` | Same, but the reviewer App lacks `Actions: R/W` | Ask the user to re-run the linked job, then re-spawn | Same |
 
-**Existing slicing:** before filing sub-issues, `pm` lists the Request's native sub-issues and open child PRs, and reuses them or stops and reports (`skills/pm/slice.md` §2).
-
 ## Execution Modes
 `implement` runs a set of coding issues in one of these modes (`pm` or the user chooses; `skills/pm/slice.md` §3 holds the selection rule):
 
@@ -405,6 +403,7 @@ Abort shows the draft section and line, never the value, and advises rotating th
   - **PM Requests** (`feature`, `bug`, `improvement`, `security`, `platform`, `operational`) and **`analyst` `plan` issues** live in the **`project` repo** so humans have one unified control plane.
   - **Operational Requests** (data backfill, maintenance, secret rotation — no code change) slice into `operational.yml` sub-issues in the owning `target` repo (or `standalone` repo). When the owning repo has no `operational.yml` form, `pm` uses the `work-item.yml` headings with the `operational` and `task` labels, keeps the scope, rollback and verification headings, and says so in the sub-issue. They never enter `implement`: a human/operator executes them, and `pm` audits the sub-issue's `Verification` checklist and runbook evidence instead of PR diffs. If the action also needs a code change, `pm` slices that part as a normal coding sub-issue and makes the operational sub-issue `Depends On` it.
   - **Coding sub-issues** are always filed in the **`target` repo** whose PR closes them (`Closes #N` is repo-local) and linked back to the parent Request in the `project` repo via native cross-repo GitHub sub-issues.
+  - **Existing slicing:** before filing any sub-issue, `pm` lists the Request's native sub-issues and open child PRs, and reuses them or stops and reports (`skills/pm/slice.md` §2).
 - **`project` repo → `target` repos (`.sdlc/repos.yml`):** Lists sibling checkouts (`../<path>`):
   - `role: target` — managed repo that receives coding/ops/infra issues and PRs *(legacy `application` accepted as alias)*.
   - `role: tooling` — auxiliary/reference repo; never routed to for issues.

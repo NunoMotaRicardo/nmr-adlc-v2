@@ -80,6 +80,12 @@ expect continuation_bad 1 "agents/a.md:3:"
 mk unrelated "git push origin main; the gh auth git-credential helper."
 expect unrelated 0
 
+mk fork_unguarded 'Push with `HEAD:<headRefName>`.' skills/x/SKILL.md
+expect fork_unguarded 1 "isCrossRepository"
+
+mk fork_guarded 'Push with `HEAD:<headRefName>` only when `isCrossRepository` is `false`.' skills/x/SKILL.md
+expect fork_guarded 0
+
 mkdir -p "$T/empty"
 expect empty 2
 expect nonexistent 2

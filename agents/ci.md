@@ -60,12 +60,12 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
 - Never add flags beyond these: no `--privileged`, no engine socket mount, no `-e` from the host environment, no host paths other than `$work/src` and `$work/cmds` (read-only).
 
 ## 4. Report
-- **Keep failing logs (all runs, before any cleanup):** when a step (setup included) failed or timed out, copy its log out of `$work`:
+- **Keep failing logs (all runs, before any cleanup):** when a step (setup included) failed or timed out, copy the logs out of `$work`, into one directory per run (one call for all failing steps):
   ```bash
   keep="${XDG_STATE_HOME:-$HOME/.local/state}/adlc-ci/<owner>-<repo>"
-  (umask 077; mkdir -p "$keep") && logs=$(mktemp -d "$keep/<sha7>-XXXXXX") && cp "$work/<i>.log" "$logs/" && echo "$logs"
+  (umask 077; mkdir -p "$keep") && logs=$(mktemp -d "$keep/<sha7>-XXXXXX") && cp "$work/<i>.log" "$work/<j>.log" "$logs/" && echo "$logs"
   ```
-  Name that directory to the caller. In the PR comment write it with `~` or `$XDG_STATE_HOME` in place of the expanded prefix (the home path holds a user name). If the copy fails, do not remove `$work`; report its path instead. Retained logs are not pruned automatically.
+  List every failing step's log in that one `cp`. Name that directory to the caller. In the PR comment write it with `~` or `$XDG_STATE_HOME` in place of the expanded prefix (the home path holds a user name). If the copy fails, do not remove `$work`; report its path instead. Retained logs are not pruned automatically.
 - PR comment (skip for local-ref and baseline runs; a SHA with no PR never gets a comment, so a 403/404 there cannot occur):
   ~~~markdown
   ## CI — <success|failure> @ <sha7>
