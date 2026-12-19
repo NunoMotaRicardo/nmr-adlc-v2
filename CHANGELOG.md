@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-19
+
 ### Added
 - `scripts/check-push-recipe.sh` (run by `scripts/check-versions.sh`, with fixture tests) rejects a role-bot push recipe in `agents/`, `skills/` or `docs/` that does not reset the credential helper list first.
 - `coder` reports a mandatory `Scope drift` line (report and PR body) that `tester` and `reviewer` read first.
@@ -195,7 +197,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.9.0...v0.10.0
