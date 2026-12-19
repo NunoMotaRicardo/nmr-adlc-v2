@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-19
+
 ### Added
 - `self_improvement.intake_labels` (optional block list; `plugin-feedback` is always included): `pm` intake, slicing and the acceptance audit treat an issue carrying any listed label as intake (#206).
 ### Removed
@@ -202,7 +204,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.10.0...v0.11.0
