@@ -21,6 +21,12 @@ For each affected target repo:
   - **Capability / Scenario Split** (core happy path → edge cases / bulk / reversals)
   - **Interface & Provider Split** (contracts + abstract interface + mocks → live provider + integration tests)
 - File each coding sub-issue in the **target repo whose PR closes it** (`gh issue create --repo <target.slug>`) using the canonical `work-item.yml` headings (`Kind`, `Summary`, `Spec & Decision Refs`, `Scope`, `Acceptance Criteria`, `Tasks`, `Depends On`, `Size`). Label every sub-issue **`task`** (`--label task`) so it appears in the board's `task` slice, and carry any `security` or `breaking-change` escalation label onto the coding sub-issues!
+- **Already sliced? (run immediately before filing, and before §2a):** another session may have sliced this Request. List its native sub-issues (ignore `plugin-feedback` children) and the open PRs that close them or sit on their `issue-<N>-*` branches:
+  ```bash
+  gh api repos/<project.slug>/issues/<req_num>/sub_issues --paginate --jq '.[] | select([.labels[].name] | index("plugin-feedback") | not) | [.repository_url, .number, .state, .title] | @tsv'
+  gh pr list --repo <target.slug> --state open --limit 200 --json number,url,headRefName,closingIssuesReferences
+  ```
+  No sub-issue: file as below. Sub-issues that cover the Request's criteria: **reuse** them and file nothing; continue at §3 with the open ones, but when one already has an open PR, or all are closed, **stop and report** (no second `/implement` launch). Partial or unclear coverage: **stop and report** the existing issues and PRs. Only the Acceptance Audit's follow-ups (`verify.md`) add sub-issues for gaps that no existing sub-issue covers.
 - Before filing sub-issues, re-check the Request's edit state per `docs/sdlc-contract.md` -> *Untrusted Issue Gate* ("Re-check before acting"); on failure, stop.
 - Link every coding sub-issue to the parent Request via native GitHub sub-issues (cross-repo supported under the same owner/org):
   ```bash
@@ -32,6 +38,7 @@ For each affected target repo:
 ## 2a. Operational Requests (no code change)
 If the Request type is `operational` (or an item is a pure live-system action):
 - File one `operational.yml` sub-issue per bounded action in the owning `target` repo (`kind: operations`/`infra`) or the `standalone` repo, with an enumerated `Target Scope & Environment` (never unbounded), `Pre-conditions, Safety & Rollback`, and a read-back `Verification`. Link as native sub-issues and set board status as in §2.
+- **No operational form:** when the owning repo has no `.github/ISSUE_TEMPLATE/operational.yml`, file the generic `work-item.yml` headings with labels `operational` and `task` (create a missing label), keep the `Target Scope & Environment`, `Pre-conditions, Safety & Rollback` and `Verification` headings with the same enumerated content, and state in the body that the generic form was used and that an operator, not `/implement`, executes it.
 - If the action depends on a code change, slice that as a normal coding sub-issue and set the operational sub-issue `Depends On` it.
 - **Do not hand operational sub-issues to `/implement`** (`coder` never writes to production stores). Report them as `ready` for a human/operator to execute, apply `status:review` only if scope or authorization is unclear, and stop. Mixed Requests launch `/implement` for the coding sub-issues only.
 

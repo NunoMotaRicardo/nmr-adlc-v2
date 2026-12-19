@@ -60,11 +60,11 @@ Before briefing any agent, read CI state of the `<default_branch>` head (once pe
 Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, branch, `plugin_root` (`<this skill's directory>/../..`), and `Spec & Decision Refs`.
 - `coder` follows `agents/coder.md` (TDD, `<specs>/` & `<user_docs>/`, contract-name search, fast local gates when CI runs full gates else full `quality_gates.*` honoring `.sdlc/quality-gates.md`, commits and pushes under `identities.coder`).
 - Immediately before opening the PR, re-check all four gate checks per `docs/sdlc-contract.md` → *Untrusted Issue Gate* ("Re-check before acting", fresh reads for the issue and ancestors); on failure, do not open the PR, apply `status:review`, and stop.
-- Check off completed `- [x]` Tasks on `#N` (`gh issue edit <N>`), open the PR against `<default_branch>` (`Closes #<N>`, summary, contract/docs checklist, quality-gate results), and move board → `in_review`.
+- Check off completed `- [x]` Tasks on `#N` (`gh issue edit <N>`), open the PR against `<default_branch>` (`Closes #<N>`, `coder`'s `Scope drift:` line on its own line, summary, contract/docs checklist, quality-gate results), and move board → `in_review`.
 
 ### 4. Adversarial Verification — `tester` Agent *(for `S` / `M` tier)*
 Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, worktree path, diff base `<default_branch>`, and `plugin_root` (`<this skill's directory>/../..`):
-- `tester` reads ONLY Issue ACs + `<specs>/` + diff (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs its gates per `agents/tester.md`, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
+- `tester` reads ONLY Issue ACs + `<specs>/` + diff plus `coder`'s `Scope drift` line and `Handoff notes` (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs its gates per `agents/tester.md`, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
 - If `tester` reports **`DEFECT FOUND`** → relay failing test & spec violation to `coder` (max 3 fix rounds on the same gate, then stop and escalate with evidence). Re-run only the failed gate and gates whose input changed.
 
 ### 4b. CI — `ci` Agent *(only when `ci.provider: agent`)*

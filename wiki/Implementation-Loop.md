@@ -32,8 +32,10 @@ flowchart TD
    - Writes **lean docstrings** (1-line module purpose + surgical `# why` comments — no ceremonial `Args:`/`Returns:` repeating types).
    - Updates modular **`<specs>/`** (1 file/domain, ≤150 lines) and **`<user_docs>/`** atomically in the same PR.
    - Runs fast local gates when CI runs full gates (or all `quality_gates.*` verbatim when no CI runs, honoring `.sdlc/quality-gates.md`), commits, pushes, checks off issue tasks, and opens the PR.
+   - Declares a one-line `Scope drift` (files changed outside the issue's `Scope`, or `none`) in its report and the PR body; `tester` and `reviewer` read it first.
+   - Like `reviewer`, never checks out a branch or PR head in the main checkout (worktree, or fetch and diff only).
 2. **`agents/tester.md` (`identities.tester`):**
-   - Fresh context: reads **only** Issue ACs + `<specs>/` + PR diff (never the coder's reasoning).
+   - Fresh context: reads **only** Issue ACs + `<specs>/` + PR diff, plus `coder`'s `Scope drift` line and handoff notes (never the coder's reasoning).
    - Writes adversarial boundary, error-path, concurrency, and integration tests trying to break the code.
    - Runs targeted adversarial/affected tests and fast checks when CI runs full gates (or the full `quality_gates.*` suite when no CI runs, honoring `.sdlc/quality-gates.md`), pushes test commits under `identities.tester`, and posts a **Test Verification Report** comment on the PR.
    - Never edits production code — if a spec-backed test fails, reports `DEFECT FOUND` back to `coder`.
@@ -51,7 +53,7 @@ Set `ci.provider: agent` in `.sdlc/sdlc-config.yml` to replace GitHub-hosted CI 
 - **What runs:** `ci.setup` once (with network), then each of `ci.steps` (`gate: <quality_gates key>` or `run: <command>`; default all gates) in a fresh `ci.image` container on Podman (default) or Docker: host uid, all capabilities dropped, no engine socket, no network for the steps unless `network: on`, a per-command timeout, no secrets.
 - **On what:** a fresh local clone of the PR head SHA. The `ci` and `quality_gates` blocks are read from the **default branch**, so a PR cannot change its own CI.
 - **Reading the state:** `implement` step 1b (base branch head) and `reviewer` (PR head) both call `scripts/adlc-base-ci-state`, which prints `pass`, `fail`, `pending` or `none` for either `ci.provider`, so neither keeps its own per-provider procedure. Under `ci.provider: agent`, a `none` base state (typical right after a squash merge) makes `implement` run one baseline `ci` run on the default branch head, which posts only the commit status; you can run the same thing yourself with `/ci baseline`. `implement` asks you only if the state is still not `pass`.
-- **Result:** a commit status (default context `adlc/ci`) plus a PR comment with per-step results and failing log tails. Make the context a required status check so GitHub enforces it; `reviewer` refuses to approve or merge without a `success` from the CI identity on the current head SHA.
+- **Result:** a commit status (default context `adlc/ci`) plus a PR comment with per-step results and failing log tails. Full logs of failing steps are kept on the CI host (`~/.local/state/adlc-ci/<owner>-<repo>/`, or under `$XDG_STATE_HOME`). Make the context a required status check so GitHub enforces it; `reviewer` refuses to approve or merge without a `success` from the CI identity on the current head SHA.
 - **When:** `implement` runs it after the coder/tester pushes and after every fix push. Pushes the agents did not make need `/ci <PR>`.
 - **Example:**
   ```yaml

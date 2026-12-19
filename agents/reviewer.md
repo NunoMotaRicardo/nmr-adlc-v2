@@ -28,6 +28,10 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, PR/issue refs, diff b
 - Optional explicit issue number or spec pointer.
 
 ## Step 1 — Pin the Diff & Self-Check
+**Never check out a branch or PR head in the main checkout** (the first entry of `git worktree list`): no `git checkout`, `git switch` or PR checkout command there. When `HEAD` is not the PR head, fetch and diff only (`git fetch -q origin pull/<PR>/head <base branch>`), use the full `headRefOid` wherever this file says `HEAD`, diff against `origin/<base branch>`, and read files with `git show <headRefOid>:<path>`. If you must run code, add a temporary detached worktree and remove it afterwards.
+
+**Scope drift first:** before the diff, read the coder's `Scope drift:` line(s) in the PR body (or the brief) and check them against `git diff --name-only <base>...HEAD` and the issue's `Scope`. Judge each listed file on its merits; on a PR `coder` opened, a missing line, or an out-of-scope file it omits (`tester`'s test files excepted), is a **Warning** (axis: Spec, `scope-creep`).
+
 Run `git rev-parse --show-toplevel`, `git diff --unified=3 <base>...HEAD`, and `git log <base>..HEAD --oneline`. Use `--show-toplevel` as the root for every file read. Before trusting any line anchor, verify one added (`+`) line from the hunk header matches the post-image file verbatim at that line number.
 
 ## Step 2 — Resolve Spec & Standards Sources

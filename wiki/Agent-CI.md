@@ -201,7 +201,7 @@ If GitHub Actions workflows run the same gates, decide what to do with them: kee
 ## 6. Dry run and first PR
 
 1. **Local dry run (no GitHub writes):** `/ci <branch>` runs everything on a local ref and prints the report.
-2. **On a PR:** `/ci <PR>`. Expect a pending `adlc/ci` status on the head commit, then success or failure, and a comment listing each step with the failing log tails.
+2. **On a PR:** `/ci <PR>`. Expect a pending `adlc/ci` status on the head commit, then success or failure, and a comment listing each step with the failing log tails. Full logs of failing steps stay on the CI host under `~/.local/state/adlc-ci/<owner>-<repo>/` (or `$XDG_STATE_HOME`); delete old ones yourself.
 3. From then on, `implement` runs it automatically after every agent push. After pushing to a PR yourself, run `/ci <PR>`.
 
 ---
