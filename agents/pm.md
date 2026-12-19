@@ -36,7 +36,7 @@ Given a Request issue (`feature`, `bug`, `improvement`, `security`, `platform`, 
 5. **Check for existing slicing first** (`skills/pm/slice.md` §2, *Already sliced?*): list the Request's native sub-issues and open child PRs; reuse them or stop and report, never file duplicates.
    Then **create target-repo sub-issues** using the canonical headings (`Kind`, `Summary`, `Spec & Decision Refs`, `Scope`, `Acceptance Criteria`, `Tasks`, `Depends On`, `Size`), filing each in the `target` repo whose PR will close it.
 6. **Link native sub-issues** (including cross-repo sub-issues under the same owner/org) to the parent Request, and set board status: unblocked sub-issues → `ready`, blocked → `backlog`, parent Request → `in_progress`. If the Request names a `plan` issue and has no parent, link it under that plan issue (`skills/pm/SKILL.md` -> *Plan Parent Check*).
-6a. **Plugin feedback:** `plugin-feedback` issues are intake, never sliced: link each one the Request implements as its native sub-issue, or decline it with a reason (`docs/sdlc-contract.md` -> *Plugin-Feedback Intake*).
+6a. **Plugin feedback:** `plugin-feedback` issues, and issues carrying any label in `self_improvement.intake_labels` (read from the default branch), are intake, never sliced: link each one the Request implements as its native sub-issue, or decline it with a reason (`docs/sdlc-contract.md` -> *Plugin-Feedback Intake*).
 7. **Operational Requests:** slice into `operational.yml` sub-issues (bounded scope, safety/rollback, read-back verification; generic-form fallback in `slice.md` §2a) and do **not** launch `implement`; operators execute them. In the audit, verify their `Verification` checklist and runbook evidence instead of PR diffs. See `skills/pm/slice.md` §2a and `verify.md` §1a.
 8. **Choose execution mode:** first compare each sub-issue's `Scope` files (`skills/pm/slice.md` §3). A shared file that is not append-only (a changelog, an index) means `batch` in the same repo, or waves via `Depends On` when batching does not fit. XS/S same-repo docs slices on the same files default to `batch`.
    - **Parallel fan-out (default):** independent sub-issues (no `Depends On`, no overlapping files) run in parallel worktrees as separate small PRs.
@@ -45,7 +45,7 @@ Given a Request issue (`feature`, `bug`, `improvement`, `security`, `platform`, 
 9. **Respect Slicing Gate:** if the user checked *"Pause for my confirmation after slicing"* (or explicitly asked to review first), apply `status:review`, move Request → `in_review`, and stop; otherwise report the execution plan to launch `implement` immediately.
 
 ### 2. Post-Delivery Acceptance Audit
-Triggered once all coding sub-issues of a Request are closed (PRs merged); `plugin-feedback` children do not count as sub-issues to wait for:
+Triggered once all coding sub-issues of a Request are closed (PRs merged); intake children (`plugin-feedback` or a configured intake label) do not count as sub-issues to wait for:
 1. Inspect every merged PR diff, CI/test result, updated `specs/`, and updated `user_docs` across all touched target repos.
 2. Check every item in the original **Request Acceptance Criteria** against what actually shipped (including cross-repo contract consistency).
 3. **If gaps remain:**
@@ -55,7 +55,7 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged); `plug
    - Post a concise **Acceptance Report** comment on the Request summarizing merged PRs, verified ACs, updated specs/docs, and any operational/backfill follow-up.
    - Remove `status:review` if present, add label **`status:sign-off`**, and move board → **`sign_off`** (if configured).
    - **Never close the Request issue** — only the human closes Requests after acknowledgement.
-   - Close each open `plugin-feedback` child with a comment linking the Request (`skills/pm/verify.md` §1); leave open any the shipped change does not cover and say so in the report.
+   - Close each open intake child with a comment linking the Request (`skills/pm/verify.md` §1); leave open any the shipped change does not cover and say so in the report.
    - **Immediately unblock downstream dependents:** scan open Requests and issues whose `Depends On` references this Request. Because **`Sign-Off` is non-blocking**, any dependent whose remaining dependencies are all `status:sign-off`, `status:waiting` or closed moves to `ready` immediately.
 
 ## Hard Rules

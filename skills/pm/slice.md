@@ -21,9 +21,9 @@ For each affected target repo:
   - **Capability / Scenario Split** (core happy path → edge cases / bulk / reversals)
   - **Interface & Provider Split** (contracts + abstract interface + mocks → live provider + integration tests)
 - File each coding sub-issue in the **target repo whose PR closes it** (`gh issue create --repo <target.slug>`) using the canonical `work-item.yml` headings (`Kind`, `Summary`, `Spec & Decision Refs`, `Scope`, `Acceptance Criteria`, `Tasks`, `Depends On`, `Size`). Label every sub-issue **`task`** (`--label task`) so it appears in the board's `task` slice, and carry any `security` or `breaking-change` escalation label onto the coding sub-issues!
-- **Already sliced? (run immediately before filing, and before §2a):** another session may have sliced this Request. List its native sub-issues (ignore `plugin-feedback` children) and the open PRs that close them or sit on their `issue-<N>-*` branches:
+- **Already sliced? (run immediately before filing, and before §2a):** another session may have sliced this Request. List its native sub-issues (ignore intake children: `plugin-feedback` plus `self_improvement.intake_labels`, per `docs/sdlc-contract.md` -> *Plugin-Feedback Intake*; add each configured label inside `IN(...)`, comma-separated and quoted) and the open PRs that close them or sit on their `issue-<N>-*` branches:
   ```bash
-  gh api repos/<project.slug>/issues/<req_num>/sub_issues --paginate --jq '.[] | select([.labels[].name] | index("plugin-feedback") | not) | [.repository_url, .number, .state, .title] | @tsv'
+  gh api repos/<project.slug>/issues/<req_num>/sub_issues --paginate --jq '.[] | select([.labels[].name] | any(IN("plugin-feedback")) | not) | [.repository_url, .number, .state, .title] | @tsv'
   gh pr list --repo <target.slug> --state open --limit 200 --json number,url,headRefName,closingIssuesReferences
   ```
   No sub-issue: file as below. Sub-issues that cover the Request's criteria: **reuse** them and file nothing; continue at §3 with the open ones, but when one already has an open PR, or all are closed, **stop and report** (no second `/implement` launch). Partial or unclear coverage: **stop and report** the existing issues and PRs. Only the Acceptance Audit's follow-ups (`verify.md`) add sub-issues for gaps that no existing sub-issue covers.
