@@ -21,7 +21,7 @@ Use **`analyst`** only when an idea is diffuse, long-term, or needs exploration 
 - Once all child coding PRs merge, `pm` runs a **Post-Delivery Acceptance Audit** against the Request's Acceptance Criteria and moves the Request to one of three terminal PM states:
   - **`Review` (`status:review` — blocking):** something needs your attention (escalated PR, ambiguity, unresolved gap). Blocks downstream dependents.
   - **`Sign-Off` (`status:sign-off` — non-blocking):** `pm` verified everything shipped cleanly. **Does not block downstream dependents** — they unblock to `Ready` immediately while the Request waits for you to acknowledge and close it.
-  - **`Waiting` (`status:waiting` — non-blocking):** everything observable is verified and merged, but some criteria are ops observations bound to a date or event. The Acceptance Report carries `Waiting-until: <date or event> · check: <what to read back>`; `pm` re-audits when due (no scheduler: it surfaces in the `Waiting` queue) and moves it to `Sign-Off`, back to `Review`, or keeps it waiting.
+  - **`Waiting` (`status:waiting` — non-blocking):** everything observable is verified and merged, but some criteria are ops observations bound to a date or event. The Acceptance Report carries `Waiting-until: <date or event> · check: <what to read back>`; each unmet criterion is also filed as a native waiting-check sub-issue carrying its own `Waiting-until` and `Check` (not a delivery sub-issue; closing one with evidence prompts a re-audit); `pm` re-audits when due (no scheduler: it surfaces in the `Waiting` queue) and moves it to `Sign-Off`, back to `Review`, or keeps it waiting.
 - **Only you close PM Requests.**
 
 ### Layer 3 — Autonomous Delivery Loop (`implement` → `coder` + `tester` + `reviewer`)

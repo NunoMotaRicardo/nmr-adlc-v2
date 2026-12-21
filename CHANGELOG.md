@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `pm` Waiting branch files one native waiting-check sub-issue per unmet time-bounded criterion (`operational.yml`, or `work-item.yml` with the `operational` label), carrying `Waiting-until` and `Check`; the Waiting queue lists and dates them, closing one with evidence prompts re-auditing the parent, and they are excluded from the all-sub-issues-done check (#212).
+
 ## [0.14.0] - 2026-12-19
 
 ### Added
