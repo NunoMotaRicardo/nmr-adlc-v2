@@ -218,6 +218,6 @@ If GitHub Actions workflows run the same gates, decide what to do with them: kee
 | Test suite hangs or hits `Resource temporarily unavailable` / `can't start new thread` | Container runs with `--pids-limit 2048`. Cap test workers and runtime thread pools in the step command (e.g. `OMP_NUM_THREADS=1`, `pytest -n 4`, `go test -p 4`). |
 | `timed out` | Raise `timeout_minutes`, or split the step. |
 | `NEEDS_CONFIRMATION <sha>` | The PR author isn't trusted (owner or role bot). Review the PR, then confirm that SHA to `/ci`. |
-| Status stays `pending` on GitHub | The run was interrupted before the final status. Run `/ci <PR>` again; it re-posts for the same commit. |
+| Status stays `pending` on GitHub | The run was interrupted before the final status. Run `/ci <PR>` again: a `pending` status with no running CI container for that commit is treated as stale and overwritten. A run killed while the agent is alive posts a final `error` status instead. |
 | Required check `adlc/ci` waits forever after a human push | Expected: run `/ci <PR>`. |
 | Disk fills up | Old images and build cache: `podman image prune` / `docker image prune` (add `-a` to also remove unused tagged images). |

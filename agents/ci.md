@@ -44,7 +44,9 @@ git -C "$work/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "$work/src" che
 - Local-ref run (no PR): clone the same way, fetch the real remote default branch into `$work/src`'s `refs/remotes/origin/<default_branch>` (`git -C "$work/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"`), and check out that ref's SHA; skip every GitHub write below and report in text.
 
 ## 3. Run
-Post `pending` first: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
+**Stale pending:** first read the head SHA's statuses (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`). A `pending` entry for `<status_context>` with no running CI container for this SHA (`<engine> ps --filter name=adlc-ci-<PR or base>-<sha7>`; an interrupted run, for example after a reboot, leaves one behind) is stale: overwrite it with the new `pending` below. If a container is still running, report the run as in progress and stop.
+
+Post `pending` next: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
 
 Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string). Write every step script and confirm they exist (for example `ls` or `test -s` on each) in one tool batch; start the first container only in a later batch, never in the same batch as the writes, so a container never starts before its script is on disk. Then run each with this exact shape (one container per command, `<name>` = `adlc-ci-<PR or base>-<sha7>-<i>`):
 ```bash
@@ -84,6 +86,7 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
   <sub>`role: ci` · `tool: <tool>` · `model: <model>`</sub>
   ~~~
 - Final status: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars; baseline runs omit `target_url`).
+- **Killed or aborted run:** if the run is stopped before the final status (timeout kill, cancelled session, engine failure), post `state=error` for the same `sha` and context with a short description (`run interrupted; re-run ci on the PR`) before cleanup, when the shell is still available; the stale-pending rule above covers the case where it was not.
 - Read the status back (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
 - Clean up (only after failing logs were kept): `chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"` (language caches can leave read-only files under `$work`) and `git update-ref -d refs/adlc-ci/<PR>` (PR runs only).
 - Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names, the comment URL and the retained log directory; `CI_NO_SHELL` when no shell tool is available (nothing posted).

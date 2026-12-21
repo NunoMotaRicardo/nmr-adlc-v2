@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `reviewer` decides the Code Owner gate mechanically (`reviewDecision`, `mergeStateStatus`, CODEOWNERS match with matched paths listed; `REVIEW_REQUIRED` with auto-merge set returns `ESCALATED`) and prints the counted figure and exclusion globs in size escalations; docs state that only `implement.changed_loc_exclude` is read (#216, #217).
+- `ci` treats a `pending` status with no running CI container as stale and overwrites it, documents recovery, and posts a final `error` status when a run is killed (#221).
+- `improve` adds each filed local issue to the `github.project` board in Backlog, reads it back and reports misses or a skipped placement (#223).
+
 ## [0.15.0] - 2026-12-21
 
 ### Added

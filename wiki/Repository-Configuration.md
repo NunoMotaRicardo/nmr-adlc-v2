@@ -135,7 +135,7 @@ review:
 | `identities.improver` | Optional bot identity for `improve` (falls back to `pm`) |
 | `implement.require_plan_approval` | `medium` \| `high` \| `never` — needs the `plan-approved` label |
 | `implement.max_changed_loc` | Ceiling on changed lines including tests and specs for one slice; `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits |
-| `implement.changed_loc_exclude` | Optional path globs not counted toward `max_changed_loc`; when absent every changed file counts, including tests and specs. `implement` and `reviewer` both use this definition |
+| `implement.changed_loc_exclude` | Optional path globs not counted toward `max_changed_loc`; when absent every changed file counts, including tests and specs. `implement` and `reviewer` both use this definition. Only this key is read: counting rules written as comments or prose are ignored, and `reviewer` prints the counted figure and the globs applied in every size escalation |
 | `implement.on_red_base` | `stop` (default) \| `flag`: what `implement` does when the base branch's CI is red; missing or pending always asks |
 | `review.documentation_standard` | `lean` (default); runtime interface contracts (MCP tool descriptions, CLI help) are exempt |
 | `security.report_dir` | Where `/security` saves reports |
