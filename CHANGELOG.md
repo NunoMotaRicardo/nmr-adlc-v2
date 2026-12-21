@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-21
+
 ### Changed
 - `reviewer` decides the Code Owner gate mechanically (`reviewDecision`, `mergeStateStatus`, CODEOWNERS match with matched paths listed; `REVIEW_REQUIRED` with auto-merge set returns `ESCALATED`) and prints the counted figure and exclusion globs in size escalations; docs state that only `implement.changed_loc_exclude` is read (#216, #217).
 - `ci` treats a `pending` status with no running CI container as stale and overwrites it, documents recovery, and posts a final `error` status when a run is killed (#221).
@@ -217,7 +219,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.12.0...v0.13.0
