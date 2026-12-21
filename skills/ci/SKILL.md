@@ -20,6 +20,9 @@ You are a thin orchestrator for the fresh-context **`ci` agent** (`<this skill's
 3. Spawn `ci` with the PR number (or ref), repo root, and `plugin_root` (`<this skill's directory>/../..`). **Fallback:** if the host loads plugin agents read-only or `ci` returns `CI_NO_SHELL`, run `agents/ci.md` inline or in a command-capable subagent with the same brief and rules (per-command `GH_TOKEN`, pinned SHA, container only).
 4. Relay the result in one or two lines: status and failing steps with the comment link and retained log directory, or `NEEDS_CONFIRMATION` / `MISSING_SCOPE` / `CI_NO_SHELL` (use the fallback in step 3) / engine unavailable with what to fix (run the `ci-setup` skill, which checks the engine and fills `ci.*`).
 
+## Recovery
+A `pending` status with no run behind it (reboot, killed session) is stale: re-run `ci` on the PR (`/ci <PR>`). The agent finds no running CI container for that head SHA, overwrites the status and runs again; a killed run posts a final `error` status when it still can.
+
 ## Rules
 - Never fix failures here; fixes go through `implement` (`pr-feedback.md`) or the PR author.
 - Never run an untrusted PR without the user's yes in this conversation for that exact SHA.

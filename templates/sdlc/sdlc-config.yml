@@ -155,7 +155,8 @@ implement:
   # leaving headroom for tester and reviewer commits.
   max_changed_loc: 500
   # [OPTIONAL] Path globs not counted toward `implement.max_changed_loc`; when the key is absent every changed file counts, including tests and specs.
-  # `implement` and `reviewer` count changed lines with this definition.
+  # `implement` and `reviewer` count changed lines with this definition. Only `changed_loc_exclude` is machine-read: a counting rule written as a comment
+  # or in prose next to `max_changed_loc` is ignored, and `reviewer` prints the counted figure and the globs it applied in every size escalation.
   # changed_loc_exclude: []
   # [OPTIONAL] medium | high | never (default never). Slices at or above this Complexity need the
   # `plan-approved` label before `implement` starts.
