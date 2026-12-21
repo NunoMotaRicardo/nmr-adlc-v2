@@ -10,6 +10,7 @@ Everything in `SKILL.md` (agents, tiered pipeline, escalation gates, bot identit
 - Use for a **dependent chain in one repo** (each issue `Depends On` the previous) when separate reviews or independent rollback of each step are wanted.
 - Never use for independent slices that only overlap on files: those are batched (`batch.md`) or run in waves (`skills/pm/slice.md` §3).
 - Otherwise a dependent chain stays a `batch` (one PR). Never mix repos in one stack.
+- Prefer sequential single PRs (each opened after the previous merges) when a child edits files its parent also touched, or the parent already has review fix-up commits: a squash merge rewrites the parent's history, so merging `<default_branch>` into such a child can conflict heavily.
 
 ## 1. Branches & PRs
 - Run the base CI check (`SKILL.md` step 1b) once for the stack.
@@ -36,7 +37,8 @@ Merge strictly parent first.
 
 **After the parent PR merges** (keep its branch until its children are retargeted; the reviewer omits `--delete-branch` when open PRs are based on it):
 1. Retarget the next child: `gh pr edit <child_PR> --base <default_branch>`. If the repo auto-deletes head branches on merge, GitHub retargets the children itself and this step is a no-op (check `baseRefName`).
-2. `coder` merges `origin/<default_branch>` into the child branch and pushes. Squash merges replay the parent's change as one new commit, so the child's history still holds the parent's commits and identical edits on both sides usually resolve cleanly. `coder` reviews the result: `git diff origin/<default_branch>...HEAD` must show only the child's own change; fix anything else.
+2. `coder` merges `origin/<default_branch>` into the child branch and pushes. Squash merges replay the parent's change as one new commit, so the child's history still holds the parent's commits; identical edits on both sides resolve cleanly only when the parent had no fix-up commits and the child does not edit the parent's files (otherwise see the recovery note below). `coder` reviews the result: `git diff origin/<default_branch>...HEAD` must show only the child's own change; fix anything else.
+   **Recovery for many conflicts:** do not rebase or force-push. Resolve them with the child's version for the child's own files and `origin/<default_branch>` for the parent's, then confirm the `git diff origin/<default_branch>...HEAD` check above. If it needs more than 2 `coder` rounds, escalate per §5 and switch the rest of the chain to sequential single PRs.
 3. Run `ci` on the new head, then spawn `reviewer` with `last_reviewed_sha` (full SHA) and `stacked_parent_sha` (the SHA recorded before the merge). This is the *Integration-Only Re-Approval* (`agents/reviewer.md`); it does not use a review round. On `APPROVE`, auto-merge or escalate as in `SKILL.md` step 5.
 4. Delete the merged parent branch (if still present), remove its worktree, run the main-checkout check (`SKILL.md` §6 step 2), repeat for the next child. The child's own `Closes #N` now takes effect on merge.
 5. Deeper stacks: once a child merges, its own child (the grandchild) repeats the pre-merge record and steps 1-4 with that child as the parent, and so on down the chain.

@@ -44,6 +44,24 @@ body:
     validations:
       required: true
 
+  - type: input
+    id: waiting_until
+    attributes:
+      label: Waiting-until
+      description: "`YYYY-MM-DD`, or `event: <text>` for an event-based wait (the Waiting queue lists those as needs manual check), or `n/a` when untimed."
+      value: "n/a"
+    validations:
+      required: true
+
+  - type: textarea
+    id: check
+    attributes:
+      label: Check
+      description: What to read back when the wait ends (query, log line, metric), or `n/a` when untimed.
+      value: "n/a"
+    validations:
+      required: true
+
   - type: textarea
     id: refs
     attributes:
