@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-21
+
 ### Added
 - `pm` Waiting branch files one native waiting-check sub-issue per unmet time-bounded criterion (`operational.yml`, or `work-item.yml` with the `operational` label), carrying `Waiting-until` and `Check`; the Waiting queue lists and dates them, closing one with evidence prompts re-auditing the parent, and they are excluded from the all-sub-issues-done check (#212).
 
@@ -207,7 +209,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.11.0...v0.12.0
