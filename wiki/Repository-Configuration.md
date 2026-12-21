@@ -91,7 +91,7 @@ implement:
   worktree_path: ".worktrees/issue-{issue}"
   branch: "issue-{issue}-{slug}"
   max_changed_loc: 500
-  # changed_loc_exclude: ["package-lock.json", "**/*.snap"]   # optional; not counted toward the ceiling
+  # changed_loc_exclude: ["package-lock.json", "**/*.snap"]   # optional; gitignore-style globs anchored at the repo root, `**` supported; `wiki/` matches its contents
 
 prototype:
   worktree_path: ".worktrees/prototype-{slug}"
