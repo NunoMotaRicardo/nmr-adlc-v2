@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-21
+
 ### Changed
 - Contract states the glob syntax for `implement.changed_loc_exclude` (gitignore-style, repo-root anchored, `**` supported, bare directory matches its contents) with directory, recursive and exact-file examples (#230).
 - New optional `implement.changed_loc_include` (path globs): when set only matching paths count toward `max_changed_loc`, then `changed_loc_exclude` subtracts; read by `implement` and `reviewer`; unset keeps current behaviour (#229).
@@ -223,7 +225,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.13.0...v0.14.0
