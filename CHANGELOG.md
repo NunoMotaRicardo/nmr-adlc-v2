@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Contract states the glob syntax for `implement.changed_loc_exclude` (gitignore-style, repo-root anchored, `**` supported, bare directory matches its contents) with directory, recursive and exact-file examples (#230).
+- New optional `implement.changed_loc_include` (path globs): when set only matching paths count toward `max_changed_loc`, then `changed_loc_exclude` subtracts; read by `implement` and `reviewer`; unset keeps current behaviour (#229).
+
 ## [0.16.0] - 2026-12-21
 
 ### Changed
