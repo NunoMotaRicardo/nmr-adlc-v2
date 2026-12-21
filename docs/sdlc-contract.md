@@ -154,6 +154,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `implement.branch` | When using `implement` | Per-issue branch template (`{issue}`, `{slug}`) |
 | `implement.max_changed_loc` | When using `implement` | Max changed lines including tests and specs for one vertical slice; `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits |
 | `implement.changed_loc_exclude` | Optional | Path globs (syntax under the table) not counted toward `implement.max_changed_loc`; when the key is absent every changed file counts, including tests and specs. `implement` (feasibility gate) and `reviewer` (escalation trigger) both count changed lines with this definition. Only this key is read: a counting rule written as a comment or in prose is ignored, and `reviewer` prints the counted figure and the globs applied (or `none: default includes tests and specs`) in every size escalation. |
+| `implement.changed_loc_include` | Optional | Path globs (same syntax) restricting which changed paths count toward `implement.max_changed_loc`. When set, only matching paths count and `implement.changed_loc_exclude` then subtracts from that set; when absent, every changed path is a candidate (current behaviour). Read by `implement` (feasibility gate) and `reviewer` (escalation trigger), which print the include and exclude globs applied. |
 | `prototype.worktree_path` | When using `prototype` | Throwaway worktree path template (`{slug}`) |
 | `prototype.branch` | When using `prototype` | Throwaway branch template (`{slug}`) |
 | `model_hints.{deep,balanced,fast}` | Optional | Maps capability tiers to concrete model names for the host tool (see [Capability Tiers](#capability-tiers)). Ignored when the host cannot choose models. |
@@ -172,7 +173,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `review.auto_merge.merge_method` | Optional | `squash` (default) \| `merge` \| `rebase` |
 | `review.auto_merge.escalate_labels` | Optional | Issue/PR labels that forbid auto-merge and escalate to human review (default `["security", "breaking-change", "needs-human-review"]`) |
 
-**Changed-line path globs** (`implement.changed_loc_exclude`, `implement.changed_loc_include`): gitignore-style patterns matched against repo-relative paths with `/` separators. A pattern is anchored at the repo root (`docs/` matches only the top-level `docs/`); `*` matches within one path segment, `**` matches any number of segments, and a trailing `/` or a bare directory name matches every file beneath it. Examples: `wiki/` (a directory and its contents), `**/*.md` (recursive file type), `package-lock.json` (one exact file at the repo root).
+**Changed-line path globs** (`implement.changed_loc_include`, `implement.changed_loc_exclude`): gitignore-style patterns matched against repo-relative paths with `/` separators. A pattern is anchored at the repo root (`docs/` matches only the top-level `docs/`); `*` matches within one path segment, `**` matches any number of segments, and a trailing `/` or a bare directory name matches every file beneath it. Examples: `wiki/` (a directory and its contents), `**/*.md` (recursive file type), `package-lock.json` (one exact file at the repo root).
 
 ---
 

@@ -158,6 +158,8 @@ implement:
   # `implement` and `reviewer` count changed lines with this definition. Only `changed_loc_exclude` is machine-read: a counting rule written as a comment
   # or in prose next to `max_changed_loc` is ignored, and `reviewer` prints the counted figure and the globs it applied in every size escalation.
   # Glob syntax (contract: docs/sdlc-contract.md): gitignore-style, anchored at the repo root, `**` supported, `wiki/` matches its contents.
+  # [OPTIONAL] Path globs restricting what counts: when set, only matching paths count toward `max_changed_loc`, then `changed_loc_exclude` subtracts. Unset = every path counts.
+  # changed_loc_include: ["src/**", "cli/**"]
   # changed_loc_exclude: []
   # [OPTIONAL] medium | high | never (default never). Slices at or above this Complexity need the
   # `plan-approved` label before `implement` starts.
