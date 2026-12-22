@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-22
+
 ### Added
 - `setup` offers to add a missing `waiting` or `sign_off` board status through the API, keeping existing option IDs and verifying every item's status; the contract no longer requires the GitHub UI and marks both keys optional with label parity (#234).
 - Private `project` feeding a public `target`: `setup` flags it and offers to record the rule, `pm` writes sub-issues in fresh words (links allowed, no quotes or copies), and the target issue forms use spec references as placeholders (#235).
@@ -240,7 +242,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.14.0...v0.15.0
