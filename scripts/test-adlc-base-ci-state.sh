@@ -47,7 +47,7 @@ export T_CFG="$t/cfg" T_FIX="$t/fix"
 run() { PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" "$@" 2>/dev/null; }
 
 gh_case() { # $1 name, $2 runs json, $3 status json, $4 expected
-  printf 'ci:\n  provider: github\n' > "$t/cfg"
+  printf 'github:\n  slug: "o/r"\nci:\n  provider: github\n' > "$t/cfg"
   echo "$2" > "$t/fix/runs.json"; echo "$3" > "$t/fix/status.json"
   expect "github $1" "$4" "$(run main o/r)"
 }
@@ -60,7 +60,7 @@ gh_case "101 runs, 100 read, all green is not pass" "{\"total_count\":101,\"chec
 gh_case "truncated page with a visible failure" '{"total_count":101,"check_runs":[{"status":"completed","conclusion":"failure"}]}' "$none" fail
 gh_case "no runs" '{"check_runs":[]}' "$none" none
 
-printf 'identities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n  status_context: "adlc/ci"\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nidentities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n  status_context: "adlc/ci"\n' > "$t/cfg"
 ag_case() { # $1 name, $2 statuses json, $3 expected
   echo "$2" > "$t/fix/statuses.json"; expect "agent $1" "$3" "$(run main o/r)"
 }
@@ -85,11 +85,11 @@ for args in "" "main" "--role" "main bad" "-x o/r" "--role Bad main o/r" "main o
   expect "bad usage [$args] exits non-zero" 1 "$([ "$rc" -ne 0 ] && echo 1 || echo 0)"
   expect "bad usage [$args] prints nothing on stdout" "" "$out"
 done
-printf 'ci:\n  provider: bogus\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nci:\n  provider: bogus\n' > "$t/cfg"
 expect "unknown provider prints nothing" "" "$(run main o/r)"
 
 # Adversarial edge cases (tester): conclusion mapping, mixed states, API errors must never read as pass.
-printf 'ci:\n  provider: github\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nci:\n  provider: github\n' > "$t/cfg"
 echo '{"state":"pending","statuses":[]}' > "$t/fix/status.json"
 gh_case "neutral+skipped only" '{"check_runs":[{"status":"completed","conclusion":"neutral"},{"status":"completed","conclusion":"skipped"}]}' "$none" pass
 gh_case "cancelled run" '{"check_runs":[{"status":"completed","conclusion":"success"},{"status":"completed","conclusion":"cancelled"}]}' "$none" fail
@@ -108,7 +108,7 @@ for e in runs status; do
   expect "API error on $e exits non-zero" 1 "$([ "$rc" -ne 0 ] && echo 1 || echo 0)"; rm "$t/fix/err-$e"
 done
 
-printf 'identities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nidentities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n' > "$t/cfg"
 ag_case "default context adlc/ci" "$(st success 2026-01-01T00:00:00Z)" pass
 ag_case "error state" "$(st error 2026-01-01T00:00:00Z)" fail
 ag_case "login without [bot] suffix matches" "$(st success 2026-01-01T00:00:00Z ci-bot)" pass
@@ -116,23 +116,23 @@ ag_case "newer foreign pending does not mask own success" '[{"context":"adlc/ci"
 ag_case "older success, newer failure" '[{"context":"adlc/ci","state":"success","created_at":"2026-01-01T00:00:00Z","creator":{"login":"ci-bot[bot]"}},{"context":"adlc/ci","state":"failure","created_at":"2026-02-01T00:00:00Z","creator":{"login":"ci-bot[bot]"}}]' fail
 ag_case "null creator" '[{"context":"adlc/ci","state":"success","created_at":"2026-01-01T00:00:00Z","creator":null}]' none
 : > "$t/fix/err-statuses"; ag_case "API error prints nothing" "$(st success 2026-01-01T00:00:00Z)" ""; rm "$t/fix/err-statuses"
-printf 'identities:\n  tester:\n    git_name: "t-bot[bot]"\nci:\n  provider: agent\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nidentities:\n  tester:\n    git_name: "t-bot[bot]"\nci:\n  provider: agent\n' > "$t/cfg"
 ag_case "falls back to tester identity" "$(st success 2026-01-01T00:00:00Z t-bot[bot])" pass
 ag_case "tester fallback rejects ci-bot" "$(st success 2026-01-01T00:00:00Z ci-bot[bot])" none
-printf 'ci:\n  provider: agent\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nci:\n  provider: agent\n' > "$t/cfg"
 ag_case "default gh user fallback" "$(st success 2026-01-01T00:00:00Z default-user)" pass
-printf 'ci:\n  provider: agent\n  status_context: "a;b"\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nci:\n  provider: agent\n  status_context: "a;b"\n' > "$t/cfg"
 expect "unsafe status_context prints nothing" "" "$(run main o/r)"
-printf 'role: standalone\n' > "$t/cfg"; echo '{"check_runs":[]}' > "$t/fix/runs.json"; echo "$none" > "$t/fix/status.json"
+printf 'github:\n  slug: "o/r"\nrole: standalone\n' > "$t/cfg"; echo '{"check_runs":[]}' > "$t/fix/runs.json"; echo "$none" > "$t/fix/status.json"
 expect "no ci block defaults to github (none)" "none" "$(run main o/r)"
 # Token never leaks to the environment of the caller or of children other than the gh call.
-printf 'ci:\n  provider: github\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nci:\n  provider: github\n' > "$t/cfg"
 envout=$(PATH="$t/bin:$PATH" bash -c '"$1" --role coder main o/r >/dev/null 2>&1; env | grep -c "tok-coder"' _ "$t/scripts/adlc-base-ci-state")
 expect "token not exported to caller env" "0" "$envout"
 rc=0; out=$(PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" --role coder main o/r 2>&1 >/dev/null | grep -c "tok-coder"); expect "token not echoed to stderr" "0" "$out"
 
 # Agent CI merged-PR tree-SHA fallback (when <ref> has no status of its own).
-printf 'identities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n  status_context: "adlc/ci"\n' > "$t/cfg"
+printf 'github:\n  slug: "o/r"\nidentities:\n  ci:\n    git_name: "ci-bot[bot]"\nci:\n  provider: agent\n  status_context: "adlc/ci"\n' > "$t/cfg"
 reset_fb() {
   rm -f "$t/fix"/commit-*.json "$t/fix"/statuses-*.json "$t/fix/pulls.json" "$t/fix"/err-commit* "$t/fix"/err-pulls "$t/fix"/err-statuses-* "$t/fix/drift-note"
   : > "$t/fix/calls"
@@ -389,5 +389,22 @@ rc=0; out=$(run main o/r) || rc=$?
 expect "agent fallback null pulls JSON prints none" none "$out"
 expect "agent fallback null pulls JSON exits 0" 0 "$rc"
 expect "agent fallback null pulls JSON skips head query" 0 "$(grep -Fc 'commits/sha-head' "$t/fix/calls")"
+
+# The slug argument must match the configured github.slug (case-insensitively), checked before any gh call.
+echo '{"check_runs":[]}' > "$t/fix/runs.json"; echo "$none" > "$t/fix/status.json"
+slug_cfg() { printf "$1"'ci:\n  provider: github\n' > "$t/cfg"; : > "$t/fix/calls"; }
+slug_cfg 'github:\n  slug: "o/r"\n'
+expect "slug match" none "$(run main o/r)"
+expect "slug case-only difference matches" none "$(run main O/R)"
+for case in mismatch missing; do
+  if [ $case = mismatch ]; then slug_cfg 'github:\n  slug: "o/r"\n'; else slug_cfg 'github:\n  owner: "o"\n'; fi
+  rc=0; out=$(run main other/repo) || rc=$?
+  expect "slug $case exits non-zero" 1 "$([ "$rc" -ne 0 ] && echo 1 || echo 0)"
+  expect "slug $case prints nothing on stdout" "" "$out"
+  expect "slug $case makes no gh call" "" "$(cat "$t/fix/calls")"
+done
+slug_cfg 'github:\n  slug: "o/r"\n'
+err=$(PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" main other/repo 2>&1 >/dev/null)
+expect "slug mismatch message names both" 1 "$([[ $err == *other/repo* && $err == *o/r* ]] && echo 1 || echo 0)"
 
 exit $fail

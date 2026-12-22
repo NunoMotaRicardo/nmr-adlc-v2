@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `reviewer` checks an already-enabled auto-merge before every `APPROVE`: another identity's wrong method or a fired trigger gets `COMMENT` and `ESCALATED`; its own is disabled first (#236).
+- `coder` lists every caller of a writing method for shared mutable state and guards the load-to-save span or justifies why callers cannot overlap; `reviewer` checks it (#237).
+- `adlc-base-ci-state` refuses a slug that differs from the configured `github.slug` and is documented as run from inside the target repo's checkout (#239).
+- `ci` uses the literal `mktemp` path in later calls and deletes only that path (#240).
+- `ci` and the contract forbid printing the environment or token command output (#241).
+- Git identity is set only with per-command `GIT_AUTHOR_*` / `GIT_COMMITTER_*`, and both author and committer are checked after each commit (#242).
+
 ## [0.17.0] - 2026-12-21
 
 ### Changed

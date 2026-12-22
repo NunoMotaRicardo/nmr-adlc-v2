@@ -29,45 +29,47 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): PR number (`#PR`), `baselin
 - Engine unavailable → also tell the caller to run the `ci-setup` skill.
 
 ## 2. Pin the SHA and check out
+`<work>` below and in later steps is a placeholder for the literal path `mktemp -d` prints: shell variables do not survive between calls, so write that path into every later command, clean-up included.
+
 ```bash
 origin_url=$(git config --get remote.origin.url)   # already validated by read-default-config.sh
 sha=$(GH_TOKEN="$(<printed command>)" gh pr view <PR> --repo <slug> --json headRefOid -q .headRefOid)
 git fetch -q "$origin_url" "+refs/pull/<PR>/head:refs/adlc-ci/<PR>"
 [ "$(git rev-parse refs/adlc-ci/<PR>)" = "$sha" ]   # differs: re-read headRefOid once, else stop
-work=$(mktemp -d)
-git clone -q --no-hardlinks --no-checkout "$(git rev-parse --show-toplevel)" "$work/src"
-git -C "$work/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"
-git -C "$work/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "$work/src" checkout -q --detach "$sha"
+mktemp -d   # prints <work>
+git clone -q --no-hardlinks --no-checkout "$(git rev-parse --show-toplevel)" "<work>/src"
+git -C "<work>/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"
+git -C "<work>/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "<work>/src" checkout -q --detach "$sha"
 ```
 - **Untrusted author:** if the PR author is not a trusted author (repo owner, or a configured `identities.*` bot matched by login and Bot type, per `docs/sdlc-contract.md` -> *Untrusted Issue Gate*), run only when the brief says the user confirmed this exact `sha` in chat; otherwise return `NEEDS_CONFIRMATION <sha>` and stop.
-- **Baseline run** (brief says `baseline`, ref = the default branch): resolve `sha` with `git ls-remote "$origin_url" refs/heads/<default_branch>`, clone the same way, fetch that remote branch into `refs/remotes/origin/<default_branch>`, then require `[ "$(git -C "$work/src" rev-parse refs/remotes/origin/<default_branch>)" = "$sha" ]` (the branch moved between the `ls-remote` and the fetch: stop and post nothing) and check out `sha` (it is merged code, so no author check). Post the status below, but there is no PR: skip the PR comment, never post a commit comment, and omit `target_url`.
-- Local-ref run (no PR): clone the same way, fetch the real remote default branch into `$work/src`'s `refs/remotes/origin/<default_branch>` (`git -C "$work/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"`), and check out that ref's SHA; skip every GitHub write below and report in text.
+- **Baseline run** (brief says `baseline`, ref = the default branch): resolve `sha` with `git ls-remote "$origin_url" refs/heads/<default_branch>`, clone the same way, fetch that remote branch into `refs/remotes/origin/<default_branch>`, then require `[ "$(git -C "<work>/src" rev-parse refs/remotes/origin/<default_branch>)" = "$sha" ]` (the branch moved between the `ls-remote` and the fetch: stop and post nothing) and check out `sha` (it is merged code, so no author check). Post the status below, but there is no PR: skip the PR comment, never post a commit comment, and omit `target_url`.
+- Local-ref run (no PR): clone the same way, fetch the real remote default branch into `<work>/src`'s `refs/remotes/origin/<default_branch>` (`git -C "<work>/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"`), and check out that ref's SHA; skip every GitHub write below and report in text.
 
 ## 3. Run
 **Stale pending:** first read the head SHA's statuses (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`). A `pending` entry for `<status_context>` with no running CI container for this SHA (`<engine> ps --filter name=adlc-ci-<PR or base>-<sha7>`; an interrupted run, for example after a reboot, leaves one behind) is stale: overwrite it with the new `pending` below. If a container is still running, report the run as in progress and stop.
 
 Post `pending` next: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=pending -f context=<status_context> -f description="running <n> steps"`.
 
-Write each command to its own file `$work/cmds/<i>.sh` (never interpolate it into a shell string). Write every step script and confirm they exist (for example `ls` or `test -s` on each) in one tool batch; start the first container only in a later batch, never in the same batch as the writes, so a container never starts before its script is on disk. Then run each with this exact shape (one container per command, `<name>` = `adlc-ci-<PR or base>-<sha7>-<i>`):
+Write each command to its own file `<work>/cmds/<i>.sh` (never interpolate it into a shell string). Write every step script and confirm they exist (for example `ls` or `test -s` on each) in one tool batch; start the first container only in a later batch, never in the same batch as the writes, so a container never starts before its script is on disk. Then run each with this exact shape (one container per command, `<name>` = `adlc-ci-<PR or base>-<sha7>-<i>`):
 ```bash
 timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
   <user> -e HOME=/work/.ci-home -e CI=true \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 2048 \
-  -v "$work/src:/work" -v "$work/cmds:/ci:ro" -w /work --entrypoint sh <image> /ci/<i>.sh > "$work/<i>.log" 2>&1
+  -v "<work>/src:/work" -v "<work>/cmds:/ci:ro" -w /work --entrypoint sh <image> /ci/<i>.sh > "<work>/<i>.log" 2>&1
 ```
 - **Network (`[--network none]`):** omit `--network` whenever network is allowed (uses the engine's default network — Podman rootless rejects `--network bridge`), and pass `--network none` when offline. Under `setup-only` (default), omit `--network` for `setup` and pass `--network none` for steps; under `on`, omit `--network` for both; under `off`, pass `--network none` for both.
-- **Long steps:** if your shell tool accepts a per-call timeout, request at least `timeout_minutes`. If the host moves a long-running step to the background, wait for it to finish (using the host's task/process notification or wait mechanism, never a busy loop) before reading its exit status or `$work/<i>.log` and before starting the next step.
+- **Long steps:** if your shell tool accepts a per-call timeout, request at least `timeout_minutes`. If the host moves a long-running step to the background, wait for it to finish (using the host's task/process notification or wait mechanism, never a busy loop) before reading its exit status or `<work>/<i>.log` and before starting the next step.
 - `setup` fails → mark the run `failure` without running the steps.
 - Otherwise run **every** step even after a failure; record exit code and duration. Exit 124 (timeout) → `<engine> rm -f <name>` and record `timed out`.
-- Never add flags beyond these: no `--privileged`, no engine socket mount, no `-e` from the host environment, no host paths other than `$work/src` and `$work/cmds` (read-only).
+- Never add flags beyond these: no `--privileged`, no engine socket mount, no `-e` from the host environment, no host paths other than `<work>/src` and `<work>/cmds` (read-only).
 
 ## 4. Report
-- **Keep failing logs (all runs, before any cleanup):** when a step (setup included) failed or timed out, copy the logs out of `$work`, into one directory per run (one call for all failing steps):
+- **Keep failing logs (all runs, before any cleanup):** when a step (setup included) failed or timed out, copy the logs out of `<work>`, into one directory per run (one call for all failing steps):
   ```bash
   keep="${XDG_STATE_HOME:-$HOME/.local/state}/adlc-ci/<owner>-<repo>"
-  (umask 077; mkdir -p "$keep") && logs=$(mktemp -d "$keep/<sha7>-XXXXXX") && cp "$work/<i>.log" "$work/<j>.log" "$logs/" && echo "$logs"
+  (umask 077; mkdir -p "$keep") && logs=$(mktemp -d "$keep/<sha7>-XXXXXX") && cp "<work>/<i>.log" "<work>/<j>.log" "$logs/" && echo "$logs"
   ```
-  List every failing step's log in that one `cp`. Name that directory to the caller. In the PR comment write it with `~` or `$XDG_STATE_HOME` in place of the expanded prefix (the home path holds a user name). If the copy fails, do not remove `$work`; report its path instead. Retained logs are not pruned automatically.
+  List every failing step's log in that one `cp`. Name that directory to the caller. In the PR comment write it with `~` or `$XDG_STATE_HOME` in place of the expanded prefix (the home path holds a user name). If the copy fails, do not remove `<work>`; report its path instead. Retained logs are not pruned automatically.
 - PR comment (skip for local-ref and baseline runs; a SHA with no PR never gets a comment, so a 403/404 there cannot occur):
   ~~~markdown
   ## CI — <success|failure> @ <sha7>
@@ -88,7 +90,7 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
 - Final status: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug>/statuses/<sha> -f state=<success|failure> -f context=<status_context> -f description="<passed/total> steps passed" -f target_url=<comment URL>` (description ≤ 140 chars; baseline runs omit `target_url`).
 - **Killed or aborted run:** if the run is stopped before the final status (timeout kill, cancelled session, engine failure), post `state=error` for the same `sha` and context with a short description (`run interrupted; re-run ci on the PR`) before cleanup, when the shell is still available; the stale-pending rule above covers the case where it was not.
 - Read the status back (`GH_TOKEN="$(<printed command>)" gh api repos/<slug>/commits/<sha>/statuses`); if the newest entry for the context was not created by your identity, report it.
-- Clean up (only after failing logs were kept): `chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"` (language caches can leave read-only files under `$work`) and `git update-ref -d refs/adlc-ci/<PR>` (PR runs only).
+- Clean up (only after failing logs were kept): `chmod -R u+w "<work>" 2>/dev/null; rm -rf "<work>"` (language caches can leave read-only files under `<work>`) and `git update-ref -d refs/adlc-ci/<PR>` (PR runs only). Delete only a path returned by `mktemp` in this run; if you no longer have it, leave the directory and report that.
 - Return to the caller: `CI_SUCCESS <sha>` or `CI_FAILURE <sha>` with failing step names, the comment URL and the retained log directory; `CI_NO_SHELL` when no shell tool is available (nothing posted).
 
 ## Hard Rules
@@ -96,4 +98,5 @@ timeout <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
 - Never edit, commit or push code, approve, review or merge.
 - Never run against a SHA other than the pinned one, and never post a status for a SHA you did not run.
 - Never read `ci.*` or `quality_gates.*` from anywhere but the default-branch config; never read secrets from files.
+- Never print the environment (`env`, `printenv`, bare `set`, `export -p`, `declare -x`, shell tracing) or a token command's output; test a variable without printing its value (`[ -n "${NAME:-}" ] && echo set`). If a secret appears anyway, stop, copy it nowhere and tell the user to rotate it.
 - **Friction check:** if any instruction here was ambiguous or forced an improvised step, record it per `<plugin>/skills/improve/capture.md`.
