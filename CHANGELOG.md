@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `audit`: from a `role: project` repo with no repo named, it lists the targets and asks which repo to measure, and always names the measured repo first (feedback #261, #266).
+- `setup` checks the `audit` report folder against the storage repo's structure rules and offers a CODEOWNERS entry for it; `audit` reports both problems before saving (feedback #262, #266).
+- New optional key `folders.decisions_archive`: older accepted decision records that the architecture review also reads (feedback #263, #266).
+- New optional key `audit.producers`: each audit compares a producer's contract at its default branch with what the repo uses and reports mismatches (feedback #264, #266).
+
 ## [0.19.0] - 2026-12-22
 
 ### Security

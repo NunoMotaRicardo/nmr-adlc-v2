@@ -61,6 +61,10 @@ folders:
   decisions: "docs/decisions"   # Unified immutable Decision Records (YYYY-MM-DD-<slug>.md)
   specs: "specs"                # Modular current-state invariants & contracts (1 file/domain, ≤150 lines)
   user_docs: "wiki"             # Evergreen human/end-user docs; optionally mirrored to GitHub Wiki
+  # [OPTIONAL] Folders with older accepted decision records, kept in place: read-only, read by the `audit`
+  # architecture review; valid with `decisions: null`; new records still go only to `decisions`.
+  # decisions_archive:
+  #   - "docs/adr"
 
 # [OPTIONAL] Mirrors `folders.user_docs` to the GitHub Wiki via .github/workflows/wiki-sync.yml.
 # Source folder is always `folders.user_docs` above (never duplicated here).
@@ -176,6 +180,11 @@ implement:
 # [OPTIONAL] On-demand, read-only `audit` skill (metrics in `.sdlc/audit.yml`; `deep` tier).
 # audit:
 #   report_dir: "docs/audits"       # reports + baseline.json; in the `project` repo when there is one
+#   producers:                      # repos whose contracts this repo uses; each audit compares them
+#     - slug: "<owner>/<producer-repo>"
+#       path: "../<producer-repo>"  # sibling checkout, from the main checkout
+#       contracts:                  # files or folders in the producer, read at its default branch
+#         - "<path/to/contract>"
 
 # [OPTIONAL] Areas: independently-owned slices of this repo (e.g. database, backend, frontend).
 # Each area has `.sdlc/areas/<area>.md` (template: templates/sdlc/area.md). Omit for single-area repos;

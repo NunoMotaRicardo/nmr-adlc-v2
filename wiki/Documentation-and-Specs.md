@@ -49,6 +49,7 @@ Instead of splitting decisions into parallel Functional Decision Records (FDRs) 
 - One file per decision: `<decisions>/YYYY-MM-DD-<slug>.md` with `Context`, `Evidence / Measurements`, `Decision`, `Consequences`, and optional `Supersedes:`.
 - **Immutable once accepted:** never edited in place (only superseded by a newer dated record), so ongoing maintenance cost is zero.
 - **Centralized in multi-repo mode:** in `project` + `target` setups, **all decisions live in the `project` repo** (`wiki/decisions/` by default) so there is only one place to look.
+- **Older records kept in place:** list their folders in `folders.decisions_archive`. The `/audit` architecture review reads them; new records still go only to `folders.decisions`.
 
 ---
 

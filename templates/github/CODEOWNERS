@@ -11,3 +11,5 @@
 # /deploy/            @<owner>
 # **/auth/**          @<owner>
 # **/migrations/**    @<owner>
+# `audit` report folder (`audit.report_dir`): baseline.json carries command approvals.
+# /docs/audits/       @<owner>
