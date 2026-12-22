@@ -40,7 +40,8 @@ github:
       ready: "f75ad846"
       in_progress: "47fc9ee4"
       in_review: "b3744f8a"         # Coding sub-issue: PR in review | PM Request: Review (blocking)
-      sign_off: "7d236a35"          # PM Request only: PM-approved, non-blocking, awaiting human close
+      waiting: "ba256906"           # PM Request (and its mirrored intake children): merged, only time-bounded ops criteria left; non-blocking
+      sign_off: "7d236a35"          # PM Request (and its mirrored intake children): PM-approved, non-blocking, awaiting human close
       done: "98236657"
 
 # [REQUIRED when role: target; omit for project and standalone]

@@ -9,6 +9,7 @@ none
 ## Running things
 
 - Validate: `scripts/check-versions.sh` (also runs `scripts/check-wording.sh` and the `scripts/test-*.sh` suites)
+- Token lint: every `gh` command written in `agents/*.md`, read-only ones included, needs the per-command `GH_TOKEN=` prefix; `scripts/check-agent-tokens.sh` rejects it otherwise. <!-- Updated: 2026-12-22 — a missing prefix failed a gate run -->
 - Release (local only, never pushes): `scripts/release.sh X.Y.Z` from a clean `main` after adding a `CHANGELOG.md` entry
 - Required tools: `bash`, `git`, `gh`, `python3`
 
