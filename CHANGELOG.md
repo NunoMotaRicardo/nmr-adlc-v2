@@ -6,7 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Acceptance audit outcome *Owner action needed* (merged and verified, but a deployment, secret or configuration is pending): `Review` with a `Blocked-on: owner action` line and one operational sub-issue per action (#238, #243).
+
 ### Changed
+- Linked intake children follow their Request's board status (#233).
+- `pm` maps every enumerated Request item to a sub-issue before filing, and treats a missing-data criterion without stale-data behaviour as ambiguous (#244).
 - `reviewer` checks an already-enabled auto-merge before every `APPROVE`: another identity's wrong method or a fired trigger gets `COMMENT` and `ESCALATED`; its own is disabled first (#236).
 - `coder` lists every caller of a writing method for shared mutable state and guards the load-to-save span or justifies why callers cannot overlap; `reviewer` checks it (#237).
 - `adlc-base-ci-state` refuses a slug that differs from the configured `github.slug` and is documented as run from inside the target repo's checkout (#239).
