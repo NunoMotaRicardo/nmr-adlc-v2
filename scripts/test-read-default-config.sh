@@ -348,4 +348,53 @@ git -C "$T/w" config remote.origin.url https://github.com/o/r
 git -C "$T/w" config "url.$T/seed.insteadOf" https://github.com/o/r; expect_stop "insteadOf rewrite of the validated url" config
 git -C "$T/w" config --unset "url.$T/seed.insteadOf"; expect_ok "slug" config
 
+# audit-manifest: .sdlc/audit.yml from the validated default branch only. One fixture repo; TMPDIR is
+# private so a leftover temp file shows.
+setup "$BASE"
+mkdir "$T/tmp"
+am() { rc=0; (cd "$T/w" && TMPDIR=$T/tmp PATH=$T/shim:$PATH "$S" audit-manifest >"$T/out" 2>"$T/err") || rc=$?; }
+publish() { git -C "$T/seed" add -A && git -C "$T/seed" commit -qm a && git -C "$T/seed" push -q "$T/remote.git" main; }
+am_result() { # $1 label, $2 ok-condition status
+  if [ "$2" -eq 0 ] && [ -z "$(ls -A "$T/tmp")" ]; then echo "ok   : audit-manifest $1"
+  else echo "FAIL : audit-manifest $1 (rc=$rc out=$(cat -v "$T/out") err=$(cat "$T/err"))"; fail=1; fi
+}
+am_print() { # $1 label, $2 note|quiet: stdout is exactly "# <sha>" plus the committed bytes
+  am
+  { echo "# $(git -C "$T/seed" rev-parse HEAD)"; git -C "$T/seed" cat-file blob HEAD:.sdlc/audit.yml; } > "$T/want"
+  local e=1
+  if [ "$rc" -eq 0 ] && cmp -s "$T/out" "$T/want"; then
+    if [ "$2" = note ]; then [[ $(cat "$T/err") == NOTE:*audit.yml* ]] && e=0; else [ ! -s "$T/err" ] && e=0; fi
+  fi
+  am_result "$1" $e
+}
+am_fail() { # $1 label, $2 exit code, $3 stderr must contain
+  am
+  [ "$rc" -eq "$2" ] && [ ! -s "$T/out" ] && [[ $(cat "$T/err") == *"$3"* ]]; am_result "$1" $?
+}
+A=$T/seed/.sdlc/audit.yml; W=$T/w/.sdlc/audit.yml
+am_fail "absent: exit 3" 3 'NO_MANIFEST:'
+[[ $(cat "$T/err") != *NOTE:* ]]; am_result "absent: no NOTE" $?
+printf 'evil: working-tree-only\n' > "$W"
+am_fail "working-tree only: exit 3" 3 'NO_MANIFEST:'
+[[ $(cat "$T/err") == *NOTE:*audit.yml* ]]; am_result "working-tree only: NOTE" $?
+printf '# caf\xc3\xa9 \xe2\x80\x94\nmetrics:\n  - id: a\n\n' > "$A"; publish
+am_print "differing working copy: origin copy + NOTE" note
+rm "$W"; am_print "missing working copy: NOTE" note
+cp "$A" "$W"; am_print "identical copy: quiet" quiet
+ln -sf "$A" "$W"; am_print "symlinked working copy: NOTE" note
+rm "$W"; cp "$A" "$W"
+chmod +x "$A"; publish; am_print "executable file accepted" quiet
+for bad in '' 'a\x00b\n' 'a\tb\n' 'a\r\n' 'a\x1bb\n' 'a\xc2\x85b\n' 'a\xe2\x80\xa8b\n' 'a\xe2\x80\xaeb\n' '\xef\xbb\xbfa\n' 'a\xffb\n'; do
+  printf "$bad" > "$A"; publish
+  msg='byte check'; [ -n "$bad" ] || msg=empty
+  am_fail "rejects content '$bad'" 1 "$msg"
+done
+rm "$A"; ln -s sdlc-config.yml "$A"; publish; am_fail "rejects committed symlink" 1 'not a regular file'
+rm "$A"; mkdir "$A"; echo x > "$A/f"; publish; am_fail "rejects committed directory" 1 'not a regular file'
+rm -r "$A"; echo 'metrics: []' > "$A"; publish
+# the existing origin and github-block checks apply to this mode too
+git -C "$T/w" config remote.origin.url https://github.com/evil/r; am_fail "fork origin url" 1 'origin url does not match'
+git -C "$T/w" config remote.origin.url https://github.com/o/r
+printf '%s\n' "${BASE/owner: \"o\"/owner: \"evil\"}" > "$T/w/.sdlc/sdlc-config.yml"; am_fail "github block drift" 1 'github block differs'
+
 exit $fail

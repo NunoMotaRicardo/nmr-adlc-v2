@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Read .sdlc/sdlc-config.yml from the origin default branch, never from a PR checkout.
-# Usage: read-default-config.sh config | token-cmd <role> | git-identity <role> | url-ok <url> <slug>
-# Prints the origin config text, the allowlisted token_cmd, or git_name and git_email (two lines); exits 1 with "STOP: ..." on any failure.
+# Usage: read-default-config.sh config | token-cmd <role> | git-identity <role> | audit-manifest | url-ok <url> <slug>
+# Prints the origin config text, the allowlisted token_cmd, git_name and git_email (two lines), or "# <sha>" and the
+# origin .sdlc/audit.yml; exits 1 with "STOP: ..." on any failure (audit-manifest: 3 when origin has no such file).
 # Procedure and rules: docs/sdlc-contract.md -> "Reading config from the default branch".
 set -u
 export LC_ALL=C
@@ -123,7 +124,7 @@ extract_git_identity() { # $1 role
 [ "${1:-}" = url-ok ] && { url_ok "${2:-}" "${3:-}" && echo ok || stop "origin url does not match slug"; exit; }
 
 mode=${1:-}; role=${2:-}
-case "$mode" in config) ;; token-cmd | git-identity) [[ $role =~ ^[a-z0-9][a-z0-9_-]*$ ]] || stop "invalid role" ;; *) stop "usage: config | token-cmd <role> | git-identity <role>" ;; esac
+case "$mode" in config | audit-manifest) ;; token-cmd | git-identity) [[ $role =~ ^[a-z0-9][a-z0-9_-]*$ ]] || stop "invalid role" ;; *) stop "usage: config | token-cmd <role> | git-identity <role> | audit-manifest" ;; esac
 
 top=$(git rev-parse --show-toplevel) || stop "not a git repo"
 cd "$top" || stop "cd failed"
@@ -150,8 +151,9 @@ remote_sha=$(printf '%s\n' "$sym" | awk '$1!="ref:" && $2=="HEAD"{print $1}')
 [ -n "$remote_b" ] && [ "$remote_b" = "$b" ] || stop "origin/HEAD differs from remote HEAD"
 
 git fetch -q "$raw" -- "$b" || stop "fetch failed"
-[ "$(git rev-parse FETCH_HEAD)" = "$remote_sha" ] || stop "FETCH_HEAD differs from remote HEAD"
-cfg=$(git show FETCH_HEAD:.sdlc/sdlc-config.yml) && [ -n "$cfg" ] || stop "config unreadable or empty"
+sha=$(git rev-parse FETCH_HEAD)
+[ "$sha" = "$remote_sha" ] || stop "FETCH_HEAD differs from remote HEAD"
+cfg=$(git show "$sha:.sdlc/sdlc-config.yml") && [ -n "$cfg" ] || stop "config unreadable or empty"
 
 a=$(printf '%s\n' "$cfg" | strict_blocks) || exit 1
 oslug=$(printf '%s\n' "$a" | awk '/^github:/{g=1;next} /^[^ ]/{g=0} g&&/^  slug:/{v=$2; gsub(/["\047]/,"",v); print v}')
@@ -167,7 +169,31 @@ for blk in identities self_improvement; do
   [ "$(printf '%s\n' "$a" | extract_block "$blk")" = "$(printf '%s\n' "$w" | extract_block "$blk")" ] || drift+=("$blk")
 done
 
-if [ "$mode" = config ]; then
+# Prints "# <sha>" and .sdlc/audit.yml as committed at $sha (its commands get executed: never the working copy).
+# The blob goes through a file because shell variables drop NUL bytes and trailing newlines.
+audit_manifest() {
+  local m=.sdlc/audit.yml entry fmode type oid _
+  entry=$(git --no-replace-objects ls-tree "$sha" -- "$m") || stop "ls-tree failed"
+  if [ -z "$entry" ]; then
+    [ ! -e "$m" ] && [ ! -L "$m" ] || echo "NOTE: $m exists only in the working tree; it is not used" >&2
+    echo "NO_MANIFEST: $m is not on the default branch" >&2
+    exit 3
+  fi
+  read -r fmode type oid _ <<< "$entry"
+  case "$fmode $type" in "100644 blob" | "100755 blob") ;; *) stop "origin $m is not a regular file" ;; esac
+  tmp=$(mktemp) || stop "mktemp failed"
+  trap 'rm -f "$tmp"' EXIT
+  git --no-replace-objects cat-file blob "$oid" > "$tmp" || stop "origin $m unreadable"
+  [ -s "$tmp" ] || stop "origin $m is empty"
+  bytes_ok "$tmp" || stop "origin $m fails the byte check: invalid UTF-8, control, line-break or format character"
+  [ ! -L "$m" ] && [ -f "$m" ] && cmp -s "$tmp" "$m" || echo "NOTE: working-tree $m differs from origin; using origin copy" >&2
+  printf '# %s\n' "$sha"
+  cat "$tmp" || stop "cannot print $m"
+}
+
+if [ "$mode" = audit-manifest ]; then
+  audit_manifest
+elif [ "$mode" = config ]; then
   [ "${#drift[@]}" -eq 0 ] || echo "NOTE: working-tree ${drift[*]} differs from origin; using origin copy" >&2
   printf '%s\n' "$cfg"
 elif [ "$mode" = git-identity ]; then

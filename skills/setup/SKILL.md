@@ -167,6 +167,8 @@ Fill from `templates/sdlc/` using what you detected:
 - **`quality-gates.md`** — CI workflow reference (or agent CI: image and `status_context`), SAST location, merge policy.
 - **`tooling.md`** — fresh-worktree setup command, run/query commands, required tools, env var names (never values).
 
+- **`audit.yml`** (optional): do not create it here. Say that `/audit` proposes a metric list on its first run (template `templates/sdlc/audit.yml`), with reports under `audit.report_dir` (default `docs/audits`).
+
 Mark anything you could not determine as `<TODO: ...>` rather than guessing.
 
 #### Areas (optional, monorepo-style repos)
