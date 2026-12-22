@@ -29,18 +29,27 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): PR number (`#PR`), `baselin
 - Engine unavailable → also tell the caller to run the `ci-setup` skill.
 
 ## 2. Pin the SHA and check out
-`<work>` below and in later steps is a placeholder for the literal path `mktemp -d` prints: shell variables do not survive between calls, so write that path into every later command, clean-up included.
+`<work>` below and in later steps is a placeholder for the literal path `mktemp -d` prints: shell variables do not survive between calls, so write that path (and the `sha` the second call prints) into every later command, clean-up included.
 
+First call, on its own:
 ```bash
+mktemp -d   # prints <work>
+```
+Then the rest as **one single call**, so `origin_url` and `sha` stay set:
+```bash
+( set -e
 origin_url=$(git config --get remote.origin.url)   # already validated by read-default-config.sh
 sha=$(GH_TOKEN="$(<printed command>)" gh pr view <PR> --repo <slug> --json headRefOid -q .headRefOid)
 git fetch -q "$origin_url" "+refs/pull/<PR>/head:refs/adlc-ci/<PR>"
-[ "$(git rev-parse refs/adlc-ci/<PR>)" = "$sha" ]   # differs: re-read headRefOid once, else stop
-mktemp -d   # prints <work>
+[ "$(git rev-parse refs/adlc-ci/<PR>)" = "$sha" ]   # fails: run this call once more (re-reads headRefOid), else stop
 git clone -q --no-hardlinks --no-checkout "$(git rev-parse --show-toplevel)" "<work>/src"
 git -C "<work>/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"
-git -C "<work>/src" fetch -q origin "refs/adlc-ci/<PR>" && git -C "<work>/src" checkout -q --detach "$sha"
+git -C "<work>/src" fetch -q origin "refs/adlc-ci/<PR>"
+git -C "<work>/src" checkout -q --detach "$sha"
+echo "sha=$sha" )
 ```
+The baseline and local-ref variants below use the same two calls: `mktemp -d` alone, then everything else in one call that sets `origin_url` (and `sha`) itself.
+
 - **Untrusted author:** if the PR author is not a trusted author (repo owner, or a configured `identities.*` bot matched by login and Bot type, per `docs/sdlc-contract.md` -> *Untrusted Issue Gate*), run only when the brief says the user confirmed this exact `sha` in chat; otherwise return `NEEDS_CONFIRMATION <sha>` and stop.
 - **Baseline run** (brief says `baseline`, ref = the default branch): resolve `sha` with `git ls-remote "$origin_url" refs/heads/<default_branch>`, clone the same way, fetch that remote branch into `refs/remotes/origin/<default_branch>`, then require `[ "$(git -C "<work>/src" rev-parse refs/remotes/origin/<default_branch>)" = "$sha" ]` (the branch moved between the `ls-remote` and the fetch: stop and post nothing) and check out `sha` (it is merged code, so no author check). Post the status below, but there is no PR: skip the PR comment, never post a commit comment, and omit `target_url`.
 - Local-ref run (no PR): clone the same way, fetch the real remote default branch into `<work>/src`'s `refs/remotes/origin/<default_branch>` (`git -C "<work>/src" fetch -q -- "$origin_url" "+refs/heads/<default_branch>:refs/remotes/origin/<default_branch>"`), and check out that ref's SHA; skip every GitHub write below and report in text.
