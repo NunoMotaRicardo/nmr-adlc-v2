@@ -14,6 +14,7 @@ Run **`setup`** to generate or migrate these files interactively. Normative spec
 | `.sdlc/repos.yml` | **Yes when `role: project`** | Manifest of managed sibling repos (`role: target \| tooling`, optional `kind`) |
 | `.sdlc/repo-structure.md` | **Yes** (code/IaC/ops) | Architecture layers, dependency rule, source/test/data paths, entry points *(no Folders table)* |
 | `.sdlc/tooling.md` | Recommended | Fresh-worktree dependency setup, run/query commands, env var names (never values) |
+| `.sdlc/audit.yml` | Optional | Code and live metrics the `audit` skill measures ([details](#audit-metrics-sdlcaudityml)) |
 | `.sdlc/quality-gates.md` | Recommended | CI workflow alignment, SAST location, human merge policy |
 | `.github/CODEOWNERS` | Recommended (`target` & `standalone`) | Native GitHub gate blocking autonomous merge on sensitive paths until human approves |
 | `.github/workflows/wiki-sync.yml` | Optional | Mirrors `folders.user_docs` to the GitHub Wiki (`auto_sidebar: true` generates `_Sidebar.md`) |
@@ -108,6 +109,12 @@ review:
 
 ---
 
+## Audit Metrics (`.sdlc/audit.yml`)
+
+Optional. Declares the code and live metrics `/audit` measures: each command is read-only and prints one number (template `templates/sdlc/audit.yml`; `/audit` proposes a list on its first run). Commands are taken from the default branch and a new or changed one needs your yes. Commit the list, and commit `baseline.json` to the storage repo so the next run can compare with it. Keep secrets and hostnames out of both.
+
+---
+
 ## Canonical GitHub Templates (`.github/`)
 
 | Template | `project` | `target` | `standalone` | Purpose |
@@ -141,6 +148,7 @@ review:
 | `implement.on_red_base` | `stop` (default) \| `flag`: what `implement` does when the base branch's CI is red; missing or pending always asks |
 | `review.documentation_standard` | `lean` (default); runtime interface contracts (MCP tool descriptions, CLI help) are exempt |
 | `security.report_dir` | Where `/security` saves reports |
+| `audit.report_dir` | Where `/audit` saves reports and `baseline.json` (default `docs/audits`; in the `project` repo when there is one) |
 
 Full reference: `docs/sdlc-contract.md`.
 

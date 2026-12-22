@@ -1,6 +1,6 @@
 # Skills & Agents Reference
 
-Quick lookup table for all **13 skills** (`skills/`), **6 dedicated agents** (`agents/`), and **7 optional GitHub App identities** in **adlc**.
+Quick lookup table for all **14 skills** (`skills/`), **6 dedicated agents** (`agents/`), and **7 optional GitHub App identities** in **adlc**.
 
 ---
 
@@ -18,6 +18,7 @@ Quick lookup table for all **13 skills** (`skills/`), **6 dedicated agents** (`a
 | **`implement`** | Autonomous delivery orchestrator: single issue, parallel multi-worktree fan-out (default), sequential batch (`pm`/user choice), or optional stacked PRs for dependent chains; runs `coder` → `tester` (`S`/`M`) → `reviewer` → auto-merge | Main thread orchestrating `agents/` | Delegates per agent | Respects `CODEOWNERS`, CI checks, escalation labels, and 3-round review cap. |
 | **`improve`** | Self-improvement loop: collects `Suggested .sdlc/ updates` / `Suggested plugin improvements` from agent reports, files local items as `self-improvement` issues (added to the `github.project` board in Backlog and read back; the report notes misses or "board placement skipped") and anonymised plugin items as `plugin-feedback` issues in the plugin repo | Main thread → `agents/improver.md` | `identities.improver` (falls back to `pm`) | Never commits or edits plugin files; `self_improvement.mode: ask` shows plugin drafts first. See [Plugin Feedback Loop](#plugin-feedback-loop). |
 | **`security`** | On-demand read-only OWASP-baseline SAST (`full` / `changes` / `branch`), severity-ranked report saved under `security.report_dir` | Main thread | — | Never a gate; defers to the repo's CI SAST; fixes go through `pm` → `implement`. |
+| **`audit`** | On-demand repeatable metrics (`.sdlc/audit.yml`, code and live): compares each run with the last one and a fixed reference, reports findings, saved with `baseline.json` under `audit.report_dir` | Main thread | — | Read-only; a new or changed command needs your yes; commits nothing; picked findings go to `pm`. |
 | **`pr-review`** | Standalone entrypoint invoking `agents/reviewer.md` on any PR or branch | Main thread → `agents/reviewer.md` | `identities.reviewer` | Read-only if no PR exists; `auto_merge` defaults to off when invoked manually. |
 | **`ci-setup`** | Checks and prepares the machine and repo for agent CI: engine (via `scripts/adlc-ci-engine`), image, `ci` block, bot, dry run, required check | Main thread | — | Never runs sudo; tells you the command instead. Re-runnable. |
 | **`ci`** | On-demand agent CI (`ci.provider: agent`): runs the configured steps in a container on a PR head SHA and posts the commit status | Main thread → `agents/ci.md` | `identities.ci` (falls back to `tester`) | Untrusted PRs run only after you confirm the SHA; local refs get a text-only report. |
@@ -39,7 +40,7 @@ Quick lookup table for all **13 skills** (`skills/`), **6 dedicated agents** (`a
 
 ## Capability Tiers, Briefs & Completion Bar
 
-- **Tiers, not model names.** Agents declare **deep** (`analyst`, `pm`, security-sensitive review), **balanced** (`coder`, `diagnose`, `reviewer` minimum) or **fast** (`tester` writing, mechanical checks). Optional `model_hints` in `sdlc-config.yml` maps tiers to concrete models; commit trailers and signatures still record the exact model that ran.
+- **Tiers, not model names.** Agents declare **deep** (`analyst`, `pm`, security-sensitive review; skills `security` and `audit`), **balanced** (`coder`, `diagnose`, `reviewer` minimum) or **fast** (`tester` writing, mechanical checks). Optional `model_hints` in `sdlc-config.yml` maps tiers to concrete models; commit trailers and signatures still record the exact model that ran.
 - **Brief contract.** Every agent handoff is Goal · Ref · Files in scope · Config · Done-when, passed as references. Missing testable ACs, scope or gate commands → agent returns `MISSING_SCOPE` and stops (`coder` → `pm`).
 - **Completion bar.** Delivered = ACs verified, mandatory gates passed or escalated with evidence, docs/specs updated, and **one** final report. 3 failed rounds on the same gate → stop and escalate with evidence.
 
@@ -61,6 +62,7 @@ Details: `docs/sdlc-contract.md`.
 | Check what needs your attention (`Review` & `Sign-Off`) | *"What needs my attention?"* / `/pm verify #18` | `pm` (`verify.md`) |
 | Run autonomous delivery on coding sub-issues | `/implement 42` or `/implement 42, 43, 44` | `implement` (single / `parallel.md` / `batch.md` / optional `stacked.md`) |
 | Scan for security issues | `/security branch` | `security` |
+| Measure what got better or worse | `/audit` | `audit` |
 | Feed lessons back into `.sdlc/` or the plugin | `/improve` or `/improve "<text>"` | `improve` |
 | Run an ad-hoc two-axis review on a PR/branch | `/pr-review 88` or `/pr-review main` | `pr-review` (`agents/reviewer.md`) |
 | Run agent CI on a PR (e.g. after a human push) | `/ci 88` | `ci` (`agents/ci.md`) |

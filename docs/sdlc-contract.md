@@ -37,6 +37,7 @@ Every repository declares one `role` in `.sdlc/sdlc-config.yml`:
 | `.sdlc/repos.yml` | **Yes when `role: project`**; absent otherwise | Manifest of managed sibling repos (`role: target \| tooling`) | Treated as non-umbrella (`standalone` or `target`) |
 | `.sdlc/repo-structure.md` | **Yes for code/IaC/ops repos**; optional for pure `project` repos | Architecture layers, dependency rule, code/test paths, entry points, data at rest | Slicing stops for code repos; other tools fall back with reduced accuracy |
 | `.sdlc/tooling.md` | Recommended (code/IaC repos) | Fresh-worktree dependency setup, run/query commands, required tools, env var names (never values) | Fresh worktrees may fail to run gates |
+| `.sdlc/audit.yml` | Optional | Code and live metrics the `audit` skill measures (template `templates/sdlc/audit.yml`); commands are read only from the default branch and run only once approved | `audit` treats the run as a first run and proposes a list |
 | `.sdlc/quality-gates.md` | Recommended | CI alignment, SAST location, optional local-vs.-CI gate overrides, human merge requirements | Reviewers assume CI gates lint/types/tests; agents use the default fast-local / full-in-CI split; SAST location unknown |
 | `.github/CODEOWNERS` | Recommended (`target` & `standalone`) | Enforces human approval on sensitive paths when autonomous PR merge is enabled | Sensitive-path escalations rely only on config/label rules |
 | `.github/workflows/wiki-sync.yml` | Optional | Mirrors `folders.user_docs` to the GitHub Wiki (optionally auto-generating `_Sidebar.md`) | `user_docs` is not mirrored to the GitHub Wiki |
@@ -172,6 +173,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `implement.on_red_base` | Optional | `stop` (default) \| `flag`: base branch head CI red before work starts (state read with `scripts/adlc-base-ci-state`, see *Agent CI*). `stop` halts until the user says go; `flag` continues and passes the failures as known base failures in every agent brief. Missing or pending base CI is unknown and asks the user whatever the setting (`implement` step 1b) |
 | `review.documentation_standard` | Optional | `lean` (default: types say what, comments say why; runtime interface contracts such as MCP tool descriptions are exempt) |
 | `security.report_dir` | Optional | Folder where the `security` skill saves reports (default `docs/security`) |
+| `audit.report_dir` | Optional | Folder for `audit` reports and `baseline.json` (default `docs/audits`), read from the storage repo's default-branch config: the `project` repo when there is one (one subfolder per target), else the repo itself. The baseline counts only as committed there; a public storage repo with live metrics needs the user's yes before saving |
 | `review.bots` | Optional | External automated PR reviewer logins whose comments are triaged |
 | `review.auto_merge.enabled` | Optional | Allow `reviewer` agent to squash-merge PRs once `APPROVE`d, CI is green, and all threads are resolved (default `false`) |
 | `review.auto_merge.merge_method` | Optional | `squash` (default) \| `merge` \| `rebase` |
@@ -214,7 +216,7 @@ Skills and agents never name a model. Each declares a **capability tier**; the h
 
 | Tier | Use for | Assigned to |
 |---|---|---|
-| **deep** | Planning, architecture, security-sensitive judgement | `analyst`, `pm`, `research`, `security`; `reviewer` on `security`-labelled or contract-changing PRs |
+| **deep** | Planning, architecture, security-sensitive judgement | `analyst`, `pm`, `research`, `security`, `audit`; `reviewer` on `security`-labelled or contract-changing PRs |
 | **balanced** | Implementation, debugging, routine review | `coder`, `diagnose`, `improve`/`improver`, `reviewer` (never below balanced) |
 | **fast** | Mechanical work: test writing, formatting, bulk reads | `tester` (writing), `ci`, mechanical checks |
 
