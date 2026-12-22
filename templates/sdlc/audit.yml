@@ -1,0 +1,33 @@
+# .sdlc/audit.yml - metrics the `audit` skill measures. Optional; `/audit` proposes entries on a first run.
+# Commands run only as committed on the default branch, after the user approved that exact command
+# (and the repo files it runs). They must be read-only and print one number.
+# Never put a secret, token or hostname here; read them from environment variables.
+#
+# Fields per metric:
+#   id               [REQUIRED] short unique name; do not reuse it for something else
+#   source           [REQUIRED] code (the repo) | live (a running system)
+#   command          [REQUIRED] one line, POSIX shell, run from the repo root; exits non-zero on failure
+#   unit             [REQUIRED] what the number counts: files, lines, rows, seconds, ...
+#   better           [REQUIRED] lower | higher
+#   flag_pct         [OPTIONAL] flag a worsening above this percentage (default 25)
+#   timeout_seconds  [OPTIONAL] time limit for the command (default 60)
+#   version          [REQUIRED] start at 1; raise it when the number stops being comparable
+#   area             [OPTIONAL] area name or folder the metric covers (default: whole repo)
+
+# Uncomment and adapt. With every entry commented out, the list is empty.
+metrics:
+#  - id: tracked-files
+#    source: code
+#    command: "git ls-files >/dev/null && git ls-files | wc -l"
+#    unit: files
+#    better: lower
+#    version: 1
+#
+#  - id: queue-length
+#    source: live
+#    command: "sh scripts/metrics/queue-length.sh"   # the script reads its connection from the environment
+#    unit: items
+#    better: lower
+#    flag_pct: 50
+#    timeout_seconds: 30
+#    version: 1

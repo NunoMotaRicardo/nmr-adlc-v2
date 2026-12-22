@@ -173,6 +173,10 @@ implement:
 # security:
 #   report_dir: "docs/security"     # where severity-ranked reports are saved
 
+# [OPTIONAL] On-demand, read-only `audit` skill (metrics in `.sdlc/audit.yml`; `deep` tier).
+# audit:
+#   report_dir: "docs/audits"       # reports + baseline.json; in the `project` repo when there is one
+
 # [OPTIONAL] Areas: independently-owned slices of this repo (e.g. database, backend, frontend).
 # Each area has `.sdlc/areas/<area>.md` (template: templates/sdlc/area.md). Omit for single-area repos;
 # `.sdlc/repo-structure.md` is then the only structure reference.
