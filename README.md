@@ -73,7 +73,7 @@ Everything repo-specific lives in the target repository's `.sdlc/` folder — ne
    - **GitHub Project v2:** add `Sign-Off` and (optionally) `Waiting` status options and ensure `gh` has `read:project` + `write:project`.
    - **GitHub Wiki mirroring:** enable Wikis in repo settings and create one initial page manually.
 4. **Start working:** send clear features/bugs/improvements directly to **`pm`**, or open a long-term exploration with **`analyst`**.
-5. **Measure when you want to:** **`audit`** (`/audit`) measures the code and live metrics declared in `.sdlc/audit.yml`, compares them with the last run and a fixed reference, and hands the findings you pick to `pm`.
+5. **Measure when you want to:** **`audit`** (`/audit`) measures the code and live metrics declared in `.sdlc/audit.yml`, compares them with the last run and a fixed reference, and hands the findings you pick to `pm`; `/audit architecture` reviews the structure, most-changed code first.
 
 ---
 

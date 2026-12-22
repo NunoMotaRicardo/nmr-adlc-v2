@@ -3,8 +3,8 @@ name: audit
 description: >
   On-demand, read-only audit of a repo and its live systems: measures the metrics declared in
   .sdlc/audit.yml the same way each run, compares them with the last run and a fixed reference,
-  explains what moved, and hands the findings the user picks to pm. Use for "/audit", a health
-  or baseline check, "what got worse since last time", or to set up repeatable metrics.
+  reviews code architecture, and hands picked findings to pm. Use for "/audit",
+  "/audit architecture", a health check, "what got worse since last time", or repeatable metrics.
 ---
 
 # Audit
@@ -54,6 +54,10 @@ Everything else is shown in full before it runs: id, `code` or `live`, time limi
 ## 5. Compare and explain
 Give each metric a status against `last` and against `reference` (`metrics.md`). For each one that worsened or is flagged, find why: history since the compared commit, the files or data involved.
 Then run the surprise scan and update the findings. Looking further into a live system is a new command: it needs a yes under step 3.
+
+## Architecture review
+`/audit architecture [path or area]` runs only this: step 1, then `architecture.md` and the surprise scan, then steps 6 and 7. No metric command runs and the metric table says `not run`. It reads the default branch: the sha of `git rev-parse FETCH_HEAD` noted right after step 1's `config` run in the measured repo, with `git show` and `git grep <sha>`. Metric entries in `baseline.json` stay untouched, and findings outside the scope are `not checked`.
+A plain `/audit` adds the review after step 5, at the commit the metrics ran on: on the first audit (no committed baseline holds a value) over everything, later only on areas where a code metric worsened against `last` or is flagged (the metric's `area`, else the files changed since that commit). The report says whether it ran, and on what.
 
 ## 6. Report and save
 - If the storage repo is public (`gh repo view <slug> --json visibility -q .visibility`; unreadable counts as public) and the list has a `live` metric, ask before writing any file there. Without a yes, give the report in chat and save nothing.

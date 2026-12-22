@@ -111,7 +111,7 @@ review:
 
 ## Audit Metrics (`.sdlc/audit.yml`)
 
-Optional. Declares the code and live metrics `/audit` measures: each command is read-only and prints one number (template `templates/sdlc/audit.yml`; `/audit` proposes a list on its first run). Commands are taken from the default branch and a new or changed one needs your yes. Commit the list, and commit `baseline.json` to the storage repo so the next run can compare with it. Keep secrets and hostnames out of both.
+Optional. Declares the code and live metrics `/audit` measures: each command is read-only and prints one number (template `templates/sdlc/audit.yml`; `/audit` proposes a list on its first run). Commands are taken from the default branch and a new or changed one needs your yes. Commit the list, and commit `baseline.json` to the storage repo so the next run can compare with it. Keep secrets and hostnames out of both. The architecture review (`/audit architecture`) needs no metric list.
 
 ---
 

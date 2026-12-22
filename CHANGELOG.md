@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - `read-default-config.sh audit-manifest` prints the default branch's commit SHA and its `.sdlc/audit.yml`, never the working-tree copy; exit 3 means the file is not there (#254).
 - `audit` skill: measures the code and live metrics a repo declares in `.sdlc/audit.yml` (new template), compares each run with the last one and a fixed reference in `baseline.json`, reports findings and hands the ones you pick to `pm`; new or changed commands need approval; new key `audit.report_dir` (default `docs/audits`) (#255, #198).
+- `audit` reviews code architecture, most-changed code first, using only git: layer breaches, cycles, mixed or pass-through modules, scattered or duplicated concepts, leaky or missing boundaries and hidden coupling; `/audit architecture [path or area]` runs it alone (#256, #198).
 
 ## [0.18.0] - 2026-12-22
 
