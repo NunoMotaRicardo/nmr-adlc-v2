@@ -13,7 +13,11 @@ dirs=()
 for d in agents skills docs; do [[ -d $d ]] && dirs+=("$d"); done
 ((${#dirs[@]})) || { echo "ERROR: $root has no agents/, skills/ or docs/" >&2; exit 2; }
 status=0
+# grep exits 1 for "no text files"; 2 or more is an error and must not read as an empty, clean list
+files=$(grep -rlI . "${dirs[@]}"); rc=$?
+((rc <= 1)) || { echo "ERROR: cannot list the files to check (grep exit $rc)" >&2; exit 2; }
 while IFS= read -r f; do
+  [[ -n $f ]] || continue
   awk -v F="$f" '
     BEGIN {
       q = "[\"\047]"
@@ -44,5 +48,5 @@ while IFS= read -r f; do
     }
     END { if (buf != "") check(buf, start); exit bad }
   ' "$f" >&2 || status=1
-done < <(grep -rlI . "${dirs[@]}")
+done <<< "$files"
 exit $status

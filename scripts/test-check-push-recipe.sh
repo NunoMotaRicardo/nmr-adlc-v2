@@ -90,6 +90,10 @@ mkdir -p "$T/empty"
 expect empty 2
 expect nonexistent 2
 
+# a grep that errors must not read as "no files, nothing wrong"
+mkdir "$T/shim"; printf '#!/bin/bash\nexit 2\n' > "$T/shim/grep"; chmod +x "$T/shim/grep"
+PATH=$T/shim:$PATH expect bad 2 "cannot list the files"
+
 # the reset behaves as the lint assumes: an ambient URL-scoped helper no longer answers first
 ambient='!f() { echo username=ambient; echo password=a; }; f'
 role='!f() { echo username=role; echo password=r; }; f'

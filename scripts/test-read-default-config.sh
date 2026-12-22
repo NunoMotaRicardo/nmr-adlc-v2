@@ -214,6 +214,42 @@ setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\xe2\x80\xae bidi/')"; exp
 setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\xc2\x9b csi/')"; expect_stop "C1 control" config
 setup "$(printf '%s\n' "$BASE" | sed 's/^# comment/# c\x01 ctl/')"; expect_stop "C0 control" config
 
+# The byte check must not depend on `grep -P` (absent on stock macOS/BSD) and must reject on any tool error.
+# The working-tree copy is checked before any network step, so one fixture repo serves every case.
+mkdir "$T/nogrepP"
+cat > "$T/nogrepP/grep" <<'SH'
+#!/bin/bash
+for a in "$@"; do case "$a" in --perl-regexp | -[!-]*P* | -P*) echo "grep: invalid option -- P" >&2; exit 2 ;; esac; done
+exec "$REAL_GREP" "$@"
+SH
+chmod +x "$T/nogrepP/grep"; REAL_GREP=$(command -v grep); export REAL_GREP
+bytes_case() { # $1 label, $2 printf text put before BASE, $3 shim dir name
+  { printf "$2"; printf '%s\n' "$BASE"; } > "$T/w/.sdlc/sdlc-config.yml"
+  if out=$(cd "$T/w" && PATH=$T/$3:$T/shim:$PATH "$S" config 2>&1); then echo "FAIL (passed): $1"; fail=1
+  elif [[ $out == *"STOP: unsupported config syntax: invalid UTF-8, control, line-break or format character"* ]]; then echo "ok   : stops: $1"
+  else echo "FAIL (wrong message): $1 -> $out"; fail=1; fi
+}
+setup "$BASE"
+for c in '\x00' '\x01' '\t' '\x0b' '\r' '\x1b' '\x1f' '\x7f' '\xc2\x80' '\xc2\x85' '\xc2\x9f' \
+  '\xe2\x80\x8b' '\xe2\x80\x8f' '\xe2\x80\xa8' '\xe2\x80\xa9' '\xe2\x80\xaa' '\xe2\x80\xae' '\xe2\x81\xa0' '\xe2\x81\xa9' '\xef\xbb\xbf' '\xff'; do
+  bytes_case "no grep -P: $c" "# c${c}x\n" nogrepP
+done
+# a sequence split over two 16-byte dump lines, after its first and its second byte
+bytes_case "no grep -P: split after byte 1" '# 3456789012345\xe2\x80\xaex\n' nogrepP
+bytes_case "no grep -P: split after byte 2" '# 345678901234\xe2\x80\xaex\n' nogrepP
+# neighbours of the rejected ranges, accents and an em dash stay accepted
+{ printf '# caf\xc3\xa9 \xc3\x85 \xc2\xa0 \xe2\x80\x8a \xe2\x80\x90 \xe2\x80\x94 \xe2\x80\xaf \xe2\x81\xaa \xef\xbb\xbe ~\n'; printf '%s\n' "$BASE"; } > "$T/w/.sdlc/sdlc-config.yml"
+PATH=$T/nogrepP:$PATH expect_ok "slug" config
+# each tool missing (127) or failing after complete output: a clean file is still rejected
+for t in iconv od awk; do
+  real=$(command -v "$t"); mkdir "$T/no-$t" "$T/late-$t"
+  printf '#!/bin/bash\nexit 127\n' > "$T/no-$t/$t"
+  printf '#!/bin/bash\n"%s" "$@"\nexit 1\n' "$real" > "$T/late-$t/$t"
+  chmod +x "$T/no-$t/$t" "$T/late-$t/$t"
+  bytes_case "$t missing" '' "no-$t"
+  bytes_case "$t fails after its output" '' "late-$t"
+done
+
 # git-identity: exactly two stdout lines (name, email), exact role key, fail closed with empty stdout
 ID='default_branch: main
 github:

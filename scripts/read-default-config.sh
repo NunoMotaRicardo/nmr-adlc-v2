@@ -23,14 +23,22 @@ url_ok() { # $1 url, $2 slug
 # UTF-8 is allowed in comments and untrusted blocks but never in the trusted blocks. Also rejects top-level lines that are not `key:`, the trusted keys anywhere but one plain top-level
 # occurrence, and inside trusted blocks anything but `key: scalar`/`- scalar` where scalar is plain or
 # simply quoted (no block scalars, flow style, anchors, aliases, tags, merge keys).
-bytes_ok() { # $1 file: valid UTF-8, no control/line-break/format characters other than LF
-  iconv -f UTF-8 -t UTF-8 "$1" >/dev/null 2>&1 || return 1
-  ! grep -qaP '[\x00-\x09\x0B-\x1F\x7F]|\xC2[\x80-\x9F]|\xE2\x80[\xA8\xA9\x8B-\x8F\xAA-\xAE]|\xE2\x81[\xA0-\xA9]|\xEF\xBB\xBF' "$1"
-}
+bytes_ok() ( # $1 file: valid UTF-8, no control/line-break/format characters other than LF
+  # Subshell, so pipefail stays local: success needs every tool to exit 0. No `grep -P` (absent on macOS/BSD).
+  set -o pipefail
+  iconv -f UTF-8 -t UTF-8 < "$1" >/dev/null 2>&1 || exit 1
+  # Match on a hex dump; the last two bytes of each dump line carry over so a split sequence still matches.
+  od -An -v -tx1 < "$1" 2>/dev/null | awk '
+    NF == 0 { next }
+    { $1 = $1; line = " " tail " " $0; tail = $(NF - 1) " " $NF }
+    line !~ /^[0-9a-f ]+$/ { exit 1 }
+    line ~ / (0[0-9b-f]|1[0-9a-f]|7f)/ { exit 1 }
+    line ~ / c2 [89][0-9a-f]| e2 80 (8[b-f]|a[89a-e])| e2 81 a[0-9]| ef bb bf/ { exit 1 }' 2>/dev/null
+)
 
 strict_blocks() {
   local f rc; f=$(mktemp) || return 1
-  cat > "$f"
+  cat > "$f" || { rm -f "$f"; echo "STOP: cannot copy the config for checking" >&2; return 1; }
   bytes_ok "$f" || { rm -f "$f"; echo "STOP: unsupported config syntax: invalid UTF-8, control, line-break or format character" >&2; return 1; }
   strict_awk < "$f"; rc=$?; rm -f "$f"; return $rc
 }

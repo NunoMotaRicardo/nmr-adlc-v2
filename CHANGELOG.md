@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- `read-default-config.sh` no longer needs `grep -P` for its hidden-character check. Where `grep` lacks it (stock macOS/BSD) the check accepted files with control, bidi, line-break or format characters; it now rejects them there too, and any tool error in the check rejects the file (#258).
+- `check-push-recipe.sh` fails when `grep` cannot list the files to check, instead of passing (#258).
+
 ### Added
 - `read-default-config.sh audit-manifest` prints the default branch's commit SHA and its `.sdlc/audit.yml`, never the working-tree copy; exit 3 means the file is not there (#254).
 - `audit` skill: measures the code and live metrics a repo declares in `.sdlc/audit.yml` (new template), compares each run with the last one and a fixed reference in `baseline.json`, reports findings and hands the ones you pick to `pm`; new or changed commands need approval; new key `audit.report_dir` (default `docs/audits`) (#255, #198).
