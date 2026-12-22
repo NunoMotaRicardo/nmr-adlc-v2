@@ -55,6 +55,7 @@ Report what you found, then confirm one at a time:
    - **`role: target`** — confirm `project_repo.slug` and `project_repo.path` (e.g. `../<project-repo>`), verifying whether the sibling checkout exists.
    - **`role: project`** — build `.sdlc/repos.yml` from the template: one entry per managed repo (`name`, `owner`, `clone_url`, `path` as sibling directory, `role: target | tooling`, optional `kind: code | operations | infra | docs`, `notes`). Remind the user that each `target` repo needs its own `.sdlc/` (`role: target` + `project_repo`) and missing sibling checkouts must be cloned by hand.
    - **`role: standalone`** — omit both `repos.yml` and `project_repo`.
+4. **Visibility pairing** (`project` and `target` only; `standalone` has none): read the project repo's and each target repo's visibility with `gh repo view <slug> --json visibility -q .visibility`; unreadable → ask the user. A `PRIVATE` or `INTERNAL` project with a `PUBLIC` target: say that sub-issues, PRs and commits in the target will be public, and offer to record this rule in both repos' agent instructions (`AGENTS.md`, else `CLAUDE.md`; a missing sibling checkout is left to the user), written in step 9 without naming the private repo in the public one: "A private project repo feeds a public target repo, so target sub-issues, PRs and commits are public. Write them in fresh words that stand alone: links to private records are allowed, quotes and copies are not."
 
 ### 2. Choose the four documentation folders (`folders` in `sdlc-config.yml`)
 Every documentation path lives once in `sdlc-config.yml` under `folders` (repo-relative path without trailing slash, or `null` if absent). Use the role defaults in `docs/sdlc-contract.md` → *Documentation Folders* (`standalone`: `plans`, `docs/decisions`, `specs`, `wiki`; `project`: `plans`, `wiki/decisions`, `null`, `wiki`; `target` code/IaC: `null`, `null`, `specs`, `null`; `target` ops: all `null`). Ask for each folder in turn, one question at a time, with your recommendation:
@@ -115,8 +116,50 @@ Run automatically when `~/.config/adlc-bots/` (or `$ADLC_BOTS_DIR`, called `<bot
 ### 5. GitHub Project board (optional)
 Ask whether the user wants a GitHub Project v2 board. If not, omit `github.project`.
 - If `role: target` and `project_repo.path` exists with `github.project` already configured in its `.sdlc/sdlc-config.yml`, offer to copy that shared `github.project` block directly.
-- Otherwise ask for the board number (or run `gh project list --owner <owner>`), then `gh project list --owner <owner> --format json` for the node ID and `gh project field-list <number> --owner <owner> --format json` for the `Status` field ID and option IDs; map option names to `backlog`, `ready`, `in_progress`, `in_review`, optional `waiting` (non-blocking, time-bounded ops criteria), `sign_off` (non-blocking PM approval), and `done`, and confirm. If the Status field has no `waiting` option, tell the user to add it in the GitHub Projects UI (the API regenerates every option ID) and re-read the IDs; leave `waiting` unset until then.
+- Otherwise ask for the board number (or run `gh project list --owner <owner>`), then `gh project list --owner <owner> --format json` for the node ID and `gh project field-list <number> --owner <owner> --format json` for the `Status` field ID and option IDs; map option names to `backlog`, `ready`, `in_progress`, `in_review`, optional `waiting` (non-blocking, time-bounded ops criteria), optional `sign_off` (non-blocking PM approval), and `done`, and confirm. If no option maps to `waiting` or `sign_off` (a copied block included), offer to [add it](#add-a-missing-waiting-or-sign_off-status).
 - On `missing required scopes`, tell the user to run `gh auth refresh -s read:project -s write:project` themselves and retry after they confirm.
+
+#### Add a missing `waiting` or `sign_off` status
+Ask first, naming the board (it may be shared by several repos) and the option(s) to add (`Waiting`, `Sign-Off`); change nothing without a yes. On a no, leave the key(s) unset: `pm` relies on the `status:waiting` / `status:sign-off` label.
+
+Run these with the user's own `gh` session. `<tmp>` is the literal path `mktemp -d` prints (shell variables do not survive between calls).
+
+1. Save every item's status (all pages, archived items included; an item without a status is saved as `none`):
+   ```bash
+   gh api graphql --paginate -f project=<project-id> -f query='
+     query($project: ID!, $endCursor: String) { node(id: $project) { ... on ProjectV2 {
+       items(first: 100, after: $endCursor, archivedStates: [ARCHIVED, NOT_ARCHIVED]) {
+         pageInfo { hasNextPage endCursor }
+         nodes { id fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { optionId } } }
+   } } } }' --jq '.data.node.items.nodes[] | [.id, (.fieldValueByName.optionId // "none")] | @tsv' > "<tmp>/items.raw" && LC_ALL=C sort "<tmp>/items.raw" > "<tmp>/items-before.tsv"
+   ```
+2. Read the existing options:
+   ```bash
+   gh api graphql -f field=<status-field-id> -f query='
+     query($field: ID!) { node(id: $field) { ... on ProjectV2SingleSelectField { options { id name color description } } } }' \
+     --jq '.data.node.options[] | [.id, .name, .color, .description] | @tsv' > "<tmp>/options.raw" && LC_ALL=C sort "<tmp>/options.raw" > "<tmp>/options-before.tsv"
+   gh api graphql -f field=<status-field-id> -f query='
+     query($field: ID!) { node(id: $field) { ... on ProjectV2SingleSelectField { options { id name color description } } } }' \
+     --jq '.data.node.options' > "<tmp>/options.json"
+   ```
+   A failed read in step 1 or 2: stop before changing anything.
+3. Write `<tmp>/update.json`. `options` is **every** entry of `options.json`, each with its `id`, `name`, `color` and `description` unchanged, plus the new one(s) without an `id`, placed in board order (In Review, Waiting, Sign-Off, Done). An existing option sent without its `id` is recreated and its items lose their status.
+   ```json
+   {"query": "mutation($field: ID!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) { updateProjectV2Field(input: {fieldId: $field, singleSelectOptions: $options}) { projectV2Field { ... on ProjectV2SingleSelectField { options { id name } } } } }",
+    "variables": {"field": "<status-field-id>", "options": [
+      {"id": "<existing-id>", "name": "<name>", "color": "<COLOR>", "description": "<description>"},
+      {"name": "Waiting", "color": "BLUE", "description": "Merged; time-bounded checks pending"},
+      {"name": "Sign-Off", "color": "GREEN", "description": "Verified; awaiting human close"}
+   ]}}
+   ```
+4. Check that every id in `options.json` is in `update.json`, then send it once: `gh api graphql --input "<tmp>/update.json"`.
+5. Re-read, whether or not the call succeeded: repeat the first command of steps 1 and 2 into `items-after.tsv` and `options-after.tsv` (sorted the same way), then:
+   ```bash
+   LC_ALL=C comm -23 "<tmp>/options-before.tsv" "<tmp>/options-after.tsv"   # expected: no output
+   LC_ALL=C comm -23 "<tmp>/items-before.tsv" "<tmp>/items-after.tsv"       # expected: no output
+   ```
+   Items and options added since the save do not show.
+6. **Any output, or a re-read that fails:** report each line (saved option, or item ID and saved option ID) and the path of `<tmp>`, keep that folder, leave the new key(s) unset, and do not guess or repair; the user decides. **Failed call, nothing differs:** report the error and leave the key(s) unset (label only). **Success, nothing differs:** write the new option ID(s) from the response into `statuses.waiting` / `statuses.sign_off`.
 
 ### 6. Companion `.sdlc/` prose docs
 Fill from `templates/sdlc/` using what you detected:
@@ -155,6 +198,8 @@ Scaffold any chosen non-`null` folders that do not exist yet:
 
 ### 9. Write, migrate, and report
 Write `.sdlc/sdlc-config.yml`, `repo-structure.md`, `quality-gates.md`, `tooling.md`, plus `repos.yml`, `.github/` templates/workflow, new folder scaffolds, and `.gitignore` edit only if chosen — honouring the no-overwrite rule on every file.
+
+If the step 1 visibility rule was accepted, append it, in the words step 1 gives, to `AGENTS.md` (else `CLAUDE.md`; neither exists → create `AGENTS.md`) in each repo checked out here (the project repo and each public target). An existing file is only appended to, after a yes for that file. When one of the two is a symlink to the other, write the real file once; a file that already holds the rule is left as is.
 
 Then apply any folder migrations chosen in step 2 (`git mv` and fixing every broken link/path listed in the proposal). Re-run `git grep -n '<old>/'` afterwards and report any remaining reference.
 

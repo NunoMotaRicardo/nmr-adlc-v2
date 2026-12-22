@@ -35,6 +35,8 @@ When `review.auto_merge.enabled: true` and `APPROVE` is submitted, `reviewer` sq
 - Any unresolved review thread (including external bots in `review.bots`).
 - Round 3 still failing.
 
+**Auto-merge already enabled** on the PR: before approving, the reviewer checks it. If someone else enabled it with another merge method, or a trigger fires, the reviewer posts `COMMENT` instead of approving, leaves auto-merge on and returns `ESCALATED` naming who enabled it, the method and the reason. If the reviewer's own identity enabled it, it disables it and carries on.
+
 Any trigger stops auto-merge and notifies `pm` to move the parent Request to **`Review`** (`status:review`).
 
 ### Flaky CI and integration-only merges

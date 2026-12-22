@@ -25,10 +25,9 @@ body:
     id: refs
     attributes:
       label: Plan & Decision Refs
-      description: Links to the active plan map and relevant decision records.
+      description: Links to the active plan map and relevant decision records. Link private records; do not quote or copy them.
       placeholder: |
-        - `plans/active/<NN>-<slug>/0-plan_map.md`
-        - `decisions/YYYY-MM-DD-<slug>.md`
+        - `specs/<domain>.md`
     validations:
       required: false
 

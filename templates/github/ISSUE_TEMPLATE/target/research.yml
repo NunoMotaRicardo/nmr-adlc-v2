@@ -23,9 +23,9 @@ body:
     id: refs
     attributes:
       label: Spec & Decision Refs
-      description: Related plan item, decision record, or spec file.
+      description: Related plan item, decision record, or spec file. Link private records; do not quote or copy them.
       placeholder: |
-        - `plans/active/<NN>-<slug>/<N>-<item>.md`
+        - `specs/<domain>.md`
     validations:
       required: false
 

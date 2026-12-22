@@ -44,8 +44,8 @@ github:
       ready: "<option-id>"
       in_progress: "<option-id>"
       in_review: "<option-id>"     # Coding sub-issue: PR in review | PM Request: Review (blocking)
-      waiting: "<option-id>"       # Optional, PM Request only: only time-bounded ops criteria left; non-blocking
-      sign_off: "<option-id>"      # PM Request only: PM-approved, non-blocking, awaiting human close
+      waiting: "<option-id>"       # Optional, PM Request (and its mirrored intake children): only time-bounded ops criteria left; non-blocking (unset: label only)
+      sign_off: "<option-id>"      # Optional, PM Request (and its mirrored intake children): PM-approved, awaiting human close (unset: label only)
       done: "<option-id>"
 
 # Required when `role: target`; omit for `project` and `standalone`.

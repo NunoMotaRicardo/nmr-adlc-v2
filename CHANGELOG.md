@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `setup` offers to add a missing `waiting` or `sign_off` board status through the API, keeping existing option IDs and verifying every item's status; the contract no longer requires the GitHub UI and marks both keys optional with label parity (#234).
+- Private `project` feeding a public `target`: `setup` flags it and offers to record the rule, `pm` writes sub-issues in fresh words (links allowed, no quotes or copies), and the target issue forms use spec references as placeholders (#235).
+- Acceptance audit outcome *Owner action needed* (merged and verified, but a deployment, secret or configuration is pending): `Review` with a `Blocked-on: owner action` line and one operational sub-issue per action (#238, #243).
+
+### Changed
+- Linked intake children follow their Request's board status (#233).
+- `pm` maps every enumerated Request item to a sub-issue before filing, and treats a missing-data criterion without stale-data behaviour as ambiguous (#244).
+- `reviewer` checks an already-enabled auto-merge before every `APPROVE`: another identity's wrong method or a fired trigger gets `COMMENT` and `ESCALATED`; its own is disabled first (#236).
+- `coder` lists every caller of a writing method for shared mutable state and guards the load-to-save span or justifies why callers cannot overlap; `reviewer` checks it (#237).
+- `adlc-base-ci-state` refuses a slug that differs from the configured `github.slug` and is documented as run from inside the target repo's checkout (#239).
+- `ci` uses the literal `mktemp` path in later calls and deletes only that path (#240).
+- `ci` and the contract forbid printing the environment or token command output (#241).
+- Git identity is set only with per-command `GIT_AUTHOR_*` / `GIT_COMMITTER_*`, and both author and committer are checked after each commit (#242).
+
 ## [0.17.0] - 2026-12-21
 
 ### Changed

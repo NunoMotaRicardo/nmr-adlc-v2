@@ -19,7 +19,7 @@ Use **`analyst`** only when an idea is diffuse, long-term, or needs exploration 
 - For undiagnosed `bug` Requests (blank `Mechanism`), dispatches `diagnose` first.
 - Slices each Request into vertical target-repo coding sub-issues (changed lines including tests and specs, sized to about 60% of `max_changed_loc` to leave headroom for `tester` and `reviewer` commits), links them as native cross-repo sub-issues, picks **parallel multi-worktree fan-out** (default) **sequential single-PR `batch`** (also chosen when sub-issues share non-append-only files), or optionally **`stacked`** PRs for a dependent chain wanting separate reviews, and launches Layer 3 **immediately** — pausing only if you checked the Slicing Gate or scope is ambiguous.
 - Once all child coding PRs merge, `pm` runs a **Post-Delivery Acceptance Audit** against the Request's Acceptance Criteria and moves the Request to one of three terminal PM states:
-  - **`Review` (`status:review` — blocking):** something needs your attention (escalated PR, ambiguity, unresolved gap). Blocks downstream dependents.
+  - **`Review` (`status:review` — blocking):** something needs your attention (escalated PR, ambiguity, unresolved gap, or an owner action such as a deployment or secret once all code is merged, reported as `Blocked-on: owner action`). Blocks downstream dependents; one needing only the merged code may depend on the closed coding sub-issue instead.
   - **`Sign-Off` (`status:sign-off` — non-blocking):** `pm` verified everything shipped cleanly. **Does not block downstream dependents** — they unblock to `Ready` immediately while the Request waits for you to acknowledge and close it.
   - **`Waiting` (`status:waiting` — non-blocking):** everything observable is verified and merged, but some criteria are ops observations bound to a date or event. The Acceptance Report carries `Waiting-until: <date or event> · check: <what to read back>`; each unmet criterion is also filed as a native waiting-check sub-issue carrying its own `Waiting-until` and `Check` (not a delivery sub-issue; closing one with evidence prompts a re-audit); `pm` re-audits when due (no scheduler: it surfaces in the `Waiting` queue) and moves it to `Sign-Off`, back to `Review`, or keeps it waiting.
 - **Only you close PM Requests.**
@@ -37,7 +37,7 @@ Runs per coding sub-issue in isolated git worktrees with three dedicated fresh-c
 
 | Situation | Autonomous? | What happens |
 |---|---|---|
-| Clear feature / improvement / platform Request | **Yes** | `pm` slices → parallel `coder`/`tester`/`reviewer` → PR auto-merges → `pm` Acceptance Audit → **`Sign-Off`** (non-blocking) for you to close (via **`Waiting`** first if criteria are time-bounded) |
+| Clear feature / improvement / platform Request | **Yes** | `pm` slices → parallel `coder`/`tester`/`reviewer` → PR auto-merges → `pm` Acceptance Audit → **`Sign-Off`** (non-blocking) for you to close (via **`Review`** first if an owner action is needed, then **`Waiting`** if criteria are time-bounded) |
 | Normal bug Request (with or without diagnosis) | **Yes** | `pm` runs `diagnose` if needed → slices → autonomous fix + regression test + merge → **`Sign-Off`** |
 | PR touches sensitive paths in `.github/CODEOWNERS` (`.github/`, `.sdlc/`, `CLAUDE.md`, `auth/`, `deploy/`) | **Escalated** | GitHub blocks merge until you approve; parent Request moves to **`Review`** |
 | `security` / `breaking-change` Request or 3rd review round fails | **Escalated** | No auto-merge; parent Request moves to **`Review`** |
