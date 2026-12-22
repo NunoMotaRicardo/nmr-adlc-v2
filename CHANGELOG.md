@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- `read-default-config.sh` no longer needs `grep -P` for its hidden-character check. Where `grep` lacks it (stock macOS/BSD) the check accepted files with control, bidi, line-break or format characters; it now rejects them there too, and any tool error in the check rejects the file (#258).
+- `check-push-recipe.sh` fails when `grep` cannot list the files to check, instead of passing (#258).
+
 ## [0.18.0] - 2026-12-22
 
 ### Added
