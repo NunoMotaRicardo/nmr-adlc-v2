@@ -13,12 +13,13 @@ Find where the structure makes change expensive. Name the problem and what it co
 | Category (`arch-<slug>`) | Signal |
 |---|---|
 | layer breach (`layer`) | An import or call against the declared dependency direction; with none declared, against the usual one (`speculative`) |
-| dependency cycle (`cycle`) | Modules that reach each other through imports or references |
+| dependency cycle (`cycle`) | Modules that reach each other through imports or references; one finding per shortest loop |
 | unrelated reasons to change (`mixed`) | One module whose commits fall into groups with different purposes and companion files |
 | pass-through module (`pass-through`) | It mostly forwards: deleting it would only move the complexity, not spread it across callers |
 | scattered concept (`scattered`) | One kind of change needs edits in many files |
 | duplicated concept (`duplicated`) | The same rule, type or constant defined more than once |
 | leaky boundary (`leaky`) | Storage shapes, private names or vendor types used outside their module |
+| hidden coupling (`coupling`) | A file pair from step 6 with no declared reason to change together |
 | missing boundary (`boundary`) | An external system's client, query or protocol used directly from many places |
 
 A single-implementation interface alone is not a finding.

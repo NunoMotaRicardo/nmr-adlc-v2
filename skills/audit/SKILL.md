@@ -39,7 +39,7 @@ Run `<read-config> audit-manifest` in the measured repo, keeping stdout and stde
 
 ## 3. Approve
 A metric runs without asking only if the committed baseline's `approved` record has the same command string, and the files involved (`metrics.md`, worked out again at the run commit) are the same set with the same hashes.
-Everything else is shown in full before it runs: id, `code` or `live`, time limit, the command, the content of those files (or the diff from the approved version) at the commit they run from (`git show <sha>:<path>`; first run: the working tree), and anything in them that looks like it writes, sends data out or prints a secret.
+Everything else is shown in full before it runs: id, `code` or `live`, time limit, the command, the content of those files, and of every file in a listed folder (or the diff from the approved version) at the commit they run from (`git show <sha>:<path>`; first run: the working tree), and anything in them that looks like it writes, sends data out or prints a secret.
 - Ask for a yes in chat. It covers exactly what was shown; several metrics may share one question.
 - Never approve on the user's behalf. Declined, or no user to ask: do not run it; the result is `not measured`.
 - On a first run, always ask, whatever a baseline says.
