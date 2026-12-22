@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `read-default-config.sh audit-manifest` prints the default branch's commit SHA and its `.sdlc/audit.yml`, never the working-tree copy; exit 3 means the file is not there (#254).
+
 ## [0.18.0] - 2026-12-22
 
 ### Added
