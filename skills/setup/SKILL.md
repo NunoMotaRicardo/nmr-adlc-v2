@@ -199,6 +199,8 @@ Scaffold any chosen non-`null` folders that do not exist yet:
 ### 9. Write, migrate, and report
 Write `.sdlc/sdlc-config.yml`, `repo-structure.md`, `quality-gates.md`, `tooling.md`, plus `repos.yml`, `.github/` templates/workflow, new folder scaffolds, and `.gitignore` edit only if chosen — honouring the no-overwrite rule on every file.
 
+If the step 1 visibility rule was accepted, append it, in the words step 1 gives, to `AGENTS.md` (else `CLAUDE.md`; neither exists → create `AGENTS.md`) in each repo checked out here (the project repo and each public target). An existing file is only appended to, after a yes for that file. When one of the two is a symlink to the other, write the real file once; a file that already holds the rule is left as is.
+
 Then apply any folder migrations chosen in step 2 (`git mv` and fixing every broken link/path listed in the proposal). Re-run `git grep -n '<old>/'` afterwards and report any remaining reference.
 
 Finish by listing every file created, moved, modified, or skipped, all open `<TODO>` items, and reminding the user that nothing was committed — they review and commit.

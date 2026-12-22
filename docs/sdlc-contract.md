@@ -111,8 +111,8 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `ready` | Requests & coding sub-issues | Yes | Unblocked and ready to pick up |
 | `in_progress` | Requests & coding sub-issues | Yes | Actively being delivered |
 | `in_review` | Coding sub-issue: PR in review · **PM Request: `Review`** (`status:review`) | **Yes** | Needs reviewer, human revision/decision or owner action |
-| `waiting` | **PM Request only** (`status:waiting`) | **No** | Code merged/deployed and every observable criterion verified; remaining criteria are time-bounded ops observations (a date or event). Exits by `pm` re-audit, not by human close |
-| `sign_off` | **PM Request only** (`status:sign-off`) | **No** | PM verified all child PRs & ACs; unblocks downstream dependents immediately while awaiting human acknowledgement & close |
+| `waiting` | **PM Request** (`status:waiting`) and its mirrored intake children | **No** | Code merged/deployed and every observable criterion verified; remaining criteria are time-bounded ops observations (a date or event). Exits by `pm` re-audit, not by human close |
+| `sign_off` | **PM Request** (`status:sign-off`) and its mirrored intake children | **No** | PM verified all child PRs & ACs; unblocks downstream dependents immediately while awaiting human acknowledgement & close |
 | `done` | Closed issues | No | Coding sub-issue: PR merged · PM Request: human closed |
 
 - **Human-owned Request closure:** `pm` never closes a Request issue; it moves it to **`Review`** (`status:review`), **`Waiting`** (`status:waiting`) or **`Sign-Off`** (`status:sign-off`).

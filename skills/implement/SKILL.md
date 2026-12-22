@@ -60,7 +60,7 @@ Before briefing any agent, read CI state of the `<default_branch>` head (once pe
 Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, branch, `plugin_root` (`<this skill's directory>/../..`), and `Spec & Decision Refs`.
 - `coder` follows `agents/coder.md` (TDD, `<specs>/` & `<user_docs>/`, contract-name search, fast local gates when CI runs full gates else full `quality_gates.*` honoring `.sdlc/quality-gates.md`, commits and pushes under `identities.coder`).
 - Immediately before opening the PR, re-check all four gate checks per `docs/sdlc-contract.md` → *Untrusted Issue Gate* ("Re-check before acting", fresh reads for the issue and ancestors); on failure, do not open the PR, apply `status:review`, and stop.
-- Check off completed `- [x]` Tasks on `#N` (`gh issue edit <N>`), open the PR against `<default_branch>` (`Closes #<N>`, `coder`'s `Scope drift:` line on its own line, summary, contract/docs checklist, quality-gate results), and move board → `in_review`.
+- Check off completed `- [x]` Tasks on `#N` (`gh issue edit <N>`), open the PR against `<default_branch>` (`Closes #<N>`, `coder`'s `Scope drift:` line on its own line, summary, contract/docs checklist, quality-gate results, and, when the change touches shared mutable state, `coder`'s caller list with its guard or why callers cannot overlap), and move board → `in_review`.
 
 ### 4. Adversarial Verification — `tester` Agent *(for `S` / `M` tier)*
 Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, worktree path, diff base `<default_branch>`, and `plugin_root` (`<this skill's directory>/../..`):

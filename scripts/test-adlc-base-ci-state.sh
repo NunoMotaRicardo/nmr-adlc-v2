@@ -9,6 +9,8 @@ expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected
 
 mkdir "$t/bin" "$t/fix" "$t/scripts"
 cp "$here/adlc-base-ci-state" "$t/scripts/"
+# macOS stock bash 3.2 has no ${var,,} / ${var^^}: they are a "bad substitution" there.
+expect "no bash 4 case expansion in the helper" "" "$(grep -nE '\$\{!?[A-Za-z_0-9@*]+(\[[^]]*\])?(,|\^)' "$here/adlc-base-ci-state")"
 cat > "$t/scripts/read-default-config.sh" <<'SH'
 #!/bin/sh
 [ -e "$T_FIX/drift-note" ] && echo "NOTE: working-tree identities differs from origin; using origin copy" >&2

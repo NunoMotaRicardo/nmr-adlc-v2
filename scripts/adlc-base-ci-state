@@ -25,7 +25,8 @@ val() { # $1 block, $2 key -> scalar of `  key:` under top-level block
     g && $1==k":" {v=$2; gsub(/["\047]/,"",v); print v; exit}'
 }
 cfg_slug=$(val github slug)
-[ "${slug,,}" = "${cfg_slug,,}" ] || fail "slug $slug does not match configured github.slug ${cfg_slug:-<unset>}: run inside the target repo's checkout"
+lc() { tr '[:upper:]' '[:lower:]' <<<"$1"; } # tr, not bash 4 case expansion: macOS ships bash 3.2
+[ "$(lc "$slug")" = "$(lc "$cfg_slug")" ] || fail "slug $slug does not match configured github.slug ${cfg_slug:-<unset>}: run inside the target repo's checkout"
 provider=$(val ci provider); provider=${provider:-github}
 context=$(val ci status_context); context=${context:-adlc/ci}
 [[ $context =~ ^[A-Za-z0-9._/-]+$ ]] || fail "unsafe ci.status_context"

@@ -96,7 +96,7 @@ Wire a local token helper (e.g., `adlc-bot-token <role>` printing a short-lived 
    ```
 5. Verify token minting & caching (tokens cache in `~/.cache/adlc-bots/` with `0600` permissions and auto-refresh 5 minutes before expiry):
    ```bash
-   adlc-bot-token reviewer | head -c 10 && echo "..."
+   adlc-bot-token reviewer --refresh >/dev/null && echo ok
    ```
 
 ### Using Both Claude Code and Antigravity (`agy`) — Share the Same 5 Bots
