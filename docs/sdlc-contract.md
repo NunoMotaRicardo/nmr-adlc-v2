@@ -25,6 +25,8 @@ Every repository declares one `role` in `.sdlc/sdlc-config.yml`:
 
 > **Recommended default for growing systems:** separate `project` + `target` repo(s) so planning history, retired plans, and prototype artifacts never touch code-repo history, CI triggers, or agent coding context — while keeping `standalone` first-class for small tools, libraries, and open-source repos.
 
+**Private project, public target.** When the `project` repo is private or internal and a `target` repo is public, the target's sub-issues, PRs and commits are public. Write them in fresh words that stand alone: links to private records are allowed, quotes and copies are not. `setup` flags the pairing and `pm` checks it before filing sub-issues (`gh repo view <slug> --json visibility -q .visibility`; unreadable: ask the user). `standalone` has no pairing.
+
 ---
 
 ## Files in `.sdlc/` and `.github/`
@@ -138,6 +140,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `github.project.status_field_id` | Optional | Status single-select field ID (`PVTSSF_...`) |
 | `github.project.statuses.{backlog,ready,in_progress,in_review,waiting,sign_off,done}` | Optional | Status field option IDs |
 | `github.project.statuses.waiting` | Optional | Option ID for `waiting`; if the Status field lacks the option, `pm` keeps `status:waiting` label parity only |
+| `github.project.statuses.sign_off` | Optional | Option ID for `sign_off`; if the Status field lacks the option, `pm` keeps `status:sign-off` label parity only |
 | `project_repo.slug` | **Yes when `role: target`** | `<owner>/<project-repo>` of the owning `project` repo |
 | `project_repo.path` | **Yes when `role: target`** | Relative path to sibling `project` checkout (e.g. `../my-project`) |
 | `folders.{plans,decisions,specs,user_docs}` | **Yes** (any may be `null`) | Documentation folder paths relative to repo root |
@@ -484,7 +487,7 @@ gh project list --owner <owner> --format json                     # node ID (PVT
 gh project field-list <number> --owner <owner> --format json      # Status field ID (PVTSSF_...) & option IDs
 ```
 
-Map `Status` options to `backlog`, `ready`, `in_progress`, `in_review`, `waiting` (optional), `sign_off`, and `done`. Recreating a project changes every ID. The Status field API regenerates all option IDs when options change, so add the `waiting` option in the GitHub UI (not via API) and then re-read the IDs.
+Map `Status` options to `backlog`, `ready`, `in_progress`, `in_review`, `waiting` (optional), `sign_off` (optional), and `done`. Recreating a project changes every ID. `updateProjectV2Field` replaces the Status field's option list: option IDs are regenerated only when existing `id` values are left out, so to add `waiting` or `sign_off` by API follow `skills/setup/SKILL.md` -> *Add a missing `waiting` or `sign_off` status* (saves and verifies every item's status).
 
 Token scopes for user `gh` board operations:
 ```bash

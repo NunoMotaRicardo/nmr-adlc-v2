@@ -23,6 +23,9 @@ parent-workspace/
 
 GitHub's `Closes #N` automation is repo-local. Code, ops, and infra issues are filed directly in their owning `target` repo — never in the `project` repo.
 
+### Private Project, Public Target
+If the `project` repo is private or internal and a `target` repo is public, the target's sub-issues, PRs and commits are public. They are written in fresh words that stand alone: links to private records are allowed, quotes and copies are not. `setup` warns about the pairing and `pm` checks it before filing sub-issues.
+
 ---
 
 ## Bidirectional Multi-Repo Wiring (`repos.yml` ↔ `project_repo`)

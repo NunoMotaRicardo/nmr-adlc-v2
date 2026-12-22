@@ -26,10 +26,9 @@ body:
     id: refs
     attributes:
       label: Spec & Decision Refs
-      description: Exact links to specs/, decisions/, or plan item files to load as context. Write `none` if the repo has no specs/ folder.
+      description: Exact links to specs/, decisions/, or plan item files to load as context. Write `none` if the repo has no specs/ folder. Link private records; do not quote or copy them.
       placeholder: |
         - `specs/<domain>.md`
-        - `<project-repo>/wiki/decisions/YYYY-MM-DD-<slug>.md`
     validations:
       required: false
 

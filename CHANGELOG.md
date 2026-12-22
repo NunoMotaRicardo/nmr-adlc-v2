@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `setup` offers to add a missing `waiting` or `sign_off` board status through the API, keeping existing option IDs and verifying every item's status; the contract no longer requires the GitHub UI and marks both keys optional with label parity (#234).
+- Private `project` feeding a public `target`: `setup` flags it and offers to record the rule, `pm` writes sub-issues in fresh words (links allowed, no quotes or copies), and the target issue forms use spec references as placeholders (#235).
 - Acceptance audit outcome *Owner action needed* (merged and verified, but a deployment, secret or configuration is pending): `Review` with a `Blocked-on: owner action` line and one operational sub-issue per action (#238, #243).
 
 ### Changed

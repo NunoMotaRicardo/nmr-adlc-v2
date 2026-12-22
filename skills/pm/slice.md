@@ -29,6 +29,7 @@ For each affected target repo:
   gh pr list --repo <target.slug> --state open --limit 200 --json number,url,headRefName,closingIssuesReferences
   ```
   No sub-issue: file as below. Sub-issues that cover the Request's criteria: **reuse** them and file nothing; continue at §3 with the open ones, but when one already has an open PR, or all are closed, **stop and report** (no second `/implement` launch). Partial or unclear coverage: **stop and report** the existing issues and PRs. Only the Acceptance Audit's follow-ups (`verify.md`) add sub-issues for gaps that no existing sub-issue covers.
+- **Private project, public target** (`role: project`; `standalone` has no pairing): before filing, read both with `gh repo view <slug> --json visibility -q .visibility`; unreadable → ask the user. When the project is `PRIVATE` or `INTERNAL` and the target `PUBLIC`, write every sub-issue there (§2a included) in fresh words that stand alone: links to private records allowed, quotes and copies not (contract *Repository Roles*).
 - Before filing sub-issues, re-check the Request's edit state per `docs/sdlc-contract.md` -> *Untrusted Issue Gate* ("Re-check before acting"); on failure, stop.
 - Link every coding sub-issue to the parent Request via native GitHub sub-issues (cross-repo supported under the same owner/org):
   ```bash
