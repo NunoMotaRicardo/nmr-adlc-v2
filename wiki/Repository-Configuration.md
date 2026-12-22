@@ -113,7 +113,7 @@ review:
 
 Optional. Declares the code and live metrics `/audit` measures: each command is read-only and prints one number (template `templates/sdlc/audit.yml`; `/audit` proposes a list on its first run). Commands are taken from the default branch and a new or changed one needs your yes. Commit the list, and commit `baseline.json` to the storage repo so the next run can compare with it. Keep secrets and hostnames out of both. `baseline.json` carries command approvals, so protect it like code (`CODEOWNERS` on the report folder of the storage repo). The architecture review (`/audit architecture`) needs no metric list.
 
-A repo that uses another repo's API or data shapes can declare it as a producer. Each audit then reads the contract files at the producer's default branch and reports the uses that do not match. Without the key nothing changes.
+A repo that uses another repo's API or data shapes can declare it as a producer. Each audit then reads the contract files at the producer's default branch and reports the uses that do not match. The producer needs its own `.sdlc/sdlc-config.yml` whose `github.slug` equals `slug`. Without the key nothing changes.
 
 ```yaml
 audit:
