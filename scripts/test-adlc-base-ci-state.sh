@@ -407,4 +407,30 @@ slug_cfg 'github:\n  slug: "o/r"\n'
 err=$(PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" main other/repo 2>&1 >/dev/null)
 expect "slug mismatch message names both" 1 "$([[ $err == *other/repo* && $err == *o/r* ]] && echo 1 || echo 0)"
 
+# Adversarial slug check (tester): value styles, same-named keys elsewhere, near-matches, agent provider, --role.
+echo '[]' > "$t/fix/statuses.json"
+for body in '  slug: o/r\n' "  slug: 'o/r' # other/repo\\n" '  slug: "o/r"   # other/repo\n' \
+  '# slug: other/repo\n  # slug: other/repo\n  slug: o/r # c\n'; do
+  for block in 'project_repo:\n  slug: "other/repo"\ngithub: # c\n'"$body" 'github:\n'"$body"'project_repo:\n  slug: "other/repo"\n'; do
+    slug_cfg "$block"
+    expect "slug value [$block] matches" none "$(run main o/r)"
+    expect "slug value [$block] rejects other block's slug" "" "$(run main other/repo)"
+  done
+done
+slug_cfg 'github:\n  owner: "o"\nproject_repo:\n  slug: "o/r"\n'
+expect "slug only in another block is missing" "" "$(run main o/r)"
+expect "slug only in another block makes no gh call" "" "$(cat "$t/fix/calls")"
+cp "$t/bin/adlc-bot-token" "$t/token.bak"
+printf '#!/bin/sh\necho ran >> "$T_FIX/token-ran"\necho "tok-$1"\n' > "$t/bin/adlc-bot-token"
+printf 'github:\n  slug: "o/r"\nci:\n  provider: agent\n' > "$t/cfg"; : > "$t/fix/calls"; rm -f "$t/fix/token-ran"
+for near in o/rr o/r-x o/r.git o/x oo/r x/r; do
+  rc=0; err=$(PATH="$t/bin:$PATH" "$t/scripts/adlc-base-ci-state" --role coder main "$near" 2>&1 >"$t/fix/out") || rc=$?
+  expect "slug near-match $near (agent, --role) exits 1" 1 "$rc"
+  expect "slug near-match $near prints nothing on stdout" "" "$(cat "$t/fix/out")"
+  expect "slug near-match $near names both slugs" 1 "$([[ $err == *"slug $near "*"github.slug o/r:"* ]] && echo 1 || echo 0)"
+done
+expect "slug mismatch makes no gh call (agent)" "" "$(cat "$t/fix/calls")"
+expect "slug mismatch never runs the token command" 0 "$([ -e "$t/fix/token-ran" ] && echo 1 || echo 0)"
+cp "$t/token.bak" "$t/bin/adlc-bot-token"
+
 exit $fail
