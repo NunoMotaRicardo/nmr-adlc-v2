@@ -113,6 +113,17 @@ review:
 
 Optional. Declares the code and live metrics `/audit` measures: each command is read-only and prints one number (template `templates/sdlc/audit.yml`; `/audit` proposes a list on its first run). Commands are taken from the default branch and a new or changed one needs your yes. Commit the list, and commit `baseline.json` to the storage repo so the next run can compare with it. Keep secrets and hostnames out of both. `baseline.json` carries command approvals, so protect it like code (`CODEOWNERS` on the report folder of the storage repo). The architecture review (`/audit architecture`) needs no metric list.
 
+A repo that uses another repo's API or data shapes can declare it as a producer. Each audit then reads the contract files at the producer's default branch and reports the uses that do not match. The producer needs its own `.sdlc/sdlc-config.yml` whose `github.slug` equals `slug`. Without the key nothing changes.
+
+```yaml
+audit:
+  producers:
+    - slug: "your-org/producer"
+      path: "../producer"        # sibling checkout, from the main checkout
+      contracts:                 # files or folders in the producer
+        - "api/openapi.yaml"
+```
+
 ---
 
 ## Canonical GitHub Templates (`.github/`)
@@ -147,8 +158,10 @@ Optional. Declares the code and live metrics `/audit` measures: each command is 
 | `implement.changed_loc_include` | Optional path globs; when set only matching paths count toward `max_changed_loc`, then `changed_loc_exclude` subtracts from that set. When absent every path is a candidate. Used by `implement` and `reviewer` |
 | `implement.on_red_base` | `stop` (default) \| `flag`: what `implement` does when the base branch's CI is red; missing or pending always asks |
 | `review.documentation_standard` | `lean` (default); runtime interface contracts (MCP tool descriptions, CLI help) are exempt |
+| `folders.decisions_archive` | Block list of folders with older accepted decision records, kept in place: read-only, read by the architecture review of `/audit`; default none, valid with `decisions: null`; new records go only to `folders.decisions` |
 | `security.report_dir` | Where `/security` saves reports |
 | `audit.report_dir` | Where `/audit` saves reports and `baseline.json` (default `docs/audits`; in the `project` repo when there is one) |
+| `audit.producers` | List of `slug`, `path` (sibling checkout, from the main checkout) and `contracts`: each `/audit` compares the producer's contract at its default branch with what this repo uses |
 
 Full reference: `docs/sdlc-contract.md`.
 

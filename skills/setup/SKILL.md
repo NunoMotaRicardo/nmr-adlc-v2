@@ -74,6 +74,8 @@ Every documentation path lives once in `sdlc-config.yml` under `folders` (repo-r
   - **Move to the default** (`git mv` plus fixing every inbound link found via `git grep -n '<old>/'` in `README.md`, `AGENTS.md`/`CLAUDE.md`, CI, workflows, and docs).
   - **Split a mixed folder** (separating plans, decisions, specs, and user docs with the same link check).
 
+Older decision folders kept in place: offer `folders.decisions_archive` (a block list of those folders, read-only, default none; valid with `decisions: null` too). New records still go only to `folders.decisions`.
+
 Collect chosen actions; nothing moves until step 9.
 
 ### 3. Detect the ecosystem and propose quality gates & tooling
@@ -168,6 +170,7 @@ Fill from `templates/sdlc/` using what you detected:
 - **`tooling.md`** — fresh-worktree setup command, run/query commands, required tools, env var names (never values).
 
 - **`audit.yml`** (optional): do not create it here. Say that `/audit` proposes a metric list on its first run (template `templates/sdlc/audit.yml`), with reports under `audit.report_dir` (default `docs/audits`).
+- **Audit report folder:** the storage repo is the `project` repo when there is one, else this repo. Compare `audit.report_dir` in its config with its `.sdlc/repo-structure.md`; on a conflict, ask whether to change the rule or the folder. Offer a CODEOWNERS entry for the folder there, because `baseline.json` carries command approvals. When the storage repo is not the repo being set up, report what to change there and do not edit it.
 
 Mark anything you could not determine as `<TODO: ...>` rather than guessing.
 

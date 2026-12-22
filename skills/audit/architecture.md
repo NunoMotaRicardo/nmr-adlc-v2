@@ -2,7 +2,7 @@
 Find where the structure makes change expensive. Name the problem and what it costs; do not design a new structure or change code. Everything here needs only git and search, at the audited commit.
 
 ## Rank before reading
-1. Declared rules come first: `.sdlc/repo-structure.md`, `.sdlc/areas/*.md`, the `folders.specs` files and the accepted records in `folders.decisions` (with a `project` repo, its decisions, at the storage repo's sha).
+1. Declared rules come first: `.sdlc/repo-structure.md`, `.sdlc/areas/*.md`, the `folders.specs` files and the accepted records that bear on the top areas of step 5. Take records from `folders.decisions` and `folders.decisions_archive` of the measured repo (at the audited commit) and of the storage repo, when it is another one (at its sha). A superseded or rejected record is not accepted. A listed folder that does not exist goes under *Not measured*.
 2. History: `git log <sha> --since=<90 days before its date> -M --no-merges --name-status`. A younger repo: use all of it. State the window and the commit count, and say if the clone is shallow.
 3. Count commits per file, moving history to the current name across renames. A rename without edits counts as no change. Drop deleted, binary, generated and vendored files (lockfiles, vendored folders, `linguist-generated` and `linguist-vendored` attributes, "generated" headers), and say what was dropped.
 4. Size is the line count from `git grep -I -c '' <sha>`. File score = commits x lines.

@@ -81,6 +81,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 - Structure: `Context`, `Evidence / Measurements`, `Decision`, `Consequences`, optional `Supersedes:`.
 - **Immutable once accepted:** never edited in place (superseded by a newer dated record). Cold by default — read on demand.
 - In multi-repo setups, **all decisions live in the `project` repo** (`wiki/decisions` by default).
+- Older accepted records kept in place are listed in `folders.decisions_archive`; new records still go only to `folders.decisions`.
 
 #### 3. `specs` — Modular Current-State Invariants & Contracts
 - Lives in the repo that owns the implementation (`target` or `standalone`).
@@ -145,6 +146,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `project_repo.slug` | **Yes when `role: target`** | `<owner>/<project-repo>` of the owning `project` repo |
 | `project_repo.path` | **Yes when `role: target`** | Relative path to sibling `project` checkout (e.g. `../my-project`) |
 | `folders.{plans,decisions,specs,user_docs}` | **Yes** (any may be `null`) | Documentation folder paths relative to repo root |
+| `folders.decisions_archive` | Optional | Block list of repo-relative folders with older accepted decision records, per repo (default none): read-only, read by the `audit` architecture review; also valid where `folders.decisions` is `null`. New records still go only to `folders.decisions` |
 | `wiki_sync.{enabled,workflow_path,auto_sidebar}` | Optional | Mirrors `folders.user_docs` to GitHub Wiki; CI auto-generates `_Sidebar.md` when `auto_sidebar: true` |
 | `quality_gates.{test,lint,format_check,type_check,security}` | Optional | Commands run verbatim from repo root; omit gates the repo does not have. When CI (`github` or `agent`) runs the full gates, `coder` and `tester` default to fast local gates (new/affected tests plus fast static checks) and leave full suites and slow checks to CI; when no CI runs, both fall back to running every configured `quality_gates.*` command locally (overridable in `.sdlc/quality-gates.md`). An explicit `quality_gates: {}` is valid (docs/ops/infra repos) and means "no code gates", not missing scope. `security` is a deterministic scanner/audit command that CI also runs (SAST, dependency audit, secret scan); it is distinct from the on-demand, read-only `security` skill, which complements it |
 | `ci.provider` | Optional | `github` (default; GitHub Actions or another CI posts checks) \| `agent` (the `ci` agent runs the steps in a container and posts a commit status; see [Agent CI](#agent-ci-ciprovider-agent)) |
@@ -174,6 +176,7 @@ Plans live outside `user_docs`/`wiki` so retired plans and non-Markdown artifact
 | `review.documentation_standard` | Optional | `lean` (default: types say what, comments say why; runtime interface contracts such as MCP tool descriptions are exempt) |
 | `security.report_dir` | Optional | Folder where the `security` skill saves reports (default `docs/security`) |
 | `audit.report_dir` | Optional | Folder for `audit` reports and `baseline.json` (default `docs/audits`), read from the storage repo's default-branch config: the `project` repo when there is one (one subfolder per target), else the repo itself. The baseline counts only as committed there; a public storage repo needs the user's yes before saving. `baseline.json` carries command approvals: protect it like code (`.github/CODEOWNERS` on the report folder of the storage repo) |
+| `audit.producers` | Optional | In the measured repo's config: a list of `{slug, path, contracts}`: the producer's `<owner>/<repo>`, its sibling checkout (resolved from the main checkout) and the contract files or folders in it. The producer needs its own `.sdlc/sdlc-config.yml` with `github.slug` equal to `slug`. Each audit reads them at the producer's default branch and reports where the measured repo's use does not match |
 | `review.bots` | Optional | External automated PR reviewer logins whose comments are triaged |
 | `review.auto_merge.enabled` | Optional | Allow `reviewer` agent to squash-merge PRs once `APPROVE`d, CI is green, and all threads are resolved (default `false`) |
 | `review.auto_merge.merge_method` | Optional | `squash` (default) \| `merge` \| `rebase` |
