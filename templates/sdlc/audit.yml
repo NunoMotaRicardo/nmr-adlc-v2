@@ -18,7 +18,7 @@
 metrics:
 #  - id: tracked-files
 #    source: code
-#    command: "git ls-files | wc -l"
+#    command: "git ls-files >/dev/null && git ls-files | wc -l"
 #    unit: files
 #    better: lower
 #    version: 1

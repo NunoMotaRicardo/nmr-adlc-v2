@@ -1,9 +1,10 @@
 # Metrics, baseline and report
 
 ## The list (`.sdlc/audit.yml`)
-Fields are in the template. A command is read-only, prints one number and holds no secret, token or hostname (it reads them from the environment). It runs in a POSIX shell from the repo root. A failure must exit non-zero: a pipeline that turns an error into `0` is a wrong metric, so check this before agreeing one.
+Fields are in the template. A command is read-only, prints one number and holds no secret, token or hostname (it reads them from the environment). It runs in a POSIX shell from the repo root. A failure must exit non-zero: a pipeline that turns an error into `0` is a wrong metric, so check this before agreeing one. A count of zero must exit 0 (`grep -c` and `git grep` exit 1 on no match).
 
-**Files involved** in an approval: every repo file the command runs or takes instructions from (script, query file, `Makefile`, `package.json`), and the repo files those run or load. A file or folder that is only measured is not one. Hash each with `git rev-parse <sha>:<path>` (first run: `git hash-object <path>`).
+**Files involved** in an approval: every repo file the command runs or takes instructions from (script, query file, `Makefile`, `package.json`), and the repo files those run or load, including symlink targets. A folder or glob they load from counts as that folder. A file or folder that is only measured is not one.
+Hash each with `git rev-parse <sha>:<path>` (a folder gives its tree id). First run: `git hash-object <file>`; for a folder `git rev-parse HEAD:<folder>`, and with uncommitted or ignored files in it write no `approved`. A file outside the repo cannot be hashed: say so when asking.
 
 ## Status
 A number is optional sign, digits and optional decimals, alone on stdout apart from whitespace. Compare `value` with `last.value` and, separately, with `reference.value`:
@@ -55,6 +56,7 @@ A number is optional sign, digits and optional decimals, alone on stdout apart f
 
 ## Surprise scan
 Look beyond the list, inside what this run covers, for what is unusually large, old, growing or never reset (files, functions, branches, flags, queues, logs, stored state). Say what each is, with a number.
+Check names: `scan-large`, `scan-old`, `scan-growing`, `scan-unreset`; the subject is the thing named.
 Use git and local files; query a live system only with an approved command. What needs action becomes a finding.
 
 ## Report
