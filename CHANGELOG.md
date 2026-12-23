@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-23
+
 ### Added
 - `audit`: from a `role: project` repo with no repo named, it lists the targets and asks which repo to measure, and always names the measured repo first (feedback #261, #266).
 - `setup` checks the `audit` report folder against the storage repo's structure rules and offers a CODEOWNERS entry for it; `audit` reports both problems before saving (feedback #262, #266).
@@ -259,7 +261,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.16.0...v0.17.0
