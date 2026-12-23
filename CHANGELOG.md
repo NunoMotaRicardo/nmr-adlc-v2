@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-23
+
 ### Added
 - `pm` documents how to deliver a filed coding issue that has no parent Request: gate, `implement`, no audit, then `improve` (feedback #273, #276).
 - `ci-setup` offers to bake dependency and build caches into the CI image and lists the rules for doing it (feedback #274, #276).
@@ -273,7 +275,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.17.0...v0.18.0
