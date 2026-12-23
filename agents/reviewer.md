@@ -46,6 +46,7 @@ Run `git rev-parse --show-toplevel`, `git diff --unified=3 <base>...HEAD`, and `
 1. **Standards:**
    - Hard violations: breaches of `CLAUDE.md`/`AGENTS.md` non-negotiables, `<specs>/` invariants/layering, security/secret leaks, missing `<user_docs>` update on user-visible change, missing `<specs>` update on contract change, a change to shared mutable state (or an await between reading and writing it) without a guard over the whole load-to-save span, unless the PR body lists the writing method's callers and why they cannot overlap (a single-writer claim without that list does not count), ceremonial docstring bloat duplicating types (runtime interface contracts — MCP tool/resource/prompt descriptions, CLI help text, schema-exported endpoint docs — are exempt and must not be flagged), or unverified test coverage.
    - Judgement calls: Fowler smells and clarity improvements (named constants, dead code, unnecessary complexity).
+   - Info: a section of the target repo's pull request template (default branch) missing from the PR body.
 2. **Spec:**
    - **`missing`** — Acceptance Criterion or spec requirement missing or partial.
    - **`scope-creep`** — Unrequested behavior added outside the issue's scope.

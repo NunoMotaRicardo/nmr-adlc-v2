@@ -62,7 +62,7 @@ Post `pending` next: `GH_TOKEN="$(<printed command>)" gh api -X POST repos/<slug
 Write each command to its own file `<work>/cmds/<i>.sh` (never interpolate it into a shell string). Write every step script and confirm they exist (for example `ls` or `test -s` on each) in one tool batch; start the first container only in a later batch, never in the same batch as the writes, so a container never starts before its script is on disk. Then run each with this exact shape (one container per command, `<name>` = `adlc-ci-<PR or base>-<sha7>-<i>`; `adlc-ci-lock` lets only one CI container run at a time on this host):
 ```bash
 <plugin>/scripts/adlc-ci-lock run <engine> <name> \
-  timeout -k 30s <timeout_minutes>m <engine> run --rm --name <name> [--network none] \
+  timeout -k 30s <timeout_minutes>m <engine> run --init --rm --name <name> [--network none] \
   <user> -e HOME=/work/.ci-home -e CI=true \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 2048 \
   -v "<work>/src:/work" -v "<work>/cmds:/ci:ro" -w /work --entrypoint sh <image> /ci/<i>.sh > "<work>/<i>.log" 2>&1
@@ -71,7 +71,7 @@ Write each command to its own file `<work>/cmds/<i>.sh` (never interpolate it in
 - **Host lock:** the call first waits, with no limit, until no other CI run on this host has a container; `timeout_minutes` starts only after that. Its last log line is `adlc-ci-lock: exit=<rc> waited=<s>s ran=<s>s`: record `ran` as the step's duration. Never remove, bypass or delete the lock files to skip the wait.
 - **Long steps:** the wait plus the step can exceed any per-call limit of your shell tool, so start each step as a background task when the host supports it (otherwise request the longest per-call timeout). When a step runs in the background, wait for it to finish (using the host's task/process notification or wait mechanism, never a busy loop) before reading its exit status or `<work>/<i>.log` and before starting the next step.
 - `setup` fails → mark the run `failure` without running the steps.
-- Otherwise run **every** step even after a failure; record exit code and duration. Exit 124, or 137 with `ran` at or over the limit (`-k`: the container's `sh` can ignore TERM, so it is killed 30 s later), is a timeout: `adlc-ci-lock` has removed the container; record `timed out`.
+- Otherwise run **every** step even after a failure; record exit code and duration. Exit 124, or 137 with `ran` at or over the limit, is a timeout (`--init` keeps the step's `sh` from being PID 1, which ignores TERM; `-k` kills the engine client 30 s later if TERM still has no effect): `adlc-ci-lock` has removed the container; record `timed out`.
 - Never add flags beyond these: no `--privileged`, no engine socket mount, no `-e` from the host environment, no host paths other than `<work>/src` and `<work>/cmds` (read-only).
 
 ## 4. Report

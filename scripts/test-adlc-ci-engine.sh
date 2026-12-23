@@ -25,4 +25,15 @@ PATH="$p:$PATH" "$here/adlc-ci-engine" check docker >/dev/null 2>&1; expect "una
 expect "unreachable reported" 1 "$(PATH="$p:$PATH" "$here/adlc-ci-engine" check docker 2>/dev/null | grep -c '^MISSING engine_reachable')"
 "$here/adlc-ci-engine" install </dev/null >/dev/null 2>&1; expect "install refuses without a terminal" 2 "$?"
 "$here/adlc-ci-engine" flags rkt >/dev/null 2>&1; expect "unknown engine rejected" 2 "$?"
+# verify runs steps with --init, and says what to install when the engine has no init binary
+p="$t/noinit"; mkdir -p "$p"
+cat > "$p/podman" <<EOF
+#!/bin/sh
+case "\$1" in info) echo true ;; run) echo "\$@" > "$t/run-args"; echo "Error: lookup init binary: exec: catatonit: not found" >&2; exit 125 ;; esac
+EOF
+chmod +x "$p/podman"
+out=$(PATH="$p:$PATH" "$here/adlc-ci-engine" verify podman)
+expect "verify runs with --init" 1 "$(grep -c -- '--init' "$t/run-args")"
+expect "missing init binary is named" 1 "$(printf '%s\n' "$out" | grep -c 'install catatonit')"
+expect "ci agent step runs with --init" 1 "$(grep -c '<engine> run --init ' "$here/../agents/ci.md")"
 exit $fail

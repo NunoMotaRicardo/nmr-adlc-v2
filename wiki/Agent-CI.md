@@ -37,6 +37,8 @@ Install it from the official instructions for your OS (Podman: podman.io/docs/in
 
 > **Warning: the `docker` group is root-equivalent.** Adding your user to the `docker` group of a rootful daemon lets anything running as you, including an agent, become root on the host. Prefer rootless Docker or Podman. If you use rootful Docker anyway, keep this machine dedicated to development.
 
+CI steps run with `--init`, so that the time limit can stop them. Podman needs `catatonit` for this; most distro packages install it with Podman, and if yours does not, install the `catatonit` package. Docker has it built in.
+
 ### Verify
 
 ```bash
@@ -122,6 +124,10 @@ podman build -t local/myrepo-ci:1 ci/
 Set `ci.image: "local/myrepo-ci:1"`. A locally built image has no registry digest. To share it across machines, push it to a registry you control and pin it by digest. The agent **never builds images**: rebuild by hand when the Dockerfile changes, and record the rebuild command in `.sdlc/tooling.md`.
 
 ---
+
+### Caching dependencies (optional)
+
+Every step runs in a new container from a fresh checkout, so without a cache each run downloads and compiles everything again. The only place for a cache is the image: `/ci-setup` offers to bake dependencies from your lockfiles into `ci/Dockerfile`. The rules it follows (what must stay in the checkout, ownership, image tags, how to verify) are in *Caching in the CI image* in `skills/ci-setup/SKILL.md`.
 
 ## 3. Configure the repo
 

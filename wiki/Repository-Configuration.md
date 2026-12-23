@@ -156,7 +156,7 @@ audit:
 | `implement.max_changed_loc` | Ceiling on changed lines including tests and specs for one slice; `pm` sizes each slice to about 60% of it, leaving headroom for `tester` and `reviewer` commits |
 | `implement.changed_loc_exclude` | Optional path globs not counted toward `max_changed_loc`; when absent every changed file counts, including tests and specs. `implement` and `reviewer` both use this definition. Only this key is read: counting rules written as comments or prose are ignored, and `reviewer` prints the counted figure and the globs applied in every size escalation |
 | `implement.changed_loc_include` | Optional path globs; when set only matching paths count toward `max_changed_loc`, then `changed_loc_exclude` subtracts from that set. When absent every path is a candidate. Used by `implement` and `reviewer` |
-| `implement.on_red_base` | `stop` (default) \| `flag`: what `implement` does when the base branch's CI is red; missing or pending always asks |
+| `implement.on_red_base` | `stop` (default) \| `flag`: what `implement` does when the base branch's CI is red; with `ci.provider: github`, a head with no CI is checked with the local quality gates; pending or unknown always asks |
 | `review.documentation_standard` | `lean` (default); runtime interface contracts (MCP tool descriptions, CLI help) are exempt |
 | `folders.decisions_archive` | Block list of folders with older accepted decision records, kept in place: read-only, read by the architecture review of `/audit`; default none, valid with `decisions: null`; new records go only to `folders.decisions` |
 | `security.report_dir` | Where `/security` saves reports |
