@@ -95,6 +95,6 @@ Once a PR merges, `implement` removes the worktree, marks the coding sub-issue `
 ---
 
 ## Tester Rules & Self-Improvement
-- **`tester`** needs a happy path **and** a failure path for every new/changed behaviour, runs each new test red-then-green where feasible, checks assertions can fail, may use only the coder's signatures-only `Handoff notes`, and reports `DEFECT FOUND` rather than fixing production code.
+- **`tester`** needs a happy path **and** a failure path for every new/changed behaviour, runs each new test red-then-green where feasible, checks assertions can fail, challenges a rule inferred from sampled data (reporting inputs where the rule itself gives an implausible result), may use only the coder's signatures-only `Handoff notes`, and reports `DEFECT FOUND` rather than fixing production code.
 - **Complexity gate:** Medium+ slices need `plan-approved` when `implement.require_plan_approval` says so.
 - **Self-improvement:** every agent report ends with `Suggested .sdlc/ updates:` and `Suggested plugin improvements:`; `pm` hands them to `improve` after the Acceptance Audit.

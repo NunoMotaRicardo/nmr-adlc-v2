@@ -36,6 +36,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), 
    - Inspect `git diff <base>..HEAD` to see what changed and what tests the coder already added.
 2. **Design adversarial tests** targeting gaps the coder's happy-path tests commonly miss. **Required minimum per new/changed behaviour: a happy path AND a failure path** (dependency throws / returns nothing / invalid input). Also:
    - Boundary and empty/null/invalid inputs (e.g. absent vs. empty string, zero/negative values, missing files, duplicate keys, timezone/ordering edge cases).
+   - A rule inferred from sampled external data (the issue states the sample) is a claim to challenge: try inputs beyond the sample and report those where the rule itself gives an implausible result, even if the code follows it. Keep private data values out of public reports.
    - Failure paths, error status codes, idempotency, concurrency/locking, and layer/contract invariants from `<specs>/`.
    - Integration through public interfaces (never brittle private-method mocks).
    - Skip redundant tests that merely duplicate existing coverage.

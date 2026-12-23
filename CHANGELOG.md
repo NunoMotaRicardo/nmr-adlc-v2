@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Slicing checks its assumptions earlier: `pm` also searches tests affected by a changed entry structure or an added or removed set member, confirms read-only that the data named by criteria exists, and requires a read-only run on the affected data for rules inferred from a sample; `tester` challenges such a rule and `reviewer` warns when the run's evidence is missing (feedback #279, #280, #281).
+
 ## [0.21.0] - 2026-12-23
 
 ### Added
