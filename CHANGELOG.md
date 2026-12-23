@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Agent CI runs at most one step container at a time per host: the new `scripts/adlc-ci-lock` holds a `flock` around each container. Waiting does not count against `timeout_minutes`, a killed run releases the lock, and a queued run no longer looks like a stale `pending`.
+
 ## [0.20.0] - 2026-12-23
 
 ### Added

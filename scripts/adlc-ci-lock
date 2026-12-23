@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# One agent CI container at a time per host, using flock under ${XDG_STATE_HOME:-~/.local/state}/adlc-ci/.
+#
+# Usage:
+#   adlc-ci-lock run  <engine> <name> <command...>  Wait for the host lock, then run <command> (the
+#                                                   `timeout ... <engine> run --name <name> ...` call).
+#                                                   Exits with the command's status.
+#   adlc-ci-lock busy <name-prefix>                 Exit 0 if a live `run` (queued or running) has a
+#                                                   name "<name-prefix>-*", else 1.
+#
+# The timeout is inside <command>, so waiting does not count against it. The lock is held by this
+# process only (never passed to children), so it is released however this process ends.
+set -u
+
+die() { echo "error: $*" >&2; exit 2; }
+dir="${XDG_STATE_HOME:-$HOME/.local/state}/adlc-ci"
+say() { echo "adlc-ci-lock: $*" >&2; }
+
+cmd_busy() {
+  [ $# -eq 1 ] || die "usage: busy <name-prefix>"
+  command -v flock >/dev/null 2>&1 || return 1
+  local f
+  for f in "$dir/run-$1"-*.lock; do
+    [ -e "$f" ] || continue
+    flock -n -s "$f" true || return 0
+  done
+  return 1
+}
+
+cmd_run() {
+  [ $# -ge 3 ] || die "usage: run <engine> <name> <command...>"
+  local engine=$1 name=$2; shift 2
+  if ! command -v flock >/dev/null 2>&1; then
+    say "flock not found: running without the host lock"
+    exec "$@"
+  fi
+  (umask 077; mkdir -p "$dir") || die "cannot create $dir"
+  local mark="$dir/run-$name.lock" holder="$dir/holder" child="" started="" t0=$SECONDS rc
+  # fd 8: this run is alive (queued or running). fd 9: the host lock.
+  exec 8>"$mark" 9>"$dir/host.lock" || die "cannot open lock files in $dir"
+  flock 8
+
+  stop() { # interrupted: take the container down before the lock goes
+    trap '' HUP INT TERM
+    [ -z "$child" ] || kill "$child" 2>/dev/null
+    if [ -n "$started" ]; then "$engine" rm -f "$name" >/dev/null 2>&1; rm -f "$holder"; fi
+    [ -z "$child" ] || wait "$child" 2>/dev/null
+    rm -f "$mark"
+    exit "$1"
+  }
+  trap 'stop 129' HUP; trap 'stop 130' INT; trap 'stop 143' TERM
+
+  if ! flock -n 9; then
+    say "waiting for another CI container on this host"
+    flock 9 8>&- & child=$!
+    wait "$child" || die "flock failed"
+    child=""
+  fi
+  local waited=$((SECONDS - t0))
+
+  # A holder record left behind means its owner was killed and its container may still run.
+  local old_engine old_name
+  if [ -f "$holder" ] && read -r old_engine old_name < "$holder"; then
+    "$old_engine" rm -f "$old_name" >/dev/null 2>&1 && say "removed leftover container $old_name"
+  fi
+  echo "$engine $name" > "$holder"
+  started=1 t0=$SECONDS
+
+  "$@" 8>&- 9>&- & child=$!
+  wait "$child"; rc=$?
+  child=""
+  # timeout kills only the engine client; the container must be gone before the next one starts
+  case "$rc" in 124 | 137) "$engine" rm -f "$name" >/dev/null 2>&1 ;; esac
+  rm -f "$holder" "$mark"
+  say "exit=$rc waited=${waited}s ran=$((SECONDS - t0))s"
+  return "$rc"
+}
+
+case "${1:-}" in
+  run) shift; cmd_run "$@" ;;
+  busy) shift; cmd_busy "$@" ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
