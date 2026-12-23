@@ -35,7 +35,7 @@ cmd_run() {
     exec "$@"
   fi
   (umask 077; mkdir -p "$dir") || die "cannot create $dir"
-  local mark="$dir/run-$name.lock" holder="$dir/holder" child="" started="" t0=$SECONDS rc
+  local mark="$dir/run-$name.$$.lock" holder="$dir/holder" child="" started="" t0=$SECONDS rc
   # fd 8: this run is alive (queued or running). fd 9: the host lock.
   exec 8>"$mark" 9>"$dir/host.lock" || die "cannot open lock files in $dir"
   flock 8
