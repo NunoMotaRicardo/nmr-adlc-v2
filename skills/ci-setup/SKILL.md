@@ -38,7 +38,7 @@ Run `<engine-helper> check <engine>` (`ci.engine`, else `podman`; `docker` only 
 - Your own shell can't reach the engine although the user's terminal can (sandbox or permission prompt) → user action: allow the engine command or socket for this tool (wiki page, section 1).
 
 ### 3. Runtime proof (machine)
-Run `<engine-helper> verify <engine>`. It runs one throwaway container with agent CI's exact flags. All of `container_run`, `file_ownership` and `network_none` must be `OK`. On `MISSING`, show the line and stop the machine part; don't guess flags.
+Run `<engine-helper> verify <engine>`. It runs one throwaway container with agent CI's exact flags. All of `container_run`, `file_ownership` and `network_none` must be `OK`. On `MISSING`, show the line and stop the machine part; don't guess flags. Steps run with `--init`: Podman needs `catatonit` for it (most distro packages pull it in), so if the line names it, installing it with the package manager is a user action.
 
 ### 4. CI image (repo)
 - `ci.image` set → check it exists locally (`<engine> image inspect <image>`); offer to pull it if not.
@@ -52,7 +52,8 @@ Run `<engine-helper> verify <engine>`. It runs one throwaway container with agen
 - **Lockfiles only:** build from a temporary context holding just the manifests and lockfiles, then fetch and compile dependencies there. No source in the image, so test results are never cached.
 - **What `setup` downloads must land in the checkout** (including `HOME`, `/work/.ci-home`): the next step is a new container, so a download into an image directory is lost and a newly added dependency fails offline. Go: leave the module cache under `HOME` and set `GOPROXY=file://<baked module dir>/cache/download,https://proxy.golang.org`.
 - **Gates that need a cache offline** (for example a package build with an isolated build backend) can turn into silent skips: compare passed and skipped counts before and after.
-- **Go build cache:** prime it under `/work`, the path CI builds at (cache keys include paths).
+- **Keep caches outside `/work`:** the checkout is mounted there and hides whatever the image holds, `HOME` (`/work/.ci-home`) included. Point each tool at its image directory with `ENV`.
+- **Go build cache:** set `GOCACHE` to an image directory, and run the priming build with `/work` as the working directory, the path CI builds at (cache keys include paths).
 - **Ownership:** give cache directories to the CI user's uid (a build argument). Go refreshes entry times only as owner, and trims entries not refreshed for 5 days.
 - **uv:** set `UV_LINK_MODE=copy` (cache and checkout are on different filesystems).
 - **New image tag** whenever the image definition changes, built on every CI host before the merge: the image name is read from the default branch.

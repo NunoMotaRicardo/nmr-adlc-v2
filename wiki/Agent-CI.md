@@ -37,6 +37,8 @@ Install it from the official instructions for your OS (Podman: podman.io/docs/in
 
 > **Warning: the `docker` group is root-equivalent.** Adding your user to the `docker` group of a rootful daemon lets anything running as you, including an agent, become root on the host. Prefer rootless Docker or Podman. If you use rootful Docker anyway, keep this machine dedicated to development.
 
+CI steps run with `--init`, so that the time limit can stop them. Podman needs `catatonit` for this; most distro packages install it with Podman, and if yours does not, install the `catatonit` package. Docker has it built in.
+
 ### Verify
 
 ```bash

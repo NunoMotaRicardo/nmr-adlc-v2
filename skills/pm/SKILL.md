@@ -46,7 +46,7 @@ When the user asks `/pm` directly (e.g., *"add CSV export"* or *"fix timezone bu
 
 ## Existing Coding Issue Without a Parent Request
 Asked to deliver a coding issue that is already filed and has no parent (`gh api repos/<slug>/issues/<N>/parent` returns 404 "No parent issue found"):
-1. Apply the Untrusted Issue Gate (below), then hand the issue to `/implement`. Do not file a Request after the fact unless the user asks.
+1. Apply the Untrusted Issue Gate (below), then hand the issue to `/implement`. Do not file a Request after the fact unless the user asks. Escalations stay on the issue (`skills/implement/SKILL.md`, *No parent Request*).
 2. There is no Acceptance Audit: the PR review verifies the issue's Acceptance Criteria.
 3. After the merge, report the result and run `improve` on the PR, since no audit will trigger it.
 

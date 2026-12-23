@@ -150,7 +150,11 @@ cmd_verify() {
     --cap-drop ALL --security-opt no-new-privileges --pids-limit 2048 \
     -v "$dir/src:/work" -v "$dir/cmds:/ci:ro" -w /work --entrypoint sh "$image" /ci/1.sh 2>&1)
   local rc=$?
-  [ $rc -eq 0 ] || { echo "MISSING container_run exit $rc: $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"; exit 1; }
+  if [ $rc -ne 0 ]; then
+    local hint=""
+    case "$out" in *catatonit* | *"init binary"*) hint=" (--init needs an init binary: install catatonit)" ;; esac
+    echo "MISSING container_run exit $rc: $(printf '%s' "$out" | tail -3 | tr '\n' ' ')$hint"; exit 1
+  fi
   ok container_run "$engine $mode, image $image"
   if [ -f "$dir/src/probe" ] && [ "$(stat -c %u "$dir/src/probe")" = "$(id -u)" ] && [ "$(stat -c %u "$dir/src/.ci-home/probe")" = "$(id -u)" ]; then
     ok file_ownership "files written in the container are owned by $(id -un)"
