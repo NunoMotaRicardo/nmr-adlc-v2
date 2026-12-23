@@ -11,7 +11,7 @@ Prompt/markdown plugin (no application code). Documentation folder paths live in
 | Templates | `templates/sdlc/`, `templates/github/` | Files `setup` copies into a consuming repo |
 | Contract docs | `docs/sdlc-contract.md` | Normative `.sdlc/` contract; kept in sync with `templates/sdlc/sdlc-config.yml` |
 | Manifests | `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `.antigravity-plugin/`, `gemini-extension.json` | One per host tool; identical name and SemVer |
-| Scripts | `scripts/` | `check-versions.sh`, `check-wording.sh`, `check-agent-tokens.sh`, `check-push-recipe.sh`, `release.sh`, `adlc-bot-token`, `read-default-config.sh`, `adlc-ci-engine`, and their `test-*.sh` suites |
+| Scripts | `scripts/` | `check-versions.sh`, `check-wording.sh`, `check-agent-tokens.sh`, `check-push-recipe.sh`, `release.sh`, `adlc-bot-token`, `read-default-config.sh`, `adlc-ci-engine`, `adlc-ci-lock`, and their `test-*.sh` suites |
 | Wiki | `wiki/` | User docs; source of truth for the GitHub wiki |
 
 Dependency rule: skills reference agents, templates and the contract; nothing in `skills/` may name a consuming project, owner or ID.

@@ -134,7 +134,7 @@ ci:
   image: "docker.io/library/node@sha256:<digest>"
   setup: "npm ci"               # dependency install, the only phase with network by default
   network: setup-only           # setup-only | on | off
-  timeout_minutes: 30           # per command
+  timeout_minutes: 30           # per command, not counting the wait for the host lock
   status_context: "adlc/ci"
   steps:                        # omit to run every quality_gates.* entry
     - gate: lint
@@ -143,6 +143,7 @@ ci:
 ```
 
 How a run works:
+- **One container at a time per host.** Each command waits for a host-wide lock (`scripts/adlc-ci-lock`), so concurrent runs (any repo, same user) take turns instead of competing for CPU. A queued run shows as `pending` on GitHub. Needs `flock` (standard on Linux); without it, runs are not serialised.
 - **Fresh checkout every run.** The agent clones the PR head commit into a temporary folder, so dependencies are installed again on every run. Keep `setup` deterministic and fast (lockfile installs such as `npm ci`, `uv sync --frozen`, `go mod download`).
 - **`HOME` is `/work/.ci-home`**, inside the checkout. Anything `setup` installs into the checkout or `HOME` (`node_modules`, `.venv`, `~/.local`, `~/go/pkg/mod`, `~/.cargo`) is still there when the offline steps run. Global installs into system paths fail, because there is no root.
 - **No network after `setup`** with `setup-only`. If tests need the network (calling real services, downloading fixtures), mock them (or set `network: on`). Gates that need live network access — such as dependency audits (`npm audit`, `pip-audit`, `govulncheck`, `cargo audit`) — belong either in a separate GitHub Actions workflow or backed by an offline advisory database/cache fetched during `ci.setup`.
@@ -216,8 +217,9 @@ If GitHub Actions workflows run the same gates, decide what to do with them: kee
 | `setup` succeeds but tests can't find dependencies | They were installed outside the checkout or `HOME` (for example a system `pip install`). Install with `--user`, into a project venv, or into `node_modules`. |
 | Tests or audits fail with DNS or connection errors | Steps run offline under `network: setup-only`. Mock network calls in tests; keep live-network gates (such as dependency audits) on GitHub Actions, fetch an offline cache in `ci.setup`, or set `network: on`. |
 | Test suite hangs or hits `Resource temporarily unavailable` / `can't start new thread` | Container runs with `--pids-limit 2048`. Cap test workers and runtime thread pools in the step command (e.g. `OMP_NUM_THREADS=1`, `pytest -n 4`, `go test -p 4`). |
+| Run stays `pending` with no container | It is waiting for another CI run on this host (the step log says so). It starts when that one's command ends. |
 | `timed out` | Raise `timeout_minutes`, or split the step. |
 | `NEEDS_CONFIRMATION <sha>` | The PR author isn't trusted (owner or role bot). Review the PR, then confirm that SHA to `/ci`. |
-| Status stays `pending` on GitHub | The run was interrupted before the final status. Run `/ci <PR>` again: a `pending` status with no running CI container for that commit is treated as stale and overwritten. A run killed while the agent is alive posts a final `error` status instead. |
+| Status stays `pending` on GitHub | The run was interrupted before the final status. Run `/ci <PR>` again: a `pending` status with no queued step and no running CI container for that commit is treated as stale and overwritten. A run killed while the agent is alive posts a final `error` status instead. |
 | Required check `adlc/ci` waits forever after a human push | Expected: run `/ci <PR>`. |
 | Disk fills up | Old images and build cache: `podman image prune` / `docker image prune` (add `-a` to also remove unused tagged images). |
