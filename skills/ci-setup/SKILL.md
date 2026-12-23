@@ -50,9 +50,10 @@ Run `<engine-helper> verify <engine>`. It runs one throwaway container with agen
 
 #### Caching in the CI image
 - **Lockfiles only:** build from a temporary context holding just the manifests and lockfiles, then fetch and compile dependencies there. No source in the image, so test results are never cached.
-- **What `setup` downloads must land in the checkout** (including `HOME`, `/work/.ci-home`): the next step is a new container, so a download into an image directory is lost and a newly added dependency fails offline. Go: leave the module cache under `HOME` and set `GOPROXY=file://<baked module dir>/cache/download,https://proxy.golang.org`.
+- **Bake outside `/work`, hand over inside it:** the checkout is mounted at `/work` and hides whatever the image holds there, `HOME` (`/work/.ci-home`) included, so baked caches go in image directories elsewhere. Each step is a new container, so only what `setup` writes under `/work` reaches the gate steps.
+- **Download caches (`uv`, npm):** point the tool's cache variable at the image directory with `ENV`, and have `setup` install into the checkout (`.venv`, `node_modules`). A newly added package is downloaded again in `setup`: the installed result stays, the download is lost.
+- **Go modules:** builds read the module cache itself, so leave it at its default under `HOME` (never an image directory) and serve the baked modules as a proxy: `GOPROXY=file://<baked module dir>/cache/download,https://proxy.golang.org`.
 - **Gates that need a cache offline** (for example a package build with an isolated build backend) can turn into silent skips: compare passed and skipped counts before and after.
-- **Keep caches outside `/work`:** the checkout is mounted there and hides whatever the image holds, `HOME` (`/work/.ci-home`) included. Point each tool at its image directory with `ENV`.
 - **Go build cache:** set `GOCACHE` to an image directory, and run the priming build with `/work` as the working directory, the path CI builds at (cache keys include paths).
 - **Ownership:** give cache directories to the CI user's uid (a build argument). Go refreshes entry times only as owner, and trims entries not refreshed for 5 days.
 - **uv:** set `UV_LINK_MODE=copy` (cache and checkout are on different filesystems).
