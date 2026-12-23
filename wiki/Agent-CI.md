@@ -123,6 +123,10 @@ Set `ci.image: "local/myrepo-ci:1"`. A locally built image has no registry diges
 
 ---
 
+### Caching dependencies (optional)
+
+Every step runs in a new container from a fresh checkout, so without a cache each run downloads and compiles everything again. The only place for a cache is the image: `/ci-setup` offers to bake dependencies from your lockfiles into `ci/Dockerfile`. The rules it follows (what must stay in the checkout, ownership, image tags, how to verify) are in *Caching in the CI image* in `skills/ci-setup/SKILL.md`.
+
 ## 3. Configure the repo
 
 Run `/setup` and choose **agent** at the *CI provider* step. It checks the engine, proposes an image, and fills in the block. Or edit `.sdlc/sdlc-config.yml` yourself:

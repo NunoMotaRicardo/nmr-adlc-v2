@@ -146,7 +146,7 @@ cmd_verify() {
     '(wget -q -T 3 -O /dev/null http://example.com || curl -s -m 3 -o /dev/null http://example.com) 2>/dev/null && echo NET_UP || echo NET_DOWN' \
     > "$dir/cmds/1.sh"
   # shellcheck disable=SC2086  # $flags is a fixed flag list from user_flags
-  out=$(timeout 5m "$engine" run --rm --network none $flags -e HOME=/work/.ci-home -e CI=true \
+  out=$(timeout -k 30s 5m "$engine" run --init --rm --network none $flags -e HOME=/work/.ci-home -e CI=true \
     --cap-drop ALL --security-opt no-new-privileges --pids-limit 2048 \
     -v "$dir/src:/work" -v "$dir/cmds:/ci:ro" -w /work --entrypoint sh "$image" /ci/1.sh 2>&1)
   local rc=$?

@@ -46,6 +46,17 @@ Run `<engine-helper> verify <engine>`. It runs one throwaway container with agen
   - **Official image:** `<engine> pull <image>`, then pin it (always use the fully qualified name, e.g. `docker.io/library/node:22-bookworm`: Podman may not resolve short names): `<engine> image inspect --format '{{index .RepoDigests 0}}' <image>`.
   - **Dockerfile:** write `ci/Dockerfile` (base image plus the missing tools; installs happen at build time, as root, inside the build), build `<engine> build -t local/<repo>-ci:1 ci/`, and add the rebuild command to `.sdlc/tooling.md`.
 - Probe the image for every tool the gates and `ci.setup` call, with no network (one tool per iteration in a POSIX loop — `command -v` with multiple names may report only the first under `sh`): `<engine> run --rm --network none --entrypoint sh <image> -c 'rc=0; for t in git <tool> ...; do command -v "$t" >/dev/null || { echo "missing: $t" >&2; rc=1; }; done; exit $rc'`. Anything missing → back to the Dockerfile option.
+- **Caches (offer on a yes/no):** each step is a new container and no extra host mounts are allowed, so only the image can keep dependencies and build output between runs. For a repo with lockfiles, offer to bake them into `ci/Dockerfile`, following *Caching in the CI image* below, and record the rebuild command in `.sdlc/tooling.md`.
+
+#### Caching in the CI image
+- **Lockfiles only:** build from a temporary context holding just the manifests and lockfiles, then fetch and compile dependencies there. No source in the image, so test results are never cached.
+- **What `setup` downloads must land in the checkout** (including `HOME`, `/work/.ci-home`): the next step is a new container, so a download into an image directory is lost and a newly added dependency fails offline. Go: leave the module cache under `HOME` and set `GOPROXY=file://<baked module dir>/cache/download,https://proxy.golang.org`.
+- **Gates that need a cache offline** (for example a package build with an isolated build backend) can turn into silent skips: compare passed and skipped counts before and after.
+- **Go build cache:** prime it under `/work`, the path CI builds at (cache keys include paths).
+- **Ownership:** give cache directories to the CI user's uid (a build argument). Go refreshes entry times only as owner, and trims entries not refreshed for 5 days.
+- **uv:** set `UV_LINK_MODE=copy` (cache and checkout are on different filesystems).
+- **New image tag** whenever the image definition changes, built on every CI host before the merge: the image name is read from the default branch.
+- **Verify** with a throwaway dependency added after the image build: `setup` with network, then the gates offline.
 
 ### 5. `ci` block (repo)
 Fill in or repair the working-tree `ci` block, one question at a time with defaults: `provider: agent`, `engine` (from step 2), `image` (step 4), `setup` (from `.sdlc/tooling.md`, adjusted so installs land in the checkout or `HOME`), `steps` (omit = all `quality_gates`; offer extra `run:` steps the current CI runs), `network: setup-only`, `timeout_minutes: 30`, `status_context: adlc/ci`. Show the diff before writing, and keep the template's comments. Also update `.sdlc/quality-gates.md` (image and status context).

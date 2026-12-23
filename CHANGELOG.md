@@ -6,11 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `pm` documents how to deliver a filed coding issue that has no parent Request: gate, `implement`, no audit, then `improve` (feedback #273, #276).
+- `ci-setup` offers to bake dependency and build caches into the CI image and lists the rules for doing it (feedback #274, #276).
+
 ### Changed
 - Agent CI runs at most one step container at a time per host: the new `scripts/adlc-ci-lock` holds a `flock` around each container. Waiting does not count against `timeout_minutes`, a killed run releases the lock, and a queued run no longer looks like a stale `pending`.
+- `implement`: with `ci.provider: github` and no CI on the base head, it runs the local quality gates on that commit and asks only when they cannot run (feedback #269, #276).
+- `coder` and `implement` build the PR body from the target repo's pull request template, and `reviewer` reports a missing section as Info (feedback #270, #276).
 
 ### Fixed
-- Agent CI `timeout_minutes` now ends a step whose container ignores TERM (`timeout -k 30s`).
+- Agent CI `timeout_minutes` now stops a step at the limit: step containers run with `--init`, and `timeout -k 30s` kills the client if TERM has no effect. Podman hosts need `catatonit`, which `adlc-ci-engine verify` checks (feedback #272, #276).
 
 ## [0.20.0] - 2026-12-23
 
