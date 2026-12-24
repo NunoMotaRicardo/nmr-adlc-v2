@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `tester` follows a test placement or retention rule stated in the repo's `.sdlc/` files when it writes and commits tests; without one it behaves as before, and a real defect is still reported as `DEFECT FOUND` (feedback #282, #284).
+
 ## [0.21.0] - 2026-12-23
 
 ### Added
