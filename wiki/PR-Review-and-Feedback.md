@@ -23,7 +23,7 @@ You can let `implement` drive this automatically on every PR, or invoke `/pr-rev
    - **`wrong`** — Requirement implemented contrary to the issue or `<specs>/`.
 
 ### Review Events & Autonomous Merge Guardrails
-`reviewer` builds one atomic GitHub PR review via `jq` on the full 40-character head SHA, with inline anchored comments for Critical and Warning findings and ```` ```suggestion ```` blocks (only for clean single-location edits). Info findings go in the review body only: every inline comment opens a thread, and an unresolved thread blocks auto-merge.
+`reviewer` builds one atomic GitHub PR review via `jq` on the full 40-character head SHA, with inline anchored comments for Critical and Warning findings and ```` ```suggestion ```` blocks (only for clean single-location edits). Info findings go in the review body only: every inline comment opens a thread, and an unresolved thread blocks auto-merge. That includes Warnings that do not block approval: after such an approval, `implement` runs the PR feedback loop to fix or decline them before the merge gate.
 - **`REQUEST_CHANGES`:** ≥ 1 hard Standards violation, ≥ 1 `missing`/`wrong` Spec finding, or failing CI.
 - **`APPROVE`:** zero blocking findings on both axes, CI green/passing, and `identities.reviewer` is a **distinct** GitHub App from the PR author. *(If running without a separate reviewer bot, submits `COMMENT` because GitHub forbids self-approval.)*
 

@@ -65,7 +65,7 @@ Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, 
 
 ### 4. Adversarial Verification — `tester` Agent *(for `S` / `M` tier)*
 Spawn fresh-context `tester` (`agents/tester.md`) with issue `#N`, PR `#PR`, worktree path, diff base `<default_branch>`, and `plugin_root` (`<this skill's directory>/../..`):
-- `tester` reads ONLY Issue ACs + `<specs>/` + diff plus `coder`'s `Scope drift` line and `Handoff notes` (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs its gates per `agents/tester.md`, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
+- `tester` reads ONLY the issue + `<specs>/` + diff plus `coder`'s `Scope drift` line and `Handoff notes` (never `coder`'s reasoning), writes adversarial/edge-case/integration tests, runs its gates per `agents/tester.md`, pushes test commits under `identities.tester`, and posts a Test Verification Report on the PR.
 - If `tester` reports **`DEFECT FOUND`** → relay failing test & spec violation to `coder` (max 3 fix rounds on the same gate, then stop and escalate with evidence). Re-run only the failed gate and gates whose input changed.
 
 ### 4b. CI — `ci` Agent *(only when `ci.provider: agent`)*
@@ -78,8 +78,9 @@ Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR` with `plugin_r
 - **Round 1:** full diff (`<default_branch>...HEAD`). **Rounds 2–3:** incremental re-review (`<last_reviewed_sha>..HEAD` + open threads only).
 - Handle every result (`APPROVE`, `REQUEST_CHANGES`, `COMMENT`, `MERGED`, `AUTO_MERGE_ENABLED`, `ESCALATED`, `CI_MISSING`, `CI_RERUN`, `CI_RERUN_NEEDED`) per `docs/sdlc-contract.md` → *Reviewer Results*.
 - **`REQUEST_CHANGES` (rounds 1–2)** or open `review.bots` comments → run `pr-feedback.md` (triage → `coder` fixes with regression test → `tester` if behavior-critical → reply & resolve threads) and re-run `reviewer` at round + 1 with `last_reviewed_sha`. **Round 3 still fails** → stop and escalate to `/pm` (parent Request → `Review` with branch, PR link, and unresolved findings).
+- **Approval with open Warning threads** (`open_warnings` above 0, on `APPROVE` or an `ESCALATED` that follows it), rounds 1–2 → before acting on the result, run `pr-feedback.md` (fix or decline each, reply, resolve) and re-run `reviewer` at round + 1 with `last_reviewed_sha`, even when nothing needed code (it re-runs the merge gate). On round 3, escalate to `/pm` with the open threads.
 - **Approval dismissed by an integration-only merge** of `<default_branch>` → re-spawn `reviewer` with `last_reviewed_sha` = the approved SHA (plus `stacked_parent_sha` for a retargeted stacked PR, `stacked.md`; range in `agents/reviewer.md` Inputs) for *Integration-Only Re-Approval* (does not count as a round).
-- **`APPROVE`:** if auto-merge is already enabled, `reviewer` checks it before approving (`agents/reviewer.md`, *Auto-Merge Already Enabled*). After approving, `reviewer` checks `review.auto_merge` and Escalation Triggers (`CODEOWNERS`, `escalate_labels`, > `max_changed_loc`, breaking contract, unresolved threads). Any trigger (or `auto_merge.enabled: false`) → leave PR open and notify `/pm` (Request → `Review`); zero triggers + `auto_merge.enabled: true` → `reviewer` merges or enables auto-merge.
+- **`APPROVE`** (no open Warning threads): if auto-merge is already enabled, `reviewer` checks it before approving (`agents/reviewer.md`, *Auto-Merge Already Enabled*). After approving, `reviewer` checks `review.auto_merge` and Escalation Triggers (`CODEOWNERS`, `escalate_labels`, > `max_changed_loc`, breaking contract, unresolved threads). Any trigger (or `auto_merge.enabled: false`) → leave PR open and notify `/pm` (Request → `Review`); zero triggers + `auto_merge.enabled: true` → `reviewer` merges or enables auto-merge.
 
 ### 6. Cleanup & Handoff to `pm` Acceptance Audit
 Once the PR is merged:

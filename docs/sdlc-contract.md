@@ -340,7 +340,7 @@ What `agents/reviewer.md` returns and how each caller handles it. `implement` (s
 
 | Result | Meaning | `implement` | `pr-review` |
 |---|---|---|---|
-| `APPROVE`, `REQUEST_CHANGES`, `COMMENT` | Review posted | `APPROVE` → merge gate (a stacked PR whose base is not the default branch is held, `stacked.md`); `REQUEST_CHANGES` → `pr-feedback.md`, next round | Relay the review |
+| `APPROVE`, `REQUEST_CHANGES`, `COMMENT` | Review posted | `APPROVE` → merge gate (a stacked PR whose base is not the default branch is held, `stacked.md`); `open_warnings` above 0 → `pr-feedback.md` first, next round (also after an `ESCALATED` that follows an approval); `REQUEST_CHANGES` → `pr-feedback.md`, next round | Relay the review, with any open Warning threads |
 | `MERGED`, `AUTO_MERGE_ENABLED` | Approved and merged, or GitHub auto-merge on | Step 6 | Relay |
 | `ESCALATED` | An escalation trigger fired after approval, approval was withheld (`COMMENT` posted) because auto-merge enabled by another identity has the wrong method or a trigger fires, or a CI job unrelated to the diff is still red after one re-run (no review posted) | Stop; `pm` moves the Request to `Review` with the reason and job link | Relay the reason and job link; stop |
 | `CI_MISSING` | Agent CI status missing or pending on the head SHA | Run the `ci` agent (step 4b), re-spawn at the same round | Offer `/ci <PR>`, then re-run the review |

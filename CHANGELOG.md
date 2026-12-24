@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- An inline Warning now states that it holds auto-merge: after an approval that leaves Warning threads open, `implement` runs the PR feedback loop and reviews again instead of escalating (feedback #290).
+- `tester` treats every behaviour the issue states as expected, takes expected values from the issue or specs, and reports new tests that contradict them (feedback #291).
+
+### Fixed
+- `pm` re-reads the Request before posting an audit outcome, so concurrent acceptance audits are less likely to post twice or file duplicate children (feedback #292).
+
 ## [0.22.0] - 2026-12-24
 
 ### Changed

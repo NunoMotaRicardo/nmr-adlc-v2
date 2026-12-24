@@ -20,6 +20,8 @@ Take nothing on faith. Read surrounding code and `<specs>/*.md`, then classify e
 - **Not a bug** (reviewer misread code or spec)
 
 If genuinely ambiguous, note it and escalate to the user (`Review`) rather than guessing.
+
+A **sampled-rule Warning** (`agents/reviewer.md`) is never declined: resolve its thread only once the read-only run's evidence is on the PR, otherwise leave it open and escalate.
 - If ≥ 1 finding needs code changes → move implicated issue(s) back to `in_progress` (in batch mode, map via `git blame`). Otherwise keep at `in_review`.
 
 ## 3. Fix Confirmed Findings (`coder` + `tester`)

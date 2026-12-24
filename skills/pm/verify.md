@@ -12,6 +12,7 @@ Triggered once all coding sub-issues of a Request are closed (PRs merged), or on
    - Verify cross-repo contract consistency (if one target repo altered a shared contract, did consuming repos adapt?).
    - Check whether an operational backfill (`operational.yml`) is needed for pre-existing data.
 3. **Outcome:**
+   - **Concurrent audits (all outcomes below):** Immediately before posting an Acceptance Report or filing a waiting-check or owner-action child, re-read the Request's comments and native sub-issues. If another audit has posted a report since this audit started, stop and report it instead of posting a second one. If a child already covers the criterion, reuse it. This narrows the race window but does not close it.
    - **Gaps remain (missing AC, broken cross-repo assumption, or missing spec/user doc):**
      - Do **not** move to `Sign-Off`. If the fix is clear, slice targeted follow-up coding sub-issues linked under the Request and launch `/implement`. If a human decision or escalation resolution is needed, comment with the exact gap, add label `status:review`, move board → `in_review` (**Review**, blocking) (mirror intake children: contract *Board mirroring*), and stop.
    - **Owner action needed** (all code merged and verified; remaining criteria need an action only the owner can take: deployment, secret, configuration). Unlike *Gaps remain*, no code is missing; unlike the time-bounded outcome below, waiting is not enough: someone must act first. It wins when both kinds of criteria are open:
