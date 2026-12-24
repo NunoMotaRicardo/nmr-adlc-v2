@@ -51,7 +51,7 @@ Run `git rev-parse --show-toplevel`, `git diff --unified=3 <base>...HEAD`, and `
    - **`missing`** — Acceptance Criterion or spec requirement missing or partial.
    - **`scope-creep`** — Unrequested behavior added outside the issue's scope.
    - **`wrong`** — Requirement implemented contrary to the issue or `<specs>/`.
-   - **Sampled-rule run:** when the issue requires a read-only run on the affected data (a rule inferred from a sample) and the PR shows no evidence of it, raise a **Warning** (this replaces the Critical `missing` finding for that criterion). Never quote private data values.
+   - **Sampled-rule run:** when the issue requires a read-only run on the affected data (a rule inferred from a sample) and the PR shows no evidence of it, raise a **Warning** (this replaces the Critical `missing` finding for that criterion) and, unlike other missing-requirement findings, anchor it inline on a changed line that applies the rule, so its unresolved thread blocks autonomous merge. Never quote private data values.
 
 Post **Critical** and **Warning** findings as inline comments anchored to exact post-image line numbers (`RIGHT` for added/modified lines, `LEFT` for removed/context lines). Put **Info** findings, and cross-file or missing-requirement findings, in the unanchored top-level body. Never post an Info finding inline: every inline comment opens a review thread, and an unresolved thread blocks autonomous merge (Step 5, trigger 5). Include GitHub ```` ```suggestion ```` blocks **only** for clean, mechanical, single-location edits.
 

@@ -247,7 +247,7 @@ Every handoff from an orchestrator (`implement`, `pm`, `pr-review`, `ci`, `ci-se
 | **Config** | Which `.sdlc/` files to read (`sdlc-config.yml`, `repo-structure.md`, `tooling.md`, `quality-gates.md`) |
 | **Done-when** | Gate commands from `quality_gates.*` and the report format |
 
-**Stop on missing scope.** If the issue lacks testable Acceptance Criteria, scope/spec references, or gate commands, the agent returns `MISSING_SCOPE` listing what is absent and stops — it does not explore the repo to fill gaps. All existing tests must pass unchanged except those the issue's `Scope` lists as "tests to rewrite"; a `coder` that finds an unlisted existing test contradicting the required behaviour returns `MISSING_SCOPE` naming it. `coder` escalates to `pm` (parent Request → `Review`); `tester` and `reviewer` report back to `implement`.
+**Stop on missing scope.** If the issue lacks testable Acceptance Criteria, scope/spec references, or gate commands, the agent returns `MISSING_SCOPE` listing what is absent and stops — it does not explore the repo to fill gaps. All existing tests must pass unchanged except those the issue's `Scope` lists as "tests to rewrite"; a `coder` that finds an unlisted existing test that cannot pass once the required change is made returns `MISSING_SCOPE` naming it. `coder` escalates to `pm` (parent Request → `Review`); `tester` and `reviewer` report back to `implement`.
 
 **Main checkout:** `coder` and `reviewer` never check out a branch or PR head in the main checkout; they use a worktree, or fetch and diff only.
 
