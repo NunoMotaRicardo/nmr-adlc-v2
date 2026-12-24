@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-24
+
 ### Changed
 - Slicing checks its assumptions earlier: `pm` also searches tests affected by a changed entry structure or an added or removed set member, confirms read-only that the data named by criteria exists, and requires a read-only run on the affected data for rules inferred from a sample; `tester` challenges such a rule and `reviewer` warns when the run's evidence is missing (feedback #279, #280, #281).
 - `tester` follows a test placement or retention rule stated in the repo's `.sdlc/` files when it writes and commits tests; without one it behaves as before, and a real defect is still reported as `DEFECT FOUND` (feedback #282, #284).
@@ -279,7 +281,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.18.0...v0.19.0
