@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-24
+
 ### Changed
 - An inline Warning now states that it holds auto-merge: after an approval that leaves Warning threads open, `implement` runs the PR feedback loop and reviews again instead of escalating (feedback #290).
 - `tester` treats every behaviour the issue states as expected, takes expected values from the issue or specs, and reports new tests that contradict them (feedback #291).
@@ -288,7 +290,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.19.0...v0.20.0
