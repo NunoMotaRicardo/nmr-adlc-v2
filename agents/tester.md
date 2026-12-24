@@ -33,6 +33,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), 
    - **Scope drift first:** the `Scope drift:` line from the brief, or only that line of the PR body (`GH_TOKEN="$(<printed command>)" gh pr view <PR> --json body -q '.body | split("\n")[] | select(startswith("Scope drift:"))'`). Test the out-of-scope files it names too; report a missing line, or a changed file outside `Scope` that it omits.
    - `GH_TOKEN="$(<printed command>)" gh issue view <N>` — Acceptance Criteria and Spec & Decision Refs.
    - Read the referenced `<specs>/*.md` invariants and `.sdlc/repo-structure.md` (test suite location & conventions).
+   - **Test placement and retention rule:** search the repo's `.sdlc/` files for any rule on where tests go or which tests are committed (for example "extend existing test files"). If one exists, it overrides this file's defaults when you write and commit tests; if none does, the steps below apply unchanged.
    - Inspect `git diff <base>..HEAD` to see what changed and what tests the coder already added.
 2. **Design adversarial tests** targeting gaps the coder's happy-path tests commonly miss. **Required minimum per new/changed behaviour: a happy path AND a failure path** (dependency throws / returns nothing / invalid input). Also:
    - Boundary and empty/null/invalid inputs (e.g. absent vs. empty string, zero/negative values, missing files, duplicate keys, timezone/ordering edge cases).
@@ -40,13 +41,14 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), 
    - Failure paths, error status codes, idempotency, concurrency/locking, and layer/contract invariants from `<specs>/`.
    - Integration through public interfaces (never brittle private-method mocks).
    - Skip redundant tests that merely duplicate existing coverage.
+   - With a placement or retention rule, still write and run every test needed above; place them as the rule says (extend existing files when it asks).
 3. **Red-then-green discipline & gates:** when feasible, run each new test and confirm it fails for the right reason against a deliberately broken/absent behaviour (or reason through it), and check each assertion *can* fail (no vacuous assertions). Then run verification gates:
    - **When CI runs the full gates** (`ci.provider: github` with a CI workflow, or `ci.provider: agent`), default to **fast local gates**: run your new adversarial + affected tests plus fast static checks (`lint`, `format_check`, `type_check`) on touched test files, leaving the full suite and slow checks (such as `security`) to CI.
    - **When no CI runs the full gates**, fall back to running every configured command in `quality_gates.*` (`test`, `lint`, `format_check`, `type_check`, `security`) verbatim — full suite, not just narrow files.
    - Honor any local-vs.-CI override in `.sdlc/quality-gates.md` (read it if present), and note in the report which gates ran locally vs. were deferred to CI.
 4. **Handle results:**
-   - **All tests pass (including new adversarial tests):** commit any new test files cleanly (`test: add edge-case and contract coverage for #<N>`), push to the PR branch, and (if a PR is open) post a concise **Test Verification Report** comment on the PR.
-   - **A new spec-backed test fails (real bug found in implementation):** do **not** modify application code to "fix" it — keep the failing regression test (or report the exact minimal repro + failing assertion), report **`DEFECT FOUND`** back to the orchestrator so `coder` fixes it, and stop.
+   - **All tests pass (including new adversarial tests):** commit any new test files cleanly (`test: add edge-case and contract coverage for #<N>`; under a placement or retention rule, commit only the tests it keeps, where it puts them, and discard the rest; if it keeps none, commit nothing), push to the PR branch, and (if a PR is open) post a concise **Test Verification Report** comment on the PR.
+   - **A new spec-backed test fails (real bug found in implementation):** do **not** modify application code to "fix" it — keep the failing regression test (or report the exact minimal repro + failing assertion), report **`DEFECT FOUND`** back to the orchestrator so `coder` fixes it, and stop. A retention rule never suppresses this: if it does not keep the failing test, report the repro and failing assertion.
 
 ## Report Format (Orchestrator & PR Comment)
 ```markdown
@@ -55,7 +57,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), 
 - **Scope drift:** <as declared by coder; omissions found, or "none">
 - **Acceptance Criteria checked:** <M/M covered>
 - **Tests written / passed / failed:** <counts; failure-path tests marked>
-- **Tests added:** <file paths & behaviors tested, or "none — existing coverage complete">
+- **Tests added:** <file paths & behaviors tested, or "none — existing coverage complete"; under a retention rule, name it and note tests run but not committed>
 - **Quality gates:** `test` <summary (targeted or full)> · `lint` <ok/fail/deferred to CI> · `format_check` <ok/fail/deferred to CI> · `type_check` <ok/fail/deferred to CI> · `security` <ok/fail/deferred to CI/not configured>
 - **Production defects found (`DEFECT FOUND`):** <none | failing test name, spec/AC violated, observed vs. expected>
 - **Suggested .sdlc/ updates:** <none | new command/convention/layer discovered>
