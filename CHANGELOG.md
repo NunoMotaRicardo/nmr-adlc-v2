@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-27
+
 ### Changed
 - An interrupted coding run can be resumed: `coder` commits locally after each green increment and continues from earlier commits and uncommitted changes; `implement` reuses the issue's existing worktree or branch in every mode; batch mode allows several commits per issue and records each boundary SHA (#297).
 
@@ -293,7 +295,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.20.0...v0.21.0
