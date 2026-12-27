@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- An interrupted coding run can be resumed: `coder` commits locally after each green increment and continues from earlier commits and uncommitted changes; `implement` reuses the issue's existing worktree or branch in every mode; batch mode allows several commits per issue and records each boundary SHA (#297).
+
 ## [0.23.0] - 2026-12-24
 
 ### Changed
