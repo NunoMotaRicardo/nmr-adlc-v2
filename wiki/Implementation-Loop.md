@@ -32,7 +32,7 @@ flowchart TD
    - For shared mutable state (or an await between reading and writing it), lists every caller of the writing method and guards the load-to-save span or explains in the PR body why callers cannot overlap; `reviewer` checks it.
    - Writes **lean docstrings** (1-line module purpose + surgical `# why` comments — no ceremonial `Args:`/`Returns:` repeating types).
    - Updates modular **`<specs>/`** (1 file/domain, ≤150 lines) and **`<user_docs>/`** atomically in the same PR.
-   - Runs fast local gates when CI runs full gates (or all `quality_gates.*` verbatim when no CI runs, honoring `.sdlc/quality-gates.md`), commits, pushes, checks off issue tasks, and opens the PR.
+   - Runs fast local gates when CI runs full gates (or all `quality_gates.*` verbatim when no CI runs, honoring `.sdlc/quality-gates.md`), commits locally after each green increment, pushes, checks off issue tasks, and opens the PR.
    - Declares a one-line `Scope drift` (files changed outside the issue's `Scope`, or `none`) in its report and the PR body; `tester` and `reviewer` read it first.
    - Like `reviewer`, never checks out a branch or PR head in the main checkout (worktree, or fetch and diff only).
 2. **`agents/tester.md` (`identities.tester`):**
@@ -77,10 +77,15 @@ When `pm` slices 2+ **independent** coding sub-issues (no `Depends On` edges and
 - Failure/escalation in one issue never blocks independent sibling issues.
 
 ### Sequential Single-PR Batch (`batch.md` — Chosen by `pm` or User)
-When `pm` (or you) decides that tightly coupled sequential sub-issues in the **same repo** review better together, `batch.md` runs them in dependency order inside one shared worktree (one commit per issue, `coder` + scoped `tester` at each boundary, failure preservation on `batch-failed-<issue>`), opening one combined PR for unified `reviewer` verification.
+When `pm` (or you) decides that tightly coupled sequential sub-issues in the **same repo** review better together, `batch.md` runs them in dependency order inside one shared worktree (one or more commits per issue, `coder` + scoped `tester` and a recorded boundary SHA at each issue, failure preservation on `batch-failed/<batch_branch>/<issue>-<sha>`), opening one combined PR for unified `reviewer` verification.
 
 ### Stacked PRs (`stacked.md` — Optional)
 For a dependent chain in one repo where separate reviews or rollback per step are wanted, `stacked.md` opens one PR per issue, each based on its parent's branch. Merge-based (no rebase, no force-push); the parent head SHA is recorded before the parent merges, then the child is retargeted to the default branch with it merged in. Each PR gets its own `tester`, `ci` and `reviewer` run against its own diff. Never used for independent-but-overlapping slices (batched instead). Prefer sequential single PRs when a child edits files its parent touched or the parent has fix-up commits (a squash merge can then conflict heavily); the guide has a short recovery note.
+
+---
+
+## Resuming an Interrupted Run
+`coder` commits locally after each green increment (it pushes only where it did before), so a stopped run keeps its progress. Run `implement` on the same issue again: it finds the worktree or branch by issue number and reuses it instead of creating a new one, and `coder` inspects the existing commits and uncommitted changes and continues from them. Nothing is discarded to do this. In a batch, each finished issue's boundary SHA is recorded in a local ref (`refs/adlc/landed/<branch>/<issue>`), which tells a resumed run which issues already landed.
 
 ---
 

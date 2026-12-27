@@ -55,7 +55,13 @@ Before briefing any agent, read CI state of the `<default_branch>` head (once pe
 
 ### 2. Worktree & Board Start
 - **Board moves belong to this `implement` skill** (never `coder`, `tester`, or `reviewer`; Request moves belong to `pm`; skipped silently if `github.project` absent): start → `in_progress`, PR opened → `in_review`, merged → `done`. Use the role bot's token for org projects and the user's `gh` session solely for `gh project` on personal projects (`docs/sdlc-contract.md` → *Bot Auth & Attribution*, *Personal Projects v2 fallback*).
-- Ensure worktree parent directory is gitignored (`git check-ignore`), then create an isolated worktree: `git worktree add <implement.worktree_path> -b <implement.branch> <default_branch>`.
+- Ensure worktree parent directory is gitignored (`git check-ignore`), then **reuse or create** the issue's isolated worktree (every mode). Never discard uncommitted changes to do it (no `--force`, `reset --hard`, `checkout -f`, `clean` or `stash drop`, and do not delete a worktree or directory).
+  1. **Look for earlier work by issue number**, since the slug may differ: after `git fetch origin` and `git worktree prune` (which forgets only worktrees whose directory is gone), match `implement.{branch,worktree_path}` with `{issue}` = `<N>` and `{slug}` = `*` against `git worktree list --porcelain` and `git for-each-ref refs/heads refs/remotes/origin`. The number must match exactly (`4` is not `42`). Several matching branches → stop and ask. Also list batch branches (`batch.md` §1; `3-7-…` is a batch, not issue 3): one that names `<N>` and has no merged PR → stop and ask.
+  2. **A worktree already has the branch** → use it as it is, uncommitted changes included. If that is the main checkout, stop and report.
+  3. **Only the branch exists** → `git worktree add <path> <branch>` (origin only: `git worktree add <path> -b <branch> origin/<branch>`); `<path>` takes the branch's slug.
+  4. **Neither** → `git worktree add <implement.worktree_path> -b <implement.branch> <default_branch>`.
+  5. **Sync a reused branch** that is also on origin: in its worktree, `git merge --ff-only origin/<branch>`. If it fails (diverged, or uncommitted changes in the way) → stop and report.
+- **Reused branch with a PR** (`gh pr list --head <branch> --state all`)**:** open → skip to step 4 (spawn `coder` first if the worktree has uncommitted changes or unpushed commits); merged or closed → stop and report. Without a PR, step 3 runs as usual and `coder` continues from what is there.
 
 ### 3. Implement — `coder` Agent
 Spawn fresh-context `coder` (`agents/coder.md`) with issue `#N`, worktree path, branch, `plugin_root` (`<this skill's directory>/../..`), and `Spec & Decision Refs`.
@@ -84,7 +90,7 @@ Spawn fresh-context `reviewer` (`agents/reviewer.md`) on PR `#PR` with `plugin_r
 
 ### 6. Cleanup & Handoff to `pm` Acceptance Audit
 Once the PR is merged:
-1. Remove worktree (`git worktree remove <implement.worktree_path> 2>/dev/null || true && git worktree prune`).
+1. Remove the worktree that was used (`git worktree remove <path> 2>/dev/null || true && git worktree prune`).
 2. **Main-checkout check (run after every worktree removal; batch, parallel and stacked cleanup refer here):** in the main checkout confirm the worktree is gone (`git worktree list`), `git symbolic-ref -q HEAD` names its branch (not a detached HEAD) and `git status --porcelain` is empty. If detached and clean, or only its branch is wrong with no uncommitted changes, `git switch <default_branch>` (or the branch it was on before); if the tree is dirty or the branch cannot be restored without risk, report the state and stop. Never discard changes (no `reset --hard`, `checkout -f`, `clean`, `stash drop`).
 3. Board move coding sub-issue → `done` and unblock any coding sub-issues whose `Depends On` just cleared.
 4. If this issue is a child of a PM Request and **all sibling coding sub-issues are now closed**, invoke `/pm` (`verify.md` or `agents/pm.md`) immediately to run the **Post-Delivery Acceptance Audit** → `Sign-Off` (non-blocking) or `Review` (blocking). `pm` then invokes `improve` to turn the `Suggested .sdlc/ updates` / `Suggested plugin improvements` lines from all reports into issues. A coding issue with no parent gets no audit: run `improve` on its PR (`skills/pm/SKILL.md`, *Existing Coding Issue Without a Parent Request*).
