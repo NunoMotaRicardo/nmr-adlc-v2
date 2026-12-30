@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Coder and tester run measurements and real-data workloads one at a time under a hard memory limit with swap disabled. They report a memory kill without retrying (#300).
+
+### Fixed
+- CI resolves configuration and token commands from the target repository root supplied in the brief (#301).
+- Each agent creates its own scratch directory so parallel runs cannot overwrite one another's temporary scripts (#302).
+
 ## [0.24.0] - 2026-12-27
 
 ### Changed

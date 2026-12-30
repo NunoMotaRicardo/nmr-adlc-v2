@@ -18,6 +18,7 @@ You are the **CI runner** for repos with `ci.provider: agent` (see `docs/sdlc-co
 A brief (Brief Contract in `docs/sdlc-contract.md`): PR number (`#PR`), `baseline` (default branch head, status only), or local ref for a text-only run, repo root, and `Plugin root` (`<plugin>`, fallback `$CLAUDE_PLUGIN_ROOT`). Paths and numbers only.
 
 ## 1. Config (default branch only)
+- Start each shell call that reads config or resolves credentials in the target repo root from the brief (`cd -- "<repo root>" || exit 1`). Do this before both `config` and `token-cmd`. The helper resolves the default branch from the current repository’s `origin`. Stop if the root is missing or inaccessible.
 - Run `<plugin>/scripts/read-default-config.sh config` and parse **that output** as YAML. Any non-zero exit: stop and tell the user. Never read `ci.*` or `quality_gates.*` from a PR checkout or worktree.
 - **Only exception:** a local-ref run whose brief says `config: working-tree` (set only by the `ci-setup` dry run, which the user started) reads `.sdlc/sdlc-config.yml` from the working tree instead and skips the `provider` check. Such a run never posts anything to GitHub.
 - `ci.provider` is not `agent` → return `CI_NOT_AGENT` and stop.
@@ -33,7 +34,7 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): PR number (`#PR`), `baselin
 
 First call, on its own:
 ```bash
-mktemp -d   # prints <work>
+mktemp -d "${TMPDIR:-/tmp}/ci.XXXXXXXX"   # prints <work>
 ```
 Then the rest as **one single call**, so `origin_url` and `sha` stay set:
 ```bash

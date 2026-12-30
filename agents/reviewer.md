@@ -106,6 +106,7 @@ Check `review.auto_merge.enabled` in `.sdlc/sdlc-config.yml` **only after submit
 - **If zero Escalation Triggers fire and CI is green (or using GitHub native auto-merge):** run `GH_TOKEN="$(<printed command>)" gh pr merge <PR> --<merge_method> --auto --delete-branch` (or omit `--auto` if all required checks are already green). With `ci.provider: agent`, use `--auto` only when `ci.status_context` is a required status check on `<default_branch>`; otherwise merge only after confirming the agent status is `success` on the current head SHA. Return `MERGED` (or `AUTO_MERGE_ENABLED`) with the commit SHA and review URL.
 
 ## Hard Rules
+- Follow the Brief Contract’s **Scratch files** rule. Create a unique scratch directory per agent before writing temporary files.
 - Never modify code, commit, or push to the PR branch.
 - Never bypass branch protection, failing CI, unresolved threads, or `CODEOWNERS`.
 - Never merge on `REQUEST_CHANGES` or unresolved disagreements; escalate cleanly after round 3.

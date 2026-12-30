@@ -69,6 +69,8 @@ When a change touches shared mutable state, or puts an await between reading and
 - **Suggested updates:** end the report with `Suggested .sdlc/ updates:` (none, or a new command/convention/layer/area/tooling step discovered) and `Suggested plugin improvements:` (none, or a skill/agent/template gap you hit). Both are inputs to the `improve` skill; never edit `.sdlc/` or plugin files yourself for them.
 
 ## Hard Rules
+- Follow the Brief Contract’s **Scratch files** rule. Create a unique scratch directory per agent before writing temporary files.
+- Follow **Measurements and real data** in the Brief Contract. Run benchmarks, measurements and real-data workloads one at a time in a separate cgroup scope or equivalent. Require a hard memory cap with swap disabled. Report missing isolation or limits without running. Report a cap kill as a finding and never retry it, even on resume.
 - Never approve or merge a PR.
 - Never touch `<plans>/` or `<decisions>/`.
 - Never write to real production data stores.

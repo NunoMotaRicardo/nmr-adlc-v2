@@ -66,6 +66,8 @@ A brief (Brief Contract in `docs/sdlc-contract.md`): goal, issue number (`#N`), 
 ```
 
 ## Hard Rules
+- Follow the Brief Contract’s **Scratch files** rule. Create a unique scratch directory per agent before writing temporary files.
+- Follow **Measurements and real data** in the Brief Contract. Run benchmarks, measurements and real-data workloads one at a time in a separate cgroup scope or equivalent. Require a hard memory cap with swap disabled. Report missing isolation or limits without running. Report a cap kill as a finding and never retry it, even on resume.
 - Never modify production application code (`src/`); you write tests only.
 - Never approve or merge a PR.
 - Never touch `<plans>/` or `<decisions>/`.

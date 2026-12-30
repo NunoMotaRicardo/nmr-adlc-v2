@@ -247,6 +247,10 @@ Every handoff from an orchestrator (`implement`, `pm`, `pr-review`, `ci`, `ci-se
 | **Config** | Which `.sdlc/` files to read (`sdlc-config.yml`, `repo-structure.md`, `tooling.md`, `quality-gates.md`) |
 | **Done-when** | Gate commands from `quality_gates.*` and the report format |
 
+**Scratch files.** Use a unique scratch directory per agent. Before writing any temporary file, create a private subdirectory under the session scratch directory with the role and a fresh random suffix, for example `work=$(mktemp -d "$scratch/coder.XXXXXXXX") || exit 1` with `scratch` set to the session path or the system temporary directory. Keep the returned path for later calls. Write temporary files only there. Never edit or execute scratch files you did not create, even on resume.
+
+**Measurements and real data.** For benchmarks, measurements or runs that read real data, require a hard memory cap with swap disabled. The brief specifies the limit and how to enforce it for the entire process tree in a separate cgroup scope (for example, `systemd-run --user --scope -p MemoryMax=<limit> -p MemorySwapMax=0 -- <command>`) or equivalent isolation. If the limit is missing or cannot be enforced, skip the run and report the blocker. Run one such workload at a time across parallel agents. If the cap kills it, report the command, limit and evidence as a finding. Never retry that run, including during gate retries or after resuming.
+
 **Stop on missing scope.** If the issue lacks testable Acceptance Criteria, scope/spec references, or gate commands, the agent returns `MISSING_SCOPE` listing what is absent and stops — it does not explore the repo to fill gaps. All existing tests must pass unchanged except those the issue's `Scope` lists as "tests to rewrite"; a `coder` that finds an unlisted existing test that cannot pass once the required change is made returns `MISSING_SCOPE` naming it. `coder` escalates to `pm` (parent Request → `Review`); `tester` and `reviewer` report back to `implement`.
 
 **Main checkout:** `coder` and `reviewer` never check out a branch or PR head in the main checkout; they use a worktree, or fetch and diff only.

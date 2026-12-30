@@ -30,6 +30,9 @@ Read `.sdlc/sdlc-config.yml` at the target repo root (`git rev-parse --show-topl
 - Optional `model_hints.{deep,balanced,fast}`: when the host can choose models, spawn each agent at its tier (`coder` balanced, `tester` fast, `reviewer` balanced+, deep for `security`/contract PRs); otherwise ignore. Never hard-code model names.
 
 ## Brief Contract
+- Require a unique scratch directory per agent as described in the Brief Contract.
+- For measurements, benchmarks or real-data runs, give coder and tester the limit and isolation method for a hard memory cap with swap disabled. Schedule one such run at a time across worktrees. Record any cap kill as a finding. Identify the blocked command in subsequent briefs as a no-retry constraint, including on resume.
+
 Every agent spawn uses the brief in `docs/sdlc-contract.md` → *Brief Contract & Token Economy*: **Goal**, **Ref**, **Plugin root** (`<this skill's directory>/../..`), **Files in scope**, **Config**, **Done-when** — pass **references, never contents**. When step 1b recorded known base failures (`on_red_base: flag` or user said go on red), include them (gate, link) in the `coder`, `tester`, and `reviewer` briefs as external failures. Agents return `MISSING_SCOPE` instead of exploring; on `MISSING_SCOPE` from `coder`, escalate to `/pm` (parent Request → `Review`).
 
 ## Single-Issue Autonomous Loop

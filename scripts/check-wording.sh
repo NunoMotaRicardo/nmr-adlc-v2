@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wording drift guard: the size rule must read "including tests and specs" wherever it is stated.
+# Wording drift guard: keep size and agent safety rules consistent.
 # Usage: check-wording.sh [root]   (root defaults to the repo root; fixtures pass their own)
 set -u
 root=${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
@@ -24,13 +24,21 @@ required=(
   wiki/Workflow-Overview.md
   wiki/Planning-and-PM.md
 )
-for f in "${required[@]}"; do
-  if [[ ! -f "$f" ]]; then
-    echo "ERROR: $f: missing (cannot check for '$phrase')" >&2; fail=1
-  elif ! norm "$f" | grep -qF "$phrase"; then
-    echo "ERROR: $f: canonical phrase '$phrase' is missing" >&2; fail=1
-  fi
-done
+require_phrase() {
+  local phrase=$1 f
+  shift
+  for f in "$@"; do
+    if [[ ! -f "$f" ]]; then
+      echo "ERROR: $f: missing (cannot check for '$phrase')" >&2; fail=1
+    elif ! norm "$f" | grep -qF "$phrase"; then
+      echo "ERROR: $f: canonical phrase '$phrase' is missing" >&2; fail=1
+    fi
+  done
+}
+require_phrase "$phrase" "${required[@]}"
+brief_files=(skills/implement/SKILL.md docs/sdlc-contract.md agents/coder.md agents/tester.md)
+require_phrase "unique scratch directory per agent" "${brief_files[@]}" agents/reviewer.md
+require_phrase "hard memory cap with swap disabled" "${brief_files[@]}"
 
 dirs=()
 for d in skills agents docs templates wiki .sdlc; do [[ -d "$d" ]] && dirs+=("$d"); done
