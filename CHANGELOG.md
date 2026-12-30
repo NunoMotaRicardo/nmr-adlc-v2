@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-30
+
 ### Changed
 - Coder and tester run measurements and real-data workloads one at a time under a hard memory limit with swap disabled. They report a memory kill without retrying (#300).
 
@@ -302,7 +304,8 @@ All notable changes to this project are documented here. The format follows
 - Shared multi-tool 5-role GitHub App identity support (`identities.{analyst,pm,coder,tester,reviewer}`), dependency-free `scripts/adlc-bot-token` helper, and standardized `Tool:`/`Model:` commit trailers + GitHub attribution footers.
 - Full multi-agent manifests (Antigravity, Claude Code / Copilot CLI, Codex, Cursor, Gemini CLI), user documentation wiki, and CI validation.
 
-[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/NunoMotaRicardo/nmr-adlc-v2/compare/v0.21.0...v0.22.0
